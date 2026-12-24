@@ -37,6 +37,8 @@ jobs:
       - run: shellcheck scripts/*.sh actions/*/*.sh
       - name: The action that publishes the components
         run: actions/component-release/test.sh
+      - name: The action that keeps the images of the components
+        run: actions/component-image/test.sh
 
   site:
     name: site

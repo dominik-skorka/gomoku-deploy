@@ -32,6 +32,7 @@ takes several minutes.
 | `deploy/edge/Caddyfile` | Routes, TLS, load balancing, security headers |
 | `plugins/` | Plug-ins for the Python server ([README](plugins/README.md)) |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
+| `actions/component-image/` | GitHub action that keeps the checked image of every commit of the components |
 | `actions/component-release/` | GitHub action that publishes the releases of the components |
 
 ## Take a newer version of a component
