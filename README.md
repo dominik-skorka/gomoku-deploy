@@ -44,8 +44,8 @@ Every version has a tag and a
 manifest.  A clone of the tag starts exactly the images of that version:
 
 ```bash
-git clone --branch v0.1.0-beta.1 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.1.0-beta.1
-cd gomoku-0.1.0-beta.1
+git clone --branch v0.1.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.1.0
+cd gomoku-0.1.0
 docker compose up -d
 ```
 

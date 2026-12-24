@@ -17,13 +17,13 @@ services:
   api:
     image: gomoku-api:local
     build:
-      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#19684820ca4651aa862a8c75e9f68dd021d56ee7}
+      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#3edb98130616ced123d83870343d51d56bab7e5a}
       dockerfile: packages/gomoku-fastapi/Dockerfile
       args:
         # What each server and the page say they were built from: the commit
         # above, or the local checkout's path unless this variable names its
         # commit.
-        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-19684820ca4651aa862a8c75e9f68dd021d56ee7}}
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-3edb98130616ced123d83870343d51d56bab7e5a}}
         # Plug-ins to install (brains, search strategies;
         # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
         # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
@@ -35,13 +35,13 @@ services:
   api-rust:
     image: gomoku-api-rust:local
     build:
-      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#c74eb3010e058104eae467a119f53e1eba9edf0c}
+      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#a28680996cbcc044c1f57b3e93fd8ae754c70065}
       args:
-        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-c74eb3010e058104eae467a119f53e1eba9edf0c}}
+        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-a28680996cbcc044c1f57b3e93fd8ae754c70065}}
 
   web:
     image: gomoku-web:local
     build:
-      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#fc6ba26846c6357edbf314ca380b950786978909}
+      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#e05a138ce160351830e19a287209b5993977ac25}
       args:
-        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-fc6ba26846c6357edbf314ca380b950786978909}}
+        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-e05a138ce160351830e19a287209b5993977ac25}}
