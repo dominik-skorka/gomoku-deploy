@@ -239,7 +239,7 @@ After publishing, check in addition that `release.json` attached to the release 
 
 ## P2. Engineering conventions
 
-- The components pin `actions/component-release` and `actions/component-image` to one commit of `main`. After a change, update that commit in each of them.
+- The components pin `actions/component-release` and, from #12 on, `actions/component-image` to one commit of `main`. After a change, update that commit in each of them.
 - Never delete an image from GHCR: a release may need it.
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
 - Pin a commit of the component's default branch, in both places (`context` and `REVISION`). Never pin a branch or a commit that exists only on a branch of an open PR.

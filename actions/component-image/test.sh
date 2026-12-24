@@ -75,12 +75,30 @@ expect fail "the checked one was sha256:other" publish
 cp "$work/right" "$DIRECTORY/id"
 same "$(tags)" ""
 
+name="publish: a saved image that says another commit"
+build "$B" other
+docker tag "$LOCAL" "$IMAGE:sha-$A"
+docker image inspect --format '{{.Id}}' "$LOCAL" >"$DIRECTORY/id"
+cp "$DIRECTORY/image.tar.gz" "$work/right.tar.gz"
+docker save "$IMAGE:sha-$A" | gzip -1 >"$DIRECTORY/image.tar.gz"
+GITHUB_SHA=$A expect fail "is of the commit '$B'" publish
+same "$(tags)" ""
+export GITHUB_SHA=$A
+name="publish: the saved image is gone"
+rm "$DIRECTORY/image.tar.gz"
+expect fail "run all jobs of this commit again" publish
+cp "$work/right.tar.gz" "$DIRECTORY/image.tar.gz"
+cp "$work/right" "$DIRECTORY/id"
+
 forget
 name="publish: a new image"
 expect ok "image $id" publish
 same "$(tags)" "sha-$A"
 first=$(digest_of "sha-$A")
 [[ $output == *"$first"* ]] || { echo "FAILED: $name: does not say $first: $output" >&2; exit 1; }
+
+name="publish: a rerun without the saved image"
+DIRECTORY=$work/nothing expect ok "already published: $first" publish
 
 name="publish: another build of the same commit does not replace it"
 build "$A" two

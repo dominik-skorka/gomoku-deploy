@@ -93,6 +93,8 @@ publish() {
     echo "ok    $IMAGE:$tag is already published: $found"
     return
   fi
+  [ -s "$DIRECTORY/image.tar.gz" ] ||
+    fail "the saved image is gone (it is kept for one day): run all jobs of this commit again"
   docker load --quiet --input "$DIRECTORY/image.tar.gz"
   id=$(docker image inspect --format '{{.Id}}' "$IMAGE:$tag") || fail "the saved file has no image of $GITHUB_SHA"
   [ "$id" = "$(cat "$DIRECTORY/id")" ] || fail "the loaded image is $id, the checked one was $(cat "$DIRECTORY/id")"
@@ -100,6 +102,7 @@ publish() {
   [[ $IMAGE == localhost:* ]] ||
     docker login "${IMAGE%%/*}" --username "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
   docker push --quiet "$IMAGE:$tag"
+  connect # again: the push may outlive the access
   found=$(digest "$tag")
   [ -n "$found" ] || fail "$IMAGE:$tag is not there after pushing"
   echo "ok    $IMAGE:$tag is published: $found, image $id"
@@ -119,7 +122,7 @@ version() {
     [ "$status" = 201 ] || fail "the registry answers $status for the new $IMAGE:$1: $(head -c 500 "$work/answer")"
     found=$(digest "$1")
   fi
-  [ "$found" = "$wanted" ] || fail "$IMAGE:$1 is '$found', but the image of this commit is $wanted"
+  [ "$found" = "$wanted" ] || fail "$IMAGE:$1 is '$found', but the image of this commit is $wanted. The number is taken: release a newer version"
   echo "$found"
 }
 

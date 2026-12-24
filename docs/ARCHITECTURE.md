@@ -171,6 +171,9 @@ build of the same commit gives another image: base images move.
   created, and the text of the release says its digest.
 - An image is never replaced: a rerun leaves it alone, and a version that is
   already another image fails.  An unclear answer of the registry also fails.
+- So a number is used up once an image has it.  When a release fails after that,
+  run its job again on the same commit, or revert it and release a newer
+  version, not the same one.
 - Images are never deleted.  A manifest of the whole may name one.
 
 `actions/component-image/test.sh` tries this with a registry in a container.
