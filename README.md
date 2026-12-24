@@ -24,9 +24,6 @@ Then open <http://localhost:8080>.  The API's interactive docs are at
 <http://localhost:8080/api/docs>.  The first build compiles both servers and
 takes several minutes.
 
-The Compose setup in `gomoku` has the same project name and port: stop it
-first.
-
 | Path | What |
 |---|---|
 | `compose.yaml` | The services and the pinned commit of each component |
