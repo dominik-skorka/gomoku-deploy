@@ -77,7 +77,7 @@ There are no releases yet; until the first one, use a commit of `main`.
    | `check_release.sh` | The three files say the same, each commit is on the default branch of its component, its version is right, and its image was built from it; a full version has released components only |
    | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, both servers answer a move |
    | `check_contract.sh` | The API of both running servers is what the page was built for; additions are allowed |
-   | `check_play.sh` | In a browser: a whole game on each shipped level on each server, changed level settings, and the wait after too many requests |
+   | `check_play.sh` | In a browser: "About" names the components of the manifest, a whole game on each shipped level on each server, changed level settings, and the wait after too many requests |
 
    They need `curl`, `jq` and Git, and the last three leave the site running.
    `check_play.sh` takes about two minutes, saves screenshots in

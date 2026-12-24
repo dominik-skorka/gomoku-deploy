@@ -21,7 +21,6 @@ Rules: AGENTS.md sections 1, 2, 4, 5, 6 and "Releases" and P2 of the Project par
 - `config/release.json` exists and `.github/workflows/ci.yml` on `main` has a job `release`. Otherwise the product cannot be published yet: give a preview: do steps 1, 2, 4 and 5, create nothing, and report the table, the version, what a player notices and what is missing.
 - The local checkout is at the live `main`, whose latest commit passed all required checks.
 - No other release PR is open here. If an open PR changes a pin, say so and agree the order with Dominik.
-- The page has "About". Until it does, say in step 7 that this check was `NOT RUN`.
 
 ## Steps
 
@@ -36,7 +35,7 @@ Rules: AGENTS.md sections 1, 2, 4, 5, 6 and "Releases" and P2 of the Project par
    - each changed component with `scripts/pin.sh COMPONENT COMMIT`, which writes `config/release.json`, `compose.yaml` and `compose.build.yaml`. If it finds no image of the commit, stop. Run it again for a component whose commit was released after it was pinned;
    - `config/release.json`: `version` and `date`;
    - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release.
-7. Run the checks of P3 on the images named by digest; do not test a local build instead. Open the site, play a game on an engine of each server and compare "About" with the manifest.
+7. Run the checks of P3 on the images named by digest; do not test a local build instead. `scripts/check_play.sh` compares "About" with the manifest and plays on both servers; open its screenshot `about.png` and check that it names the new versions.
 8. Open a Draft PR `chore(release): vX.Y.Z` with the table of step 2, the comparison link of every changed component, the evidence and known problems. Run `verify-change` and the independent review: this PR changes what runs.
 
 ## Output

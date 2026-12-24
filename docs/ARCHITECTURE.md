@@ -126,11 +126,11 @@ describes the format and the alternatives.
 
 | Component | Version source | Where to see it |
 |---|---|---|
-| Website | `version` in `config/release.json`; between releases the next one with `-dev` | `GET /config/release.json` |
-| Web | `package.json` of gomoku-web + commit | Page footer, `GET /version.json` |
+| Website | `version` in `config/release.json`; between releases the next one with `-dev` | "About", `GET /config/release.json` |
+| Web | `package.json` of gomoku-web + commit | Page footer, "About", `GET /version.json` |
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
-| Engines | The commit each server was built from | `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
+| Engines | The commit each server was built from | "About", `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
 | Images | The digest in `config/release.json` | Column `IMAGE` of `docker compose ps`; the label `org.opencontainers.image.revision` has the commit |
 
 ### The manifest
@@ -149,6 +149,14 @@ no Git data to read it from.
 A full version `X.Y.Z` has released components only; a pre-release may have
 any commit of a default branch.  Once a version is published, its number stays
 with exactly this content: a later change needs the next version with `-dev`.
+
+### "About"
+
+The version in the footer of the page opens "About".  It asks each server
+which commit it runs, compares it with `config/release.json`, and names every
+component that differs or does not answer.  So a player can tell which version
+runs, and the version leads to its release, from which the same website can be
+started again.
 
 ### Releases
 
@@ -206,12 +214,13 @@ when they run together is checked here, in CI on every pull request:
   routes that the page uses.  A removed or newly required field fails; an added
   one passes, because the servers are updated before the page.
 - **Play** (`scripts/check_play.sh`, `tools/e2e/play_web.mjs`): Playwright plays
-  the page against both servers.  The shipped levels all play on one server, so
-  the script gives its own browser a `config.json` with each level on each
-  server.  It keeps its own board and compares it with the one in every move
-  request; the "human" plays the moves of `negamax` at depth 1.  Engines have
-  time limits, so it checks the rules and what is shown, not who wins.  The
-  games run with raised rate limits, the last check with the normal ones.
+  the page against both servers and compares "About" with the manifest. The
+  shipped levels all play on one server, so the script gives its own browser a
+  `config.json` with each level on each server. It keeps its own board and
+  compares it with the one in every move request; the "human" plays the moves
+  of `negamax` at depth 1. Engines have time limits, so it checks the rules and
+  what is shown, not who wins. The games run with raised rate limits, the last
+  check with the normal ones.
 
 ## Operating
 

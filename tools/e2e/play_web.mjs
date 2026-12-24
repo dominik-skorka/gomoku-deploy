@@ -2,8 +2,8 @@
 //
 //   node tools/e2e/play_web.mjs games|rate-limit [URL]
 //
-// `games` plays a game on each shipped level on each server and changes level
-// settings; it needs a site without rate limits.  `rate-limit` uses up the
+// `games` compares "About" with the manifest, plays a game on each shipped
+// level on each server and changes level settings; it needs a site without rate limits.  `rate-limit` uses up the
 // limit of each server and needs one with limits.  scripts/check_play.sh
 // starts the site for both.  URL is http://localhost:8080 unless given.
 //
@@ -275,6 +275,33 @@ async function checkSettings(page, moves, level, changed, value) {
   return `${shown.size} settings shown; ${changed.join(".")} = ${value} sent`;
 }
 
+/** "About" says that the manifest's versions are the ones that are running. */
+async function checkAbout(page, servers) {
+  const manifest = await getJson(new URL("config/release.json", site));
+  const rows = [["Page", "gomoku-web"]];
+  for (const { base, label } of servers) {
+    const api = new URL(base, site).href;
+    const [{ name }] = (await getJson(`${api}/v1/brains`)).brains;
+    const { engine } = await getJson(`${api}/v1/brains/${name}/settings`);
+    rows.push([`${label} server`, engine.name]);
+  }
+  assert.deepEqual(rows.map(([, name]) => name).sort(), Object.keys(manifest.components).sort());
+
+  await page.getByRole("contentinfo").getByRole("button").click();
+  const dialog = page.getByRole("dialog", { name: "About" });
+  await expect(dialog.getByTestId("about-site")).toContainText(`Gomoku ${manifest.version}`);
+  for (const [label, name] of rows) {
+    const { version, commits_after: after, revision } = manifest.components[name];
+    const row = dialog.getByRole("listitem").filter({ hasText: label });
+    await expect(row).toContainText("part of this version");
+    await expect(row).toContainText(revision.slice(0, 12));
+    // Before its first release a component shows the version of its own.
+    if (version !== "0.0.0") await expect(row).toContainText(after > 0 ? `${version} +${after}` : version);
+  }
+  await screenshot(page, "about");
+  return `${manifest.version}, ${rows.length} components as in the manifest`;
+}
+
 /** The page waits and goes on by itself when the limit of the server is used up. */
 async function checkRateLimit(page, moves, level) {
   const body = { board: { size: SIZE }, side_to_move: BLACK, brain: "random" };
@@ -343,6 +370,7 @@ async function main() {
       }),
     );
   } else {
+    await check("about", (page) => checkAbout(page, servers));
     for (const [index, level] of levels.entries()) {
       const colour = index % 2 === 0 ? BLACK : WHITE;
       const name = `game on ${level.label}, human ${colour === BLACK ? "black" : "white"}`;
