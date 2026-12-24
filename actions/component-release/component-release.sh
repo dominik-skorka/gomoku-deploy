@@ -56,7 +56,7 @@ tagged() {
 }
 
 check() {
-  local title version tag before after tree
+  local title version tag before after lower tree
   # Asked now: a job that is run again keeps the title of its first run.
   title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST" | jq --raw-output .title)
   version=$(released_by "$title")
@@ -83,7 +83,9 @@ check() {
   elif [[ $title == 'fix: revert "chore(release): v'"$before"'"'* || $title == 'fix: revert "chore(release): v'"$before"' (#'* ]]; then
     tag=$(tagged "$before")
     [ -z "$tag" ] || fail "v$before is published and cannot be reverted: release a newer version"
-    [ "$(printf '%s\n' "$before" "$after" | sort --version-sort | head -n 1)" = "$after" ] ||
+    # `~` sorts before the end of the text, so a pre-release before its version.
+    lower=$(printf '%s\n' "${before/-/\~}" "${after/-/\~}" | sort --version-sort | head -n 1)
+    [ "$lower" = "${after/-/\~}" ] ||
       fail "a revert of $before cannot go up to $after"
     echo "ok    the revert of $before goes back to $after"
   else

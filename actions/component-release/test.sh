@@ -289,6 +289,24 @@ commit "wip"
 echo 'fix: revert "chore(release): v0.1.0"' >"$STATE/title"
 expect fail check "cannot go up"
 
+start "check: the revert of a release to its pre-release"
+prepare 0.2.0-beta.1
+commit "chore(release): v0.2.0-beta.1 (#4)"
+prepare 0.2.0
+commit "chore(release): v0.2.0 (#5)"
+git revert --no-commit HEAD
+commit "wip"
+echo 'fix: revert "chore(release): v0.2.0 (#5)"' >"$STATE/title"
+expect ok check "goes back to 0.2.0-beta.1"
+
+start "check: the revert of a pre-release goes up to its release"
+prepare 0.2.0-beta.1
+commit "chore(release): v0.2.0-beta.1 (#4)"
+echo 0.2.0 >VERSION
+commit "wip"
+echo 'fix: revert "chore(release): v0.2.0-beta.1 (#4)"' >"$STATE/title"
+expect fail check "cannot go up"
+
 start "check: the revert of a published release"
 prepare 0.2.0
 commit "chore(release): v0.2.0 (#4)"
