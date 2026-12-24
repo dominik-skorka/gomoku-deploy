@@ -19,6 +19,23 @@ Until sub-issue 4 of dominik-skorka/gomoku#265 a copy of Compose, the edge and t
 
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
 
+### Releases
+
+Skills: `compose-release`, `publish-release`. The parent issue is dominik-skorka/gomoku-deploy#3; nothing can be published until `ci.yml` has a job `release`.
+
+- Version: that of the whole product, `version` in `config/release.json`. This repository has no other version. Between releases it is the next expected version with `-dev`, which is never published: the first PR after a release that changes a pin, `config/config.json`, Compose or the edge sets it.
+- First release: 0.1.0.
+- The highest matching row decides. Before 1.0.0 an incompatible change raises MINOR; Dominik decides on 1.0.0.
+
+| Raises | Changes |
+|---|---|
+| MINOR | MINOR of any component since the last full release of the product; new or changed level, server or route |
+| PATCH | Only PATCH changes of components; fix of Compose or the proxy |
+
+A full release `X.Y.Z` pins released components only. A pre-release (`-beta.N`, `-rc.N`) may also pin a pre-release or any commit of a component's default branch that passed its required checks.
+
+After publishing, check in addition that `release.json` attached to the release equals `config/release.json` at the tag, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
+
 ## P2. Engineering conventions
 
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
