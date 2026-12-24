@@ -141,7 +141,7 @@ from.  `scripts/check_pins.sh` compares the two.
 
 ### Releases of the components
 
-The components publish themselves (being introduced with #9): the last job of
+The components publish themselves: the last job of
 their CI calls the action `actions/component-release` of this repository, so
 that the rules exist once.
 
@@ -156,6 +156,24 @@ that the rules exist once.
 
 `actions/component-release/test.sh` tries these rules on temporary repositories
 with a fake `gh`.
+
+### Images of the components
+
+Being introduced with #12; until then `compose.yaml` builds everything from
+source.  The action `actions/component-image` keeps the image of every commit of
+a component's default branch in the GitHub Container Registry, because a second
+build of the same commit gives another image: base images move.
+
+- The job that builds and checks the image saves it as a file of the run.  When
+  all other checks have passed, a later job pushes that file as
+  `sha-<commit>`; it does not build again.
+- A release names the same image `X.Y.Z` as well, before the GitHub Release is
+  created, and the text of the release says its digest.
+- An image is never replaced: a rerun leaves it alone, and a version that is
+  already another image fails.  An unclear answer of the registry also fails.
+- Images are never deleted.  A manifest of the whole may name one.
+
+`actions/component-image/test.sh` tries this with a registry in a container.
 
 ## Checks of the whole site
 

@@ -6,7 +6,8 @@
 #
 # Works in the component's checkout: HEAD is the commit in question, HEAD^1
 # the state before it.  Needs gh, jq, the variables that GitHub sets, and for
-# `publish` DEFAULT_BRANCH.
+# `publish` DEFAULT_BRANCH.  With IMAGE, a release also names the image of its
+# commit after the version (../component-image).
 #
 # DRY_RUN=1 makes `publish` say what it would create, without creating it.
 set -euo pipefail
@@ -94,7 +95,7 @@ check() {
 }
 
 publish() {
-  local title version commit tag release options=()
+  local title version commit tag release image='' options=()
   # A branch can have a commit with the title of a release before it is merged.
   [[ ${GITHUB_EVENT_NAME:-} == push && -n ${DEFAULT_BRANCH:-} && ${GITHUB_REF:-} == "refs/heads/$DEFAULT_BRANCH" ]] ||
     fail "publishes only for a push to the default branch, not for ${GITHUB_EVENT_NAME:-} on ${GITHUB_REF:-}"
@@ -123,7 +124,12 @@ publish() {
     echo "dry   would publish v$version at $commit ${options[*]}"
     return
   fi
-  section HEAD "$version" |
+  # First the image, so that a published release always has one.
+  if [ -n "${IMAGE:-}" ]; then
+    image=$("$(dirname "$0")/../component-image/component-image.sh" version "$version")
+    image=$'\n'"Image: \`$IMAGE:$version\`, digest \`$image\`"
+  fi
+  { section HEAD "$version" && echo "$image"; } |
     gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$commit" \
       --title "v$version" --notes-file - "${options[@]}"
   tag=$(tagged "$version")
