@@ -33,7 +33,9 @@ jobs:
           caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Each component names the commit it is built from
         run: scripts/check_pins.sh
-      - run: shellcheck scripts/*.sh
+      - run: shellcheck scripts/*.sh actions/*/*.sh
+      - name: The action that publishes the components
+        run: actions/component-release/test.sh
 
   site:
     name: site
