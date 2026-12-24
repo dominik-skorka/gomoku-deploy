@@ -121,7 +121,8 @@ describes the format and the alternatives.
   ([gomoku#111](https://github.com/dominik-skorka/gomoku/issues/111)).
 - The edge does not wait for the Rust server to be healthy: the site works
   without it.
-- Both servers have to serve the API that the pinned page expects.
+- Both servers have to serve the API that the pinned page expects
+  ([checks](#checks-of-the-whole-site)).
 
 ## Versioning
 
@@ -137,6 +138,24 @@ describes the format and the alternatives.
 `compose.yaml` writes each commit twice, as the source of the build and as the
 `REVISION` the component tells: a build from GitHub has no Git data to read it
 from.  `scripts/check_pins.sh` compares the two.
+
+## Checks of the whole site
+
+Each component tests itself, the page against a stubbed API.  What only shows
+when they run together is checked here, in CI on every pull request:
+
+- **Contract** (`scripts/check_contract.sh`): the page is built from a copy of
+  the OpenAPI document, `openapi/v1.json` in gomoku-web.  oasdiff compares the
+  copy at the pinned commit with the document of each running server, for the
+  routes that the page uses.  A removed or newly required field fails; an added
+  one passes, because the servers are updated before the page.
+- **Play** (`scripts/check_play.sh`, `tools/e2e/play_web.mjs`): Playwright plays
+  the page against both servers.  The shipped levels all play on one server, so
+  the script gives its own browser a `config.json` with each level on each
+  server.  It keeps its own board and compares it with the one in every move
+  request; the "human" plays the moves of `negamax` at depth 1.  Engines have
+  time limits, so it checks the rules and what is shown, not who wins.  The
+  games run with raised rate limits, the last check with the normal ones.
 
 ## Operating
 
