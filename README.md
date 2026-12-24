@@ -49,8 +49,6 @@ cd gomoku-0.1.0
 docker compose up -d
 ```
 
-There are no releases yet; until the first one, use a commit of `main`.
-
 ## Take a newer version of a component
 
 1. Name the component and its commit or tag; `HEAD` is the newest commit of its
