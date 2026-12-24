@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Starts the site from the images built last and checks it through the edge:
-# every service is healthy, each component names its commit, the page gets the
-# configuration of this repository, and each server answers a move.  The site
-# keeps running; stop it with `docker compose down`.
+# Starts the site and checks it through the edge: every service is healthy and
+# runs the image of config/release.json, each component names its commit, the
+# page gets the configuration of this repository, and each server answers a
+# move.  The site keeps running; stop it with `docker compose down`.
 #
 #   scripts/check_site.sh
+#
+# After a build from source (COMPOSE_FILE, see compose.build.yaml) it expects
+# that build and the commits or paths that it was built from.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,19 +17,39 @@ fail() {
   exit 1
 }
 
+compose=$(docker compose config --format json)
+# What a component says in config/release.json, or what its build says.
+pinned() { jq --raw-output ".components[\"$1\"].$2" config/release.json; }
+built() { jq --raw-output ".services[\"$1\"] | select(.build) | $2" <<<"$compose"; }
+revision() { # SERVICE COMPONENT
+  local built
+  built=$(built "$1" .build.args.REVISION)
+  echo "${built:-$(pinned "$2" revision)}"
+}
+
 docker compose up --detach --wait --wait-timeout 120 || fail "the site did not start"
 echo "ok    every service is up"
 
-# Asked from Compose, which also reads .env.
-port=$(docker compose config --format json | jq --raw-output '.services.edge.ports[0].published')
+for service in api:gomoku api-rust:gomoku-rs web:gomoku-web; do
+  IFS=: read -r service component <<<"$service"
+  expected=$(built "$service" .image)
+  expected=${expected:-$(pinned "$component" image)}
+  containers=$(docker compose ps --quiet "$service")
+  [ -n "$containers" ] || fail "$service has no container"
+  while read -r container; do
+    actual=$(docker inspect --format '{{.Config.Image}}' "$container")
+    [ "$actual" = "$expected" ] || fail "$service runs '$actual', expected '$expected'"
+  done <<<"$containers"
+  echo "ok    $service runs $expected"
+done
+
+port=$(jq --raw-output '.services.edge.ports[0].published' <<<"$compose")
 site=http://localhost:$port
 get() { curl --silent --show-error --fail --max-time 30 --retry 10 --retry-delay 1 --retry-all-errors "$site$1"; }
-# The commit (or path) that compose.yaml, with the variables set, gives a service.
-revision() { docker compose config --format json | jq --raw-output ".services[\"$1\"].build.args.REVISION"; }
 
 for server in "api:/api:gomoku" "api-rust:/api-rust:gomoku-rs"; do
   IFS=: read -r service path engine <<<"$server"
-  expected="$engine at $(revision "$service")"
+  expected="$engine at $(revision "$service" "$engine")"
   actual=$(get "$path/v1/brains/alphabeta/settings" | jq --raw-output '.engine | "\(.name) at \(.revision)"')
   [ "$actual" = "$expected" ] || fail "$path is '$actual', expected '$expected'"
   echo "ok    $path is $actual"
@@ -39,10 +62,12 @@ for server in "api:/api:gomoku" "api-rust:/api-rust:gomoku-rs"; do
 done
 
 # The page keeps the first 12 characters.
-expected=$(revision web)
+expected=$(revision web gomoku-web)
 actual=$(get /version.json | jq --raw-output .revision)
 [ "$actual" = "${expected:0:12}" ] || fail "the page is '$actual', expected '${expected:0:12}'"
 echo "ok    the page is at $actual"
 grep --quiet '<div id="root">' <<<"$(get /)" || fail "/ is not the page"
-get /config/config.json | cmp --silent - config/config.json || fail "the page does not get config/config.json"
-echo "ok    the page gets config/config.json"
+for file in config/config.json config/release.json; do
+  get "/$file" | cmp --silent - "$file" || fail "the page does not get $file"
+  echo "ok    the page gets $file"
+done

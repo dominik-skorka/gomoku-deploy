@@ -15,10 +15,10 @@ proxy, and the servers and levels of the website.  Why:
 | Goal | How it is met |
 |---|---|
 | Runs on a laptop and on any host | One `compose.yaml`; the same images everywhere |
-| Modular, each part replaceable | Four images (`api`, `api-rust`, `web`, `edge`), each rebuilt, upgraded and restarted alone |
+| Modular, each part replaceable | Four images (`api`, `api-rust`, `web`, `edge`), each upgraded and restarted alone |
 | Survives failures | Stateless API replicas; restart policies + healthchecks + autoheal; the proxy retries another replica |
 | Scales | `docker compose up --scale api=N`; the edge balances over every replica |
-| Versioned | One commit per component in `compose.yaml`; the page and both servers name theirs |
+| Versioned | One manifest, `config/release.json`, names the version, commit and image of each component; the page and both servers name their commit |
 | Observable | `/healthz` per container, request IDs end to end, Logfire traces (see [DIAGNOSTICS](https://github.com/dominik-skorka/gomoku/blob/master/docs/DIAGNOSTICS.md)) |
 
 ## Components
@@ -115,10 +115,8 @@ describes the format and the alternatives.
 
 **Consequences.**
 
-- `compose.yaml` pins the commit of each component, so the website changes
-  only with a change here.  Following a default branch would change it
-  unnoticed; published images need a registry
-  ([gomoku#111](https://github.com/dominik-skorka/gomoku/issues/111)).
+- This repository pins each component, so the website changes only with a
+  change here.  Following a default branch would change it unnoticed.
 - The edge does not wait for the Rust server to be healthy: the site works
   without it.
 - Both servers have to serve the API that the pinned page expects
@@ -128,16 +126,29 @@ describes the format and the alternatives.
 
 | Component | Version source | Where to see it |
 |---|---|---|
-| Website | The commits in `compose.yaml` | `git log -- compose.yaml` |
+| Website | `version` in `config/release.json`; between releases the next one with `-dev` | `GET /config/release.json` |
 | Web | `package.json` of gomoku-web + commit | Page footer, `GET /version.json` |
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
 | Engines | The commit each server was built from | `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
-| Images | Build args `VERSION`, `REVISION` | OCI labels `org.opencontainers.image.version` / `.revision` |
+| Images | The digest in `config/release.json` | Column `IMAGE` of `docker compose ps`; the label `org.opencontainers.image.revision` has the commit |
 
-`compose.yaml` writes each commit twice, as the source of the build and as the
-`REVISION` the component tells: a build from GitHub has no Git data to read it
-from.  `scripts/check_pins.sh` compares the two.
+### The manifest
+
+`config/release.json` says which components make up the website
+([ADR 0002](adr/0002-manifest-and-images-by-digest.md)).  For each one it has
+the last release, the number of commits after it, the commit and the image with
+its digest.  `compose.yaml` starts these images and `compose.build.yaml`
+builds these commits.  Compose cannot read a manifest, so the values are
+written in all three; `scripts/pin.sh` writes them and
+`scripts/check_release.sh` compares them, with each other and with the
+components and the registry.  `compose.build.yaml` has each commit twice, as
+the source and as the `REVISION` the component tells: a build from GitHub has
+no Git data to read it from.
+
+A full version `X.Y.Z` has released components only; a pre-release may have
+any commit of a default branch.  Once a version is published, its number stays
+with exactly this content: a later change needs the next version with `-dev`.
 
 ### Releases of the components
 
@@ -159,10 +170,10 @@ with a fake `gh`.
 
 ### Images of the components
 
-Being introduced with #12; until then `compose.yaml` builds everything from
-source.  The action `actions/component-image` keeps the image of every commit of
+The action `actions/component-image` keeps the image of every commit of
 a component's default branch in the GitHub Container Registry, because a second
-build of the same commit gives another image: base images move.
+build of the same commit gives another image: base images move.  `compose.yaml`
+starts these images.
 
 - The job that builds and checks the image saves it as a file of the run.  When
   all other checks have passed, a later job pushes that file as
@@ -203,8 +214,10 @@ when they run together is checked here, in CI on every pull request:
 | Status of every container | `docker compose ps` |
 | Logs of one component | `docker compose logs -f api` |
 | Restart one component | `docker compose restart api` |
-| Update one component, after changing its commit in `compose.yaml` (both places) | `docker compose up -d --build web` (or `api`, `api-rust`) |
-| Go back to the version before | `git revert` the change of the commit, then the same command |
+| Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
+| Go back to the version before | `git revert` that change, then `docker compose up -d` |
+| Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
+| Update Caddy or autoheal | Change its tag and digest in `compose.yaml` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
 | Run without the Rust engine | `docker compose stop api-rust` |
 | Run three replicas of the Python server | `docker compose up -d --scale api=3` |
 

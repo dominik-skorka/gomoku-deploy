@@ -5,8 +5,8 @@
 #
 #   scripts/check_contract.sh
 #
-# The page's contract is openapi/v1.json at the commit that compose.yaml pins,
-# or in the checkout that GOMOKU_WEB_CONTEXT names.
+# The page's contract is openapi/v1.json at the commit in config/release.json,
+# or in what the page was built from (compose.build.yaml, GOMOKU_WEB_CONTEXT).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,7 +27,9 @@ fail() {
 get() { curl --silent --show-error --fail --location --max-time 30 --output "$documents/$1.json" "$2"; }
 
 compose=$(docker compose config --format json)
-context=$(jq --raw-output .services.web.build.context <<<"$compose")
+context=$(jq --raw-output '.services.web.build.context // empty' <<<"$compose")
+[ -n "$context" ] ||
+  context=https://github.com/dominik-skorka/gomoku-web.git#$(jq --raw-output '.components["gomoku-web"].revision' config/release.json)
 if [ -d "$context" ]; then
   cp "$context/openapi/v1.json" "$documents/page.json"
 elif [[ $context =~ ^https://github\.com/(.+)\.git#(.+)$ ]]; then

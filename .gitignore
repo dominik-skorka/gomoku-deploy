@@ -1,6 +1,7 @@
 # Settings and tokens of one host (docker compose reads them).
 .env
 compose.override.yaml
+compose.ca.yaml
 # The browser check.
 node_modules/
 screenshots/

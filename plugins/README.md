@@ -5,8 +5,12 @@ image.  Put a plug-in package here (a directory with a `pyproject.toml`) and
 name it in `GOMOKU_PLUGINS`:
 
 ```bash
+export COMPOSE_FILE=compose.yaml:compose.build.yaml
 GOMOKU_PLUGINS=/plugins/my-brain docker compose up -d --build api
 ```
+
+The published image has no plug-ins, so this builds the server from source
+([README](../README.md#build-from-source)).
 
 `GOMOKU_PLUGINS_DIR` selects another directory.  The example of `gomoku`:
 

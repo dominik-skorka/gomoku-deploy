@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Plays the page against the real servers in a browser (tools/e2e): a game on
 # each shipped level on each server, changed level settings, and the wait when
-# the limit of a server is used up.  Starts the site from the images built
-# last and leaves it running with its normal settings.  After a failure the
-# log of the services is beside the screenshots.
+# the limit of a server is used up.  Starts the site as Compose is set up
+# (compose.build.yaml for a build) and leaves it running with its normal
+# settings.  After a failure the log of the services is beside the screenshots.
 #
 #   scripts/check_play.sh
 #
