@@ -15,8 +15,6 @@
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
 | `docs/ARCHITECTURE.md`, `docs/adr/` | Architecture, operating, decisions |
 
-Until sub-issue 4 of dominik-skorka/gomoku#265 a copy of Compose, the edge and the documentation is in `gomoku`. Change them only here.
-
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
 
 ### Releases
