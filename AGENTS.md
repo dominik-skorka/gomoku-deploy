@@ -214,6 +214,7 @@ At each gate or handoff, report briefly in Polish: issue and PR links, state, ta
 | `deploy/edge/Caddyfile` | Routes, TLS, load balancing, security headers |
 | `plugins/` | Plug-ins for the Python server, not committed unless an issue says so |
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
+| `actions/component-release/` | GitHub action with which the components check and publish their releases, and its tests |
 | `docs/ARCHITECTURE.md`, `docs/adr/` | Architecture, operating, decisions |
 
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
@@ -237,6 +238,7 @@ After publishing, check in addition that `release.json` attached to the release 
 
 ## P2. Engineering conventions
 
+- A component that uses `actions/component-release` pins it to a commit of `main` (they start to with #9). After a change, update that commit in each of them.
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
 - Pin a commit of the component's default branch, in both places (`context` and `REVISION`). Never pin a branch or a commit that exists only on a branch of an open PR.
 - A PR that changes a pinned commit lists what the component changed since the old one (link to the comparison on GitHub).
@@ -252,7 +254,8 @@ docker compose config --quiet
 docker compose -f compose.yaml -f compose.dev.yaml config --quiet
 docker compose run --rm --no-deps edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 scripts/check_pins.sh
-shellcheck scripts/*.sh
+shellcheck scripts/*.sh actions/*/*.sh
+actions/component-release/test.sh
 docker compose build
 scripts/check_site.sh
 scripts/check_contract.sh
@@ -267,7 +270,7 @@ The scripts need `curl`, `jq` and a free port 8080 (or `HTTP_PORT`); `check_play
 
 | Workflow | Trigger | Runs |
 |---|---|---|
-| `ci.yml` | PR, push to `main`, manual | `config`: Compose and Caddyfile valid, pinned commits, `shellcheck`; `site`: builds the images, starts the site and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both |
+| `ci.yml` | PR, push to `main`, manual | `config`: Compose and Caddyfile valid, pinned commits, `shellcheck`, tests of `actions/component-release`; `site`: builds the images, starts the site and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both |
 
 Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact accepted PR head and for the merge commit.
 
