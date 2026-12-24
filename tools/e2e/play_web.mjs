@@ -281,7 +281,8 @@ async function checkSettings(page, moves, level, changed, value) {
 function aboutState(name, built, wanted) {
   const revision = name === "gomoku-web" ? built.slice(0, 12) : built; // all that the page keeps
   if (!/^[0-9a-f]{7,40}(-dirty)?$/.test(revision)) return "without a known commit";
-  return wanted.startsWith(revision) ? "part of this version" : "differs from this version";
+  // The page does not take a shorter hash for the same commit.
+  return revision.length >= 12 && wanted.startsWith(revision) ? "part of this version" : "differs from this version";
 }
 
 /** "About" compares what is running with the manifest. */
