@@ -30,9 +30,8 @@ services:
         VERSION: ${GOMOKU_VERSION:-dev}
         # What each server and the page say they were built from: the commit
         # above, or the local checkout's path unless this variable names its
-        # commit.  Set but empty, the Python image reads it from a local
-        # checkout by itself.
-        REVISION: ${GOMOKU_REVISION-${GOMOKU_CONTEXT:-af281fa89ad1bd98d70d0df8de8bada9582ea929}}
+        # commit.
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-af281fa89ad1bd98d70d0df8de8bada9582ea929}}
         # Plug-ins to install (brains, search strategies;
         # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
         # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
@@ -49,7 +48,7 @@ services:
       GOMOKU_API__LOGFIRE_CONSOLE: "true"
       GOMOKU_API__LOGFIRE_SEND: ${GOMOKU_LOGFIRE_SEND:-false}
       LOGFIRE_TOKEN: ${LOGFIRE_TOKEN:-}
-      # Rate limits, per IP and per replica; an empty string disables a tier.
+      # Rate limits, per IP and per replica; an empty string here disables a tier.
       GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}
       GOMOKU_API__RATE_LIMIT_COMPUTE: ${GOMOKU_RATE_LIMIT_COMPUTE:-60/minute}
       # Upper bound on the search time of a single request, in seconds.

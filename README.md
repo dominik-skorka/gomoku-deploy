@@ -80,6 +80,9 @@ of
 git -C ../gomoku-web describe --always --abbrev=40 --dirty --exclude '*'
 ```
 
+The page shows only the first 12 characters of its version; the label
+`org.opencontainers.image.revision` of its image has all of it.
+
 To develop the page with hot reload, publish the servers' ports and run
 `pnpm dev` in `gomoku-web`:
 

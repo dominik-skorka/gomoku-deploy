@@ -1,2 +1,3 @@
-# Settings and tokens of one host (docker compose reads it).
+# Settings and tokens of one host (docker compose reads them).
 .env
+compose.override.yaml

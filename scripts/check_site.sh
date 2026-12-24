@@ -17,7 +17,9 @@ fail() {
 docker compose up --detach --wait --wait-timeout 120 || fail "the site did not start"
 echo "ok    every service is up"
 
-site=http://localhost:${HTTP_PORT:-8080}
+# Asked from Compose, which also reads .env.
+port=$(docker compose config --format json | jq --raw-output '.services.edge.ports[0].published')
+site=http://localhost:$port
 get() { curl --silent --show-error --fail --max-time 30 --retry 10 --retry-delay 1 --retry-all-errors "$site$1"; }
 # The commit (or path) that compose.yaml, with the variables set, gives a service.
 revision() { docker compose config --format json | jq --raw-output ".services[\"$1\"].build.args.REVISION"; }
