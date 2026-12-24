@@ -2,7 +2,8 @@
 # Plays the page against the real servers in a browser (tools/e2e): a game on
 # each shipped level on each server, changed level settings, and the wait when
 # the limit of a server is used up.  Starts the site from the images built
-# last and leaves it running with its normal settings.
+# last and leaves it running with its normal settings.  After a failure the
+# log of the services is beside the screenshots.
 #
 #   scripts/check_play.sh
 #
@@ -12,6 +13,17 @@ cd "$(dirname "$0")/.."
 
 start() { docker compose up --detach --wait --wait-timeout 120; }
 site=http://localhost:$(docker compose config --format json | jq --raw-output '.services.edge.ports[0].published')
+
+finish() {
+  local status=$?
+  if [ "$status" != 0 ]; then
+    mkdir -p tools/e2e/screenshots
+    docker compose logs --no-color >tools/e2e/screenshots/site.log || true
+    start || true
+  fi
+  exit "$status"
+}
+trap finish EXIT
 
 # The games need more moves in a minute than the site allows.
 GOMOKU_RATE_LIMIT_DEFAULT=100000/minute GOMOKU_RATE_LIMIT_COMPUTE=100000/minute start

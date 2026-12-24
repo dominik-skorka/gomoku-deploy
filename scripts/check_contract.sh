@@ -51,9 +51,12 @@ done
 
 # The routes as one pattern, with the braces taken literally.
 pattern=$(printf '%s\n' "${routes[@]}" | sed 's/[{}]/\\&/g' | paste --serial --delimiters='|')
-# For oasdiff the loss of an optional field is only worth a note, but the page
-# may use it.
-echo "response-optional-property-removed err" >"$documents/levels"
+# oasdiff rates the loss of these fields lower, but the page may read the one
+# and a server would ignore the other.
+cat >"$documents/levels" <<'LEVELS'
+response-optional-property-removed err
+request-property-removed err
+LEVELS
 for server in api api-rust; do
   report=$(docker run --rm --volume "$documents:/documents:ro" "$oasdiff" breaking \
     /documents/page.json "/documents/$server.json" --match-path "^($pattern)\$" \

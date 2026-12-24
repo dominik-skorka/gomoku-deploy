@@ -63,7 +63,7 @@ async function getJson(url) {
  * at once on what must not happen: a status of 400 or more that is not in
  * `allowed`, a failed request, an exception, or an error in the console.
  */
-async function withPage(browser, config, run, allowed = []) {
+async function withPage(browser, config, name, run, allowed = []) {
   const context = await browser.newContext({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   await page.route("**/config/config.json", (route) => route.fulfill({ json: config }));
@@ -102,6 +102,7 @@ async function withPage(browser, config, run, allowed = []) {
     assert.deepEqual(problems, []);
     return result;
   } catch (error) {
+    await screenshot(page, `failed-${name.replace(/\W+/g, "-")}`).catch(() => {}); // the page may be gone
     const last = moves.length > 0 ? JSON.stringify(moves.at(-1).reply) : "none";
     error.stack = [...problems, `last reply to a move request: ${last}`, error.stack].join("\n");
     throw error;
@@ -161,6 +162,9 @@ function wins(grid, { row, col }) {
   });
 }
 
+const assertServer = ({ pathname }, level) =>
+  assert.equal(pathname, `${level.server.base}/v1/move`, "another server was asked");
+
 /** A whole game on a level, human against computer, the human with `colour`. */
 async function playGame(page, moves, level, colour) {
   const { api, label } = level;
@@ -180,8 +184,8 @@ async function playGame(page, moves, level, colour) {
     await expect(moveItems(page).nth(played - 1)).toBeVisible({ timeout: MOVE_TIMEOUT });
     if (side !== colour) {
       await expect.poll(() => moves.length).toBe(Math.ceil((colour === BLACK ? played - 1 : played) / 2));
-      const { pathname, request, reply } = moves.at(-1);
-      assert.equal(pathname, `${level.server.base}/v1/move`, "another server was asked");
+      const { request, reply } = moves.at(-1);
+      assertServer(moves.at(-1), level);
       assert.equal(request.brain, level.brain);
       assert.deepEqual(request.brain_overrides, level.overrides);
       assert.deepEqual(request.board.grid, grid, "the page and the script have different boards");
@@ -266,6 +270,7 @@ async function checkSettings(page, moves, level, changed, value) {
   await startGame(page, label, "Human");
   await expect(moveItems(page)).toHaveCount(1, { timeout: MOVE_TIMEOUT });
   await expect.poll(() => moves.length).toBe(1);
+  assertServer(moves[0], level);
   assert.deepEqual(moves[0].request.brain_overrides, expected);
   return `${shown.size} settings shown; ${changed.join(".")} = ${value} sent`;
 }
@@ -283,6 +288,7 @@ async function checkRateLimit(page, moves, level) {
   await startGame(page, level.label, "Human");
   await expect(page.getByText("Too many requests.").filter({ visible: true }).first()).toBeVisible();
   await screenshot(page, `rate-limit-${level.id}`);
+  assertServer(moves[0], level);
   assert.equal(moves[0].status, 429);
   await expect(moveItems(page)).toHaveCount(1, { timeout: 90_000 });
   await expect.poll(() => moves.length).toBe(2);
@@ -318,7 +324,7 @@ async function main() {
   let failed = false;
   const check = async (name, run, allowed) => {
     const start = Date.now();
-    const outcome = await withPage(browser, config, run, allowed).then(
+    const outcome = await withPage(browser, config, name, run, allowed).then(
       (text) => `ok    ${name}: ${text}`,
       (error) => {
         failed = true;
