@@ -8,7 +8,9 @@
 // starts the site for both.  URL is http://localhost:8080 unless given.
 //
 // Screenshots go to tools/e2e/screenshots.  PW_CHROMIUM_PATH names an
-// installed Chromium, if Playwright's own is not installed.
+// installed Chromium, if Playwright's own is not installed.  BUILT_REVISIONS,
+// an object as JSON, names what each component was built from, if not from the
+// commit in the manifest.
 //
 // Exit status 0: every check passed.
 
@@ -275,9 +277,17 @@ async function checkSettings(page, moves, level, changed, value) {
   return `${shown.size} settings shown; ${changed.join(".")} = ${value} sent`;
 }
 
-/** "About" says that the manifest's versions are the ones that are running. */
+/** What "About" says of a component built from `built`, a commit or the path of a checkout. */
+function aboutState(name, built, wanted) {
+  const revision = name === "gomoku-web" ? built.slice(0, 12) : built; // all that the page keeps
+  if (!/^[0-9a-f]{7,40}(-dirty)?$/.test(revision)) return "without a known commit";
+  return wanted.startsWith(revision) ? "part of this version" : "differs from this version";
+}
+
+/** "About" compares what is running with the manifest. */
 async function checkAbout(page, servers) {
   const manifest = await getJson(new URL("config/release.json", site));
+  const built = JSON.parse(process.env.BUILT_REVISIONS || "{}");
   const rows = [["Page", "gomoku-web"]];
   for (const { base, label } of servers) {
     const api = new URL(base, site).href;
@@ -290,16 +300,22 @@ async function checkAbout(page, servers) {
   await page.getByRole("contentinfo").getByRole("button").click();
   const dialog = page.getByRole("dialog", { name: "About" });
   await expect(dialog.getByTestId("about-site")).toContainText(`Gomoku ${manifest.version}`);
+  const others = [];
   for (const [label, name] of rows) {
     const { version, commits_after: after, revision } = manifest.components[name];
     const row = dialog.getByRole("listitem").filter({ hasText: label });
-    await expect(row).toContainText("part of this version");
+    const state = aboutState(name, built[name] ?? revision, revision);
+    await expect(row).toContainText(state);
+    if (state !== "part of this version") {
+      others.push(`${name} ${state}`);
+      continue;
+    }
     await expect(row).toContainText(revision.slice(0, 12));
     // Before its first release a component shows the version of its own.
     if (version !== "0.0.0") await expect(row).toContainText(after > 0 ? `${version} +${after}` : version);
   }
   await screenshot(page, "about");
-  return `${manifest.version}, ${rows.length} components as in the manifest`;
+  return [`${manifest.version}, ${rows.length - others.length} components as in the manifest`, ...others].join(", ");
 }
 
 /** The page waits and goes on by itself when the limit of the server is used up. */
