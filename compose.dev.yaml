@@ -1,5 +1,5 @@
 # Development overlay: the API on http://localhost:8000 without the /api
-# prefix, so `cd web && pnpm dev` (which proxies /api to 127.0.0.1:8000),
+# prefix, so `pnpm dev` in gomoku-web (which proxies /api to 127.0.0.1:8000),
 # curl and the OpenAPI docs at /docs talk to the container directly.
 #
 #   docker compose -f compose.yaml -f compose.dev.yaml up --build api

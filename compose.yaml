@@ -5,6 +5,11 @@
 #   docker compose logs -f api         # tail one component's logs
 #   docker compose down                # stop + remove
 #
+# The components come from three repositories, each at the commit named below.
+# To take a newer one, change its commit in both places (scripts/check_pins.sh
+# compares them).  To build a local checkout instead, name its directory:
+#   GOMOKU_WEB_CONTEXT=../gomoku-web docker compose up --build
+#
 # Each service is its own image and can be rebuilt, replaced or restarted
 # alone:  docker compose up -d --build web   /   docker compose restart api
 #
@@ -19,37 +24,38 @@ services:
   api:
     <<: *restart
     build:
-      context: .
+      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#af281fa89ad1bd98d70d0df8de8bada9582ea929}
       dockerfile: packages/gomoku-fastapi/Dockerfile
       args:
         VERSION: ${GOMOKU_VERSION:-dev}
-        # Empty: the build reads the commit from this checkout.
-        REVISION: ${GOMOKU_REVISION:-}
+        # What each server and the page say they were built from: the commit
+        # above, or the local checkout's path unless this variable names its
+        # commit.
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-af281fa89ad1bd98d70d0df8de8bada9582ea929}}
         # Plug-ins to install (brains, search strategies;
-        # docs/WRITING_A_BRAIN.md): pip specs separated by spaces; local
-        # packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
-        # names.  For the example plug-in:
-        #   GOMOKU_PLUGINS=/plugins/greedy-brain docker compose up --build
+        # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
+        # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
+        # names (plugins/README.md).
         PLUGINS: ${GOMOKU_PLUGINS:-}
       additional_contexts:
-        plugins: ${GOMOKU_PLUGINS_DIR:-./examples}
+        plugins: ${GOMOKU_PLUGINS_DIR:-./plugins}
     image: ${GOMOKU_REGISTRY:-ghcr.io/dominik-skorka}/gomoku-api:${GOMOKU_VERSION:-dev}
     environment:
       # The edge strips /api, so the interactive docs live at /api/docs.
       UVICORN_ROOT_PATH: /api
       # Logfire: stdout only by default.  Set LOGFIRE_TOKEN in a .env file
-      # (gitignored) and GOMOKU_API__LOGFIRE_SEND=true to ship traces.
+      # (gitignored) and GOMOKU_LOGFIRE_SEND=true to ship traces.
       GOMOKU_API__LOGFIRE_CONSOLE: "true"
       GOMOKU_API__LOGFIRE_SEND: ${GOMOKU_LOGFIRE_SEND:-false}
       LOGFIRE_TOKEN: ${LOGFIRE_TOKEN:-}
-      # Rate limits, per IP and per replica; an empty string disables a tier.
+      # Rate limits, per IP and per replica; an empty string here disables a tier.
       GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}
       GOMOKU_API__RATE_LIMIT_COMPUTE: ${GOMOKU_RATE_LIMIT_COMPUTE:-60/minute}
       # Upper bound on the search time of a single request, in seconds.
       GOMOKU_API__MAX_TIME_LIMIT_S: ${GOMOKU_MAX_TIME_LIMIT_S:-10}
     # volumes:
-    #   # Optional: the image ships the repository's gomoku.toml; mount a
-    #   # host-side copy read-only to change brain settings without
+    #   # Optional: the image ships the gomoku.toml of its repository; mount
+    #   # a host-side copy read-only to change brain settings without
     #   # rebuilding.
     #   - ./gomoku.toml:/app/gomoku.toml:ro
     labels:
@@ -57,20 +63,14 @@ services:
     # No published port: only the edge can reach the engine (which is also
     # why the API may trust X-Forwarded-For).
 
-  # The same API in Rust (gomoku-rs); the page offers its engines beside those
-  # of `api` (web/public/config/config.json).
+  # The same API in Rust; the page offers its engines beside those of `api`
+  # (config/config.json).
   api-rust:
     <<: *restart
     build:
-      # Compose fetches this commit from GitHub.  To take a newer engine,
-      # change the commit here and in REVISION; to build a local checkout,
-      # set the variable:
-      #   GOMOKU_RS_CONTEXT=../gomoku-rs docker compose up --build
       context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#84bea7a7bacd3375cd5c7acbe944086d1568def4}
       args:
         VERSION: ${GOMOKU_RS_VERSION:-dev}
-        # What the server says it was built from: the commit above, or the
-        # local checkout's path unless GOMOKU_RS_REVISION names its commit.
         REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-84bea7a7bacd3375cd5c7acbe944086d1568def4}}
     image: ${GOMOKU_REGISTRY:-ghcr.io/dominik-skorka}/gomoku-api-rust:${GOMOKU_RS_VERSION:-dev}
     environment:
@@ -89,19 +89,19 @@ services:
   web:
     <<: *restart
     build:
-      context: web
+      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#db65f9dd07c6789bc2127fe48a1ec0e25ff17bd5}
       args:
         VERSION: ${GOMOKU_WEB_VERSION:-}
-        REVISION: ${GOMOKU_REVISION:-unknown}
+        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-db65f9dd07c6789bc2127fe48a1ec0e25ff17bd5}}
     image: ${GOMOKU_REGISTRY:-ghcr.io/dominik-skorka}/gomoku-web:${GOMOKU_WEB_VERSION:-dev}
-    # The web UI's runtime configuration (API address, difficulty levels and
-    # their engine parameters) and its texts.  Mounted from the repository,
-    # so an edit plus a browser refresh is enough: no rebuild, no API restart.
-    # Directories, not single files: a single-file bind mount keeps showing
-    # the old content after an editor replaces the file (vim, sed -i).
+    # The servers the page asks and its difficulty levels.  Mounted from this
+    # repository, so an edit plus a browser refresh is enough: no rebuild, no
+    # restart.  The directory, not the file: a single-file bind mount keeps
+    # showing the old content after an editor replaces the file (vim, sed -i).
+    # The texts are in the image; mount a directory over /srv/locales to
+    # change them.
     volumes:
-      - ./web/public/config:/srv/config:ro
-      - ./web/public/locales:/srv/locales:ro
+      - ./config:/srv/config:ro
     labels:
       autoheal: "true"
 

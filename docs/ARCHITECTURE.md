@@ -1,0 +1,155 @@
+# Architecture
+
+How the Gomoku website is put together and operated.  Each component has its
+own repository, with the Dockerfile of its image:
+[gomoku](https://github.com/dominik-skorka/gomoku) (engines and REST API in Python),
+[gomoku-rs](https://github.com/dominik-skorka/gomoku-rs) (the same in Rust) and
+[gomoku-web](https://github.com/dominik-skorka/gomoku-web) (the page).  This repository says which versions of
+them run together, and holds what belongs to none of them: Compose, the edge
+proxy, and the servers and levels of the website.  Why:
+[ADR 0001](adr/0001-separate-repositories.md).  How to run it:
+[README.md](../README.md).
+
+## Goals
+
+| Goal | How it is met |
+|---|---|
+| Runs on a laptop and on any host | One `compose.yaml`; the same images everywhere |
+| Modular, each part replaceable | Four images (`api`, `api-rust`, `web`, `edge`), each rebuilt, upgraded and restarted alone |
+| Survives failures | Stateless API replicas; restart policies + healthchecks + autoheal; the proxy retries another replica |
+| Scales | `docker compose up --scale api=N`; the edge balances over every replica |
+| Versioned | One commit per component in `compose.yaml`; the page and both servers name theirs |
+| Observable | `/healthz` per container, request IDs end to end, Logfire traces (see [DIAGNOSTICS](https://github.com/dominik-skorka/gomoku/blob/master/docs/DIAGNOSTICS.md)) |
+
+## Components
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React SPA<br/>game state + rules"]
+  end
+  subgraph Host["docker compose"]
+    E["edge<br/>Caddy: TLS, routing,<br/>load balancing"]
+    W["web<br/>Caddy: static files"]
+    A1["api #1<br/>FastAPI + brains"]
+    A2["api #N"]
+    R["api-rust<br/>gomoku-rs: axum + brains"]
+    H["autoheal"]
+  end
+  UI -- "HTTPS /" --> E
+  UI -- "HTTPS /api/v1/move<br/>/api-rust/v1/move" --> E
+  E -- "/*" --> W
+  E -- "/api/* (prefix stripped)" --> A1
+  E -.-> A2
+  E -- "/api-rust/* (prefix stripped)" --> R
+  H -. "restart if unhealthy" .-> A1
+  H -.-> W
+  H -.-> R
+```
+
+| Component | Image | Technology | Responsibility |
+|---|---|---|---|
+| `web` | `gomoku-web` | React, built once into static files served by Caddy (`Dockerfile` of gomoku-web) | The game: board, rules and game state are in the browser |
+| `api` | `gomoku-api` | Python 3.14 free-threaded, FastAPI, uvicorn (`packages/gomoku-fastapi/Dockerfile` of gomoku) | Asks a brain for a move (`POST /v1/move`); stateless; Numba kernels precompiled in the image |
+| `api-rust` | `gomoku-api-rust` | Rust, axum (`Dockerfile` of gomoku-rs) | The same API with the engines of the Rust port |
+| `edge` | `caddy` | Caddy 2.11 | The only published port: TLS (automatic certificates), `/api` and `/api-rust` routing, load balancing, security headers |
+| `autoheal` | `willfarrell/autoheal` | — | Restarts containers whose healthcheck turns `unhealthy` |
+
+The path of a move from the browser to a server is drawn in
+[WEB_ARCHITECTURE.md of gomoku-web](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#a-move-end-to-end).
+
+## Decisions
+
+ADR-1, 1a, 2, 4 and 7 are about the page and are in
+[gomoku-web](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#decisions); the
+numbers are from the time when all of them were in one document.  New
+decisions about the deployment go to [adr/](adr/).
+
+### ADR-3: Same origin through an edge proxy
+
+**Decision.** Caddy serves the site and proxies `/api/*` to the API and
+`/api-rust/*` to the Rust API on the same origin; uvicorn runs with
+`--root-path /api`.
+
+**Why.** No CORS configuration, one certificate, one place for security
+headers.  Caddy obtains and renews TLS certificates by itself, so moving
+from the laptop (`SITE_ADDRESS=:80`) to a domain is one variable.
+
+**Client addresses.** Both APIs count their rate limits per client, whom the
+edge names in `X-Forwarded-For`.  Caddy replaces that header when a client
+sends it.  The Rust server believes it only from private networks
+(`GOMOKU_API__TRUSTED_PROXIES` in `compose.yaml`): if Docker is set up to use
+other addresses, add them, or all players share one limit.  Another proxy in
+front of the edge needs `trusted_proxies` in the Caddyfile; keep it to that
+proxy's address, and if the address is public, add it to the Rust server's
+list too.
+
+### ADR-5: Docker Compose, not Kubernetes
+
+**Decision.** One Compose file for the laptop and for a single host.
+
+**Why.** A few services do not justify a cluster's operating cost.  The
+images are plain OCI images, so moving to Kubernetes, Fly.io or Cloud Run
+later changes deployment files, not the application.
+
+**Caveat.** Docker restarts a container when its process exits, not when
+its healthcheck fails.  The `autoheal` container closes that gap; it needs
+read access to the Docker socket, which is acceptable on a single-purpose
+host.
+
+### ADR-6: Free-threaded Python in the API image
+
+**Decision.** The image runs CPython 3.14t (no GIL) installed by `uv`, and
+uvicorn's pure-Python `h11` parser.
+
+**Why.** It is the project's interpreter (`.python-version` of gomoku): brains that
+probe in parallel really run in parallel.  `httptools` has not declared
+free-threading support, and importing it would turn the GIL back on.
+
+### ADR-8: Several API servers, chosen per level
+
+**Decision.** Both servers always run, and `config/config.json` lists both.
+A level names the server it plays on; the
+[page's part](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#adr-8-several-api-servers-chosen-per-level)
+describes the format and the alternatives.
+
+**Consequences.**
+
+- `compose.yaml` pins the commit of each component, so the website changes
+  only with a change here.  Following a default branch would change it
+  unnoticed; published images need a registry
+  ([gomoku#111](https://github.com/dominik-skorka/gomoku/issues/111)).
+- The edge does not wait for the Rust server to be healthy: the site works
+  without it.
+- Both servers have to serve the API that the pinned page expects.
+
+## Versioning
+
+| Component | Version source | Where to see it |
+|---|---|---|
+| Website | The commits in `compose.yaml` | `git log -- compose.yaml` |
+| Web | `package.json` of gomoku-web + commit | Page footer, `GET /version.json` |
+| API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
+| API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
+| Engines | The commit each server was built from | `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
+| Images | Build args `VERSION`, `REVISION` | OCI labels `org.opencontainers.image.version` / `.revision` |
+
+`compose.yaml` writes each commit twice, as the source of the build and as the
+`REVISION` the component tells: a build from GitHub has no Git data to read it
+from.  `scripts/check_pins.sh` compares the two.
+
+## Operating
+
+| Task | Command |
+|---|---|
+| Status of every container | `docker compose ps` |
+| Logs of one component | `docker compose logs -f api` |
+| Restart one component | `docker compose restart api` |
+| Update one component, after changing its commit in `compose.yaml` (both places) | `docker compose up -d --build web` (or `api`, `api-rust`) |
+| Go back to the version before | `git revert` the change of the commit, then the same command |
+| Run without the Rust engine | `docker compose stop api-rust` |
+| Run three replicas of the Python server | `docker compose up -d --scale api=3` |
+
+Rate limits are kept in each replica's memory, so with N replicas a client
+can get up to N times the limit.  That is fine for abuse protection; a
+shared limit would need Redis.
