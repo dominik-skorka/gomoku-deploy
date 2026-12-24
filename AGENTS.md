@@ -217,8 +217,6 @@ At each gate or handoff, report briefly in Polish: issue and PR links, state, ta
 | `actions/component-release/` | GitHub action with which the components check and publish their releases, and its tests |
 | `docs/ARCHITECTURE.md`, `docs/adr/` | Architecture, operating, decisions |
 
-Until sub-issue 4 of dominik-skorka/gomoku#265 a copy of Compose, the edge and the documentation is in `gomoku`. Change them only here.
-
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
 
 ### Releases
