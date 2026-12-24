@@ -2,13 +2,15 @@
 //
 //   node tools/e2e/play_web.mjs games|rate-limit [URL]
 //
-// `games` plays a game on each shipped level on each server and changes level
-// settings; it needs a site without rate limits.  `rate-limit` uses up the
+// `games` compares "About" with the manifest, plays a game on each shipped
+// level on each server and changes level settings; it needs a site without rate limits.  `rate-limit` uses up the
 // limit of each server and needs one with limits.  scripts/check_play.sh
 // starts the site for both.  URL is http://localhost:8080 unless given.
 //
 // Screenshots go to tools/e2e/screenshots.  PW_CHROMIUM_PATH names an
-// installed Chromium, if Playwright's own is not installed.
+// installed Chromium, if Playwright's own is not installed.  BUILT_REVISIONS,
+// an object as JSON, names what each component was built from, if not from the
+// commit in the manifest.
 //
 // Exit status 0: every check passed.
 
@@ -275,6 +277,48 @@ async function checkSettings(page, moves, level, changed, value) {
   return `${shown.size} settings shown; ${changed.join(".")} = ${value} sent`;
 }
 
+/** What "About" says of a component built from `built`, a commit or the path of a checkout. */
+function aboutState(name, built, wanted) {
+  const revision = name === "gomoku-web" ? built.slice(0, 12) : built; // all that the page keeps
+  if (!/^[0-9a-f]{7,40}(-dirty)?$/.test(revision)) return "without a known commit";
+  // The page does not take a shorter hash for the same commit.
+  return revision.length >= 12 && wanted.startsWith(revision) ? "part of this version" : "differs from this version";
+}
+
+/** "About" compares what is running with the manifest. */
+async function checkAbout(page, servers) {
+  const manifest = await getJson(new URL("config/release.json", site));
+  const built = JSON.parse(process.env.BUILT_REVISIONS || "{}");
+  const rows = [["Page", "gomoku-web"]];
+  for (const { base, label } of servers) {
+    const api = new URL(base, site).href;
+    const [{ name }] = (await getJson(`${api}/v1/brains`)).brains;
+    const { engine } = await getJson(`${api}/v1/brains/${name}/settings`);
+    rows.push([`${label} server`, engine.name]);
+  }
+  assert.deepEqual(rows.map(([, name]) => name).sort(), Object.keys(manifest.components).sort());
+
+  await page.getByRole("contentinfo").getByRole("button").click();
+  const dialog = page.getByRole("dialog", { name: "About" });
+  await expect(dialog.getByTestId("about-site")).toContainText(`Gomoku ${manifest.version}`);
+  const others = [];
+  for (const [label, name] of rows) {
+    const { version, commits_after: after, revision } = manifest.components[name];
+    const row = dialog.getByRole("listitem").filter({ hasText: label });
+    const state = aboutState(name, built[name] ?? revision, revision);
+    await expect(row).toContainText(state);
+    if (state !== "part of this version") {
+      others.push(`${name} ${state}`);
+      continue;
+    }
+    await expect(row).toContainText(revision.slice(0, 12));
+    // Before its first release a component shows the version of its own.
+    if (version !== "0.0.0") await expect(row).toContainText(after > 0 ? `${version} +${after}` : version);
+  }
+  await screenshot(page, "about");
+  return [`${manifest.version}, ${rows.length - others.length} components as in the manifest`, ...others].join(", ");
+}
+
 /** The page waits and goes on by itself when the limit of the server is used up. */
 async function checkRateLimit(page, moves, level) {
   const body = { board: { size: SIZE }, side_to_move: BLACK, brain: "random" };
@@ -343,6 +387,7 @@ async function main() {
       }),
     );
   } else {
+    await check("about", (page) => checkAbout(page, servers));
     for (const [index, level] of levels.entries()) {
       const colour = index % 2 === 0 ? BLACK : WHITE;
       const name = `game on ${level.label}, human ${colour === BLACK ? "black" : "white"}`;

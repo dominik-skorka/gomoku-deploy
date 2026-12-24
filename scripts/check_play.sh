@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Plays the page against the real servers in a browser (tools/e2e): a game on
-# each shipped level on each server, changed level settings, and the wait when
-# the limit of a server is used up.  Starts the site as Compose is set up
+# Plays the page against the real servers in a browser (tools/e2e): "About"
+# against the manifest, a game on each shipped level on each server, changed
+# level settings, and the wait when the limit of a server is used up.  Starts the site as Compose is set up
 # (compose.build.yaml for a build) and leaves it running with its normal
 # settings.  After a failure the log of the services is beside the screenshots.
 #
@@ -10,6 +10,12 @@
 # Needs Node.js, and once: (cd tools/e2e && pnpm install && pnpm exec playwright install chromium)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+# A build from source may be of other commits or paths than the manifest's.
+BUILT_REVISIONS=$(docker compose config --format json | jq --compact-output '
+  {gomoku: .services.api, "gomoku-rs": .services["api-rust"], "gomoku-web": .services.web}
+  | map_values(.build.args.REVISION // empty)')
+export BUILT_REVISIONS
 
 start() { docker compose up --detach --wait --wait-timeout 120; }
 site=http://localhost:$(docker compose config --format json | jq --raw-output '.services.edge.ports[0].published')
