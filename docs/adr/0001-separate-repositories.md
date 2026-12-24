@@ -53,5 +53,7 @@ REST API `v1` (its reference is the Python server) and the format of
 ## Validation
 
 - CI builds the three images from the pinned commits, starts the site and
-  checks it through the edge (`scripts/check_site.sh`).
+  checks it through the edge (`scripts/check_site.sh`), compares the API of
+  both servers with what the page expects (`scripts/check_contract.sh`) and
+  plays on both in a browser (`scripts/check_play.sh`).
 - `scripts/check_pins.sh` fails when the two places of a commit differ.

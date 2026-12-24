@@ -34,7 +34,7 @@ first.
 | `config/config.json` | The servers and levels the page offers |
 | `deploy/edge/Caddyfile` | Routes, TLS, load balancing, security headers |
 | `plugins/` | Plug-ins for the Python server ([README](plugins/README.md)) |
-| `scripts/` | The checks that CI runs |
+| `scripts/`, `tools/e2e/` | The checks that CI runs |
 
 ## Take a newer version of a component
 
@@ -46,10 +46,27 @@ first.
    scripts/check_pins.sh
    docker compose build
    scripts/check_site.sh
+   scripts/check_contract.sh
+   scripts/check_play.sh
    ```
 
-   The last command starts the site, asks both servers for a move and leaves
-   the site running (it needs `curl` and `jq`).
+   | Script | Checks |
+   |---|---|
+   | `check_pins.sh` | Both places of each commit are the same |
+   | `check_site.sh` | Starts the site: every service is healthy, each component names its commit, both servers answer a move |
+   | `check_contract.sh` | The API of both running servers is what the page was built for; additions are allowed |
+   | `check_play.sh` | In a browser: a whole game on each shipped level on each server, changed level settings, and the wait after too many requests |
+
+   They need `curl` and `jq` and leave the site running. `check_play.sh` takes
+   about two minutes, saves screenshots in `tools/e2e/screenshots`, and needs
+   Node.js, pnpm and once:
+
+   ```bash
+   (cd tools/e2e && pnpm install && pnpm exec playwright install chromium)
+   ```
+
+   All of them also check a local checkout of a component
+   ([below](#build-local-checkouts)); set the same variables for each command.
 3. Open a pull request.  To go back, revert it.
 
 ## Change a level or a server

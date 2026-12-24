@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Plays the page against the real servers in a browser (tools/e2e): a game on
+# each shipped level on each server, changed level settings, and the wait when
+# the limit of a server is used up.  Starts the site from the images built
+# last and leaves it running with its normal settings.
+#
+#   scripts/check_play.sh
+#
+# Needs Node.js, and once: (cd tools/e2e && pnpm install && pnpm exec playwright install chromium)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+start() { docker compose up --detach --wait --wait-timeout 120; }
+site=http://localhost:$(docker compose config --format json | jq --raw-output '.services.edge.ports[0].published')
+
+# The games need more moves in a minute than the site allows.
+GOMOKU_RATE_LIMIT_DEFAULT=100000/minute GOMOKU_RATE_LIMIT_COMPUTE=100000/minute start
+node tools/e2e/play_web.mjs games "$site"
+
+start
+node tools/e2e/play_web.mjs rate-limit "$site"
