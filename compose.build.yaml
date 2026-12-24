@@ -1,0 +1,47 @@
+# Builds the components from source instead of starting the published images:
+#
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --build
+#
+# or, for every following command in this shell, the scripts included:
+#
+#   export COMPOSE_FILE=compose.yaml:compose.build.yaml
+#
+# The commits are those of config/release.json; scripts/pin.sh changes them
+# together.  To build a local checkout instead, name its directory:
+#
+#   GOMOKU_WEB_CONTEXT=../gomoku-web docker compose up -d --build web
+#
+# The images have names of their own: a build is never taken for the published
+# image, and base images that have moved since make it differ from that one.
+services:
+  api:
+    image: gomoku-api:local
+    build:
+      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#19684820ca4651aa862a8c75e9f68dd021d56ee7}
+      dockerfile: packages/gomoku-fastapi/Dockerfile
+      args:
+        # What each server and the page say they were built from: the commit
+        # above, or the local checkout's path unless this variable names its
+        # commit.
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-19684820ca4651aa862a8c75e9f68dd021d56ee7}}
+        # Plug-ins to install (brains, search strategies;
+        # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
+        # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
+        # names (plugins/README.md).
+        PLUGINS: ${GOMOKU_PLUGINS:-}
+      additional_contexts:
+        plugins: ${GOMOKU_PLUGINS_DIR:-./plugins}
+
+  api-rust:
+    image: gomoku-api-rust:local
+    build:
+      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#c74eb3010e058104eae467a119f53e1eba9edf0c}
+      args:
+        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-c74eb3010e058104eae467a119f53e1eba9edf0c}}
+
+  web:
+    image: gomoku-web:local
+    build:
+      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#840a9f53c8d1ac6f0d4e54e55ee24922ae5d30da}
+      args:
+        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-840a9f53c8d1ac6f0d4e54e55ee24922ae5d30da}}

@@ -33,8 +33,8 @@ Rules: AGENTS.md sections 1, 2, 4, 5, 6 and "Releases" and P2 of the Project par
 4. Check that the components fit together: a new API field or setting that the page needs exists in both pinned servers; `config/config.json` uses only fields the pinned page knows and settings the pinned servers accept. If a new commit needs any other change here, such as in `tools/e2e/` or `config/config.json`, pin it first in a normal PR together with that change.
 5. Propose the product version: the most significant change of any component, or of this repository, since the last release of the product. Rate the changes of a development commit by the table "Releases" in `AGENTS.md` of its repository. The first release has the version the Project part names. A further pre-release of the same version raises only N.
 6. On a branch `chore/release-X.Y.Z` update:
-   - `compose.yaml` and `compose.build.yaml`: the image digest and the commit of each changed component, in every place they are written;
-   - `config/release.json`: version, date, and for each component its version, `commits_after`, revision and image digest. The digest is that of the image CI published for exactly this commit; if there is none, stop;
+   - each changed component with `scripts/pin.sh COMPONENT COMMIT`, which writes `config/release.json`, `compose.yaml` and `compose.build.yaml`. If it finds no image of the commit, stop. Run it again for a component whose commit was released after it was pinned;
+   - `config/release.json`: `version` and `date`;
    - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release.
 7. Run the checks of P3 on the images named by digest; do not test a local build instead. Open the site, play a game on an engine of each server and compare "About" with the manifest.
 8. Open a Draft PR `chore(release): vX.Y.Z` with the table of step 2, the comparison link of every changed component, the evidence and known problems. Run `verify-change` and the independent review: this PR changes what runs.

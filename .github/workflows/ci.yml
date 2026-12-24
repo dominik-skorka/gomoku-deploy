@@ -28,12 +28,15 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose -f compose.yaml -f compose.dev.yaml config --quiet
+          docker compose -f compose.yaml -f compose.build.yaml config --quiet
       - name: Caddyfile is valid
         run: >
           docker compose run --rm --no-deps edge
           caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-      - name: Each component names the commit it is built from
-        run: scripts/check_pins.sh
+      - name: The manifest, Compose, the components and their images fit together
+        run: scripts/check_release.sh
+      - name: The scripts for the manifest
+        run: scripts/test_release.sh
       - run: shellcheck scripts/*.sh actions/*/*.sh
       - name: The action that publishes the components
         run: actions/component-release/test.sh
@@ -48,7 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker compose build
+      - run: docker compose pull --quiet
       - run: scripts/check_site.sh
       - name: The servers serve what the page was built for
         run: scripts/check_contract.sh
@@ -74,6 +77,23 @@ jobs:
           name: screenshots
           path: tools/e2e/screenshots
           if-no-files-found: ignore
+      - name: Logs
+        if: failure()
+        run: docker compose logs --no-color
+
+  # The way back when the published images are not available.
+  source:
+    name: source
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: compose.yaml:compose.build.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose build
+      - run: scripts/check_site.sh
       - name: Logs
         if: failure()
         run: docker compose logs --no-color

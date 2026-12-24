@@ -2,7 +2,7 @@
 # prefix, so `pnpm dev` in gomoku-web (which proxies /api to 127.0.0.1:8000),
 # curl and the OpenAPI docs at /docs talk to the container directly.
 #
-#   docker compose -f compose.yaml -f compose.dev.yaml up --build api
+#   docker compose -f compose.yaml -f compose.dev.yaml up api
 #
 # Add `api-rust` for the Rust API on http://localhost:8001, where the same
 # `pnpm dev` expects it.

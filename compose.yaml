@@ -1,20 +1,16 @@
 # Gomoku: the whole site on one machine.
 #
-#   docker compose up --build          # http://localhost:8080
+#   docker compose up -d               # http://localhost:8080
 #   docker compose up -d --scale api=3 # three engine replicas behind the edge
 #   docker compose logs -f api         # tail one component's logs
 #   docker compose down                # stop + remove
 #
-# The components come from three repositories, each at the commit named below.
-# To take a newer one, change its commit in both places (scripts/check_pins.sh
-# compares them).  To build a local checkout instead, name its directory:
-#   GOMOKU_WEB_CONTEXT=../gomoku-web docker compose up --build
+# Every image is named by its digest, so the same commit of this repository
+# always starts the same site.  The images of the three components are those
+# of config/release.json; scripts/pin.sh changes both files together.
 #
-# Each service is its own image and can be rebuilt, replaced or restarted
-# alone:  docker compose up -d --build web   /   docker compose restart api
-#
-# Working on the API alone (port 8000 on the host, no proxy prefix):
-#   docker compose -f compose.yaml -f compose.dev.yaml up --build api
+# compose.build.yaml builds the components from source instead, also from a
+# local checkout.  compose.dev.yaml publishes the ports of the two servers.
 name: gomoku
 
 x-restart: &restart
@@ -23,23 +19,7 @@ x-restart: &restart
 services:
   api:
     <<: *restart
-    build:
-      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#af281fa89ad1bd98d70d0df8de8bada9582ea929}
-      dockerfile: packages/gomoku-fastapi/Dockerfile
-      args:
-        VERSION: ${GOMOKU_VERSION:-dev}
-        # What each server and the page say they were built from: the commit
-        # above, or the local checkout's path unless this variable names its
-        # commit.
-        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-af281fa89ad1bd98d70d0df8de8bada9582ea929}}
-        # Plug-ins to install (brains, search strategies;
-        # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
-        # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
-        # names (plugins/README.md).
-        PLUGINS: ${GOMOKU_PLUGINS:-}
-      additional_contexts:
-        plugins: ${GOMOKU_PLUGINS_DIR:-./plugins}
-    image: ${GOMOKU_REGISTRY:-ghcr.io/dominik-skorka}/gomoku-api:${GOMOKU_VERSION:-dev}
+    image: ghcr.io/dominik-skorka/gomoku-api@sha256:c2b56f9e8d70c94d6f8bff42675102338bb69f187ba6b1e373add2bd52c0684a
     environment:
       # The edge strips /api, so the interactive docs live at /api/docs.
       UVICORN_ROOT_PATH: /api
@@ -55,8 +35,7 @@ services:
       GOMOKU_API__MAX_TIME_LIMIT_S: ${GOMOKU_MAX_TIME_LIMIT_S:-10}
     # volumes:
     #   # Optional: the image ships the gomoku.toml of its repository; mount
-    #   # a host-side copy read-only to change brain settings without
-    #   # rebuilding.
+    #   # a host-side copy read-only to change brain settings.
     #   - ./gomoku.toml:/app/gomoku.toml:ro
     labels:
       autoheal: "true"
@@ -67,12 +46,7 @@ services:
   # (config/config.json).
   api-rust:
     <<: *restart
-    build:
-      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#84bea7a7bacd3375cd5c7acbe944086d1568def4}
-      args:
-        VERSION: ${GOMOKU_RS_VERSION:-dev}
-        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-84bea7a7bacd3375cd5c7acbe944086d1568def4}}
-    image: ${GOMOKU_REGISTRY:-ghcr.io/dominik-skorka}/gomoku-api-rust:${GOMOKU_RS_VERSION:-dev}
+    image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:1e01f0d055aefbee3333ce3919a02da6e99f394b8e55b692060a8b93424ab773
     environment:
       # The same limits as for `api`, counted by each server for itself.
       GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}
@@ -88,12 +62,7 @@ services:
 
   web:
     <<: *restart
-    build:
-      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#46c0c1c23313037bc89437fc35c86e5083dcbc2c}
-      args:
-        VERSION: ${GOMOKU_WEB_VERSION:-}
-        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-46c0c1c23313037bc89437fc35c86e5083dcbc2c}}
-    image: ${GOMOKU_REGISTRY:-ghcr.io/dominik-skorka}/gomoku-web:${GOMOKU_WEB_VERSION:-dev}
+    image: ghcr.io/dominik-skorka/gomoku-web@sha256:f1a11afa26669442694e8cfa2452d4b77384b72914aec145ce3b2a7b94d67253
     # The servers the page asks and its difficulty levels.  Mounted from this
     # repository, so an edit plus a browser refresh is enough: no rebuild, no
     # restart.  The directory, not the file: a single-file bind mount keeps
@@ -107,7 +76,7 @@ services:
 
   edge:
     <<: *restart
-    image: caddy:2.11-alpine
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     ports:
       - "${HTTP_PORT:-8080}:80"
     environment:
@@ -130,7 +99,7 @@ services:
   # container labelled autoheal=true (needs read access to the Docker socket).
   autoheal:
     <<: *restart
-    image: willfarrell/autoheal:1.2.0
+    image: willfarrell/autoheal:1.2.0@sha256:31f580ef0279eaced5b38d631b08c474d70d8403c1c2fdd6ddcf2e879d5f3f7c
     environment:
       AUTOHEAL_CONTAINER_LABEL: autoheal
       AUTOHEAL_INTERVAL: 10

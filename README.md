@@ -17,16 +17,18 @@ Architecture, decisions and operating: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.
 Needs Docker with Compose, and no checkout of the other repositories:
 
 ```bash
-docker compose up --build
+docker compose up -d
 ```
 
 Then open <http://localhost:8080>.  The API's interactive docs are at
-<http://localhost:8080/api/docs>.  The first build compiles both servers and
-takes several minutes.
+<http://localhost:8080/api/docs>.  Nothing is built: the first start downloads
+the published images (`linux/amd64`), without a login.
 
 | Path | What |
 |---|---|
-| `compose.yaml` | The services and the pinned commit of each component |
+| `config/release.json` | The manifest: version of the website, and version, commit and image of each component. A running site shows it at `/config/release.json` |
+| `compose.yaml` | The services and their images, each named by its digest |
+| `compose.build.yaml` | Builds the components from source instead |
 | `compose.dev.yaml` | Publishes the ports of the two servers for development |
 | `config/config.json` | The servers and levels the page offers |
 | `deploy/edge/Caddyfile` | Routes, TLS, load balancing, security headers |
@@ -35,15 +37,35 @@ takes several minutes.
 | `actions/component-image/` | GitHub action that keeps the checked image of every commit of the components |
 | `actions/component-release/` | GitHub action that publishes the releases of the components |
 
+## Start an earlier version
+
+Every version has a tag and a
+[release](https://github.com/dominik-skorka/gomoku-deploy/releases) with its
+manifest.  A clone of the tag starts exactly the images of that version:
+
+```bash
+git clone --branch v0.1.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.1.0
+cd gomoku-0.1.0
+docker compose up -d
+```
+
+There are no releases yet; until the first one, use a commit of `main`.
+
 ## Take a newer version of a component
 
-1. In `compose.yaml` replace its commit in both places: the build `context`
-   and `REVISION`.
+1. Name the component and its commit, tag or branch:
+
+   ```bash
+   scripts/pin.sh gomoku-web main
+   ```
+
+   It writes the image, the commit and the version to `config/release.json`,
+   `compose.yaml` and `compose.build.yaml`.  The commit needs an image, which
+   the component's CI publishes when all its checks have passed.
 2. Check it:
 
    ```bash
-   scripts/check_pins.sh
-   docker compose build
+   scripts/check_release.sh
    scripts/check_site.sh
    scripts/check_contract.sh
    scripts/check_play.sh
@@ -51,21 +73,20 @@ takes several minutes.
 
    | Script | Checks |
    |---|---|
-   | `check_pins.sh` | Both places of each commit are the same |
-   | `check_site.sh` | Starts the site: every service is healthy, each component names its commit, both servers answer a move |
+   | `check_release.sh` | The three files say the same, each commit is on the default branch of its component, its version is right, and its image was built from it; a full version has released components only |
+   | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, both servers answer a move |
    | `check_contract.sh` | The API of both running servers is what the page was built for; additions are allowed |
    | `check_play.sh` | In a browser: a whole game on each shipped level on each server, changed level settings, and the wait after too many requests |
 
-   They need `curl` and `jq` and leave the site running. `check_play.sh` takes
-   about two minutes, saves screenshots in `tools/e2e/screenshots`, and needs
-   Node.js, pnpm and once:
+   They need `curl`, `jq` and Git, and the last three leave the site running.
+   `check_play.sh` takes about two minutes, saves screenshots in
+   `tools/e2e/screenshots`, and needs Node.js, pnpm and once:
 
    ```bash
    (cd tools/e2e && pnpm install && pnpm exec playwright install chromium)
    ```
 
-   All of them also check a local checkout of a component
-   ([below](#build-local-checkouts)); set the same variables for each command.
+   All but the first also check a [build from source](#build-from-source).
 3. Open a pull request.  To go back, revert it.
 
 ## Change a level or a server
@@ -79,14 +100,30 @@ such a file.
 The texts come with the page's image.  To change them without a new image,
 mount a directory with `en.json` and `pl.json` over `/srv/locales`.
 
-## Build local checkouts
+## Build from source
 
-Each component can be built from a directory instead of its pinned commit, for
-example to try a change before it is merged:
+`compose.build.yaml` builds the three components instead of starting their
+published images.  Name it once per shell, so that every command and script
+uses it:
 
 ```bash
-GOMOKU_WEB_CONTEXT=../gomoku-web docker compose up --build
+export COMPOSE_FILE=compose.yaml:compose.build.yaml
+docker compose up -d --build
 ```
+
+The first build compiles both servers and takes several minutes.  It uses the
+same commits, but not the same base images: those have moved since the
+published image was built.
+
+Each component can also be built from a directory, for example to try a change
+before it is merged:
+
+```bash
+GOMOKU_WEB_CONTEXT=../gomoku-web docker compose up -d --build web
+```
+
+`unset COMPOSE_FILE` and `docker compose up -d` go back to the published
+images.
 
 The component then names that path as its version.  To see the commit
 instead, with `-dirty` after local changes, set its `*_REVISION` to the output
@@ -103,11 +140,12 @@ To develop the page with hot reload, publish the servers' ports and run
 `pnpm dev` in `gomoku-web`:
 
 ```bash
-docker compose -f compose.yaml -f compose.dev.yaml up --build api api-rust
+docker compose -f compose.yaml -f compose.dev.yaml up api api-rust
 ```
 
-Its proxy expects them there: `/api` at `127.0.0.1:8000` and `/api-rust` at
-`127.0.0.1:8001`.
+To build them from source too, put `-f compose.build.yaml` before the last
+file and add `--build`.  `pnpm dev` expects them there: `/api` at
+`127.0.0.1:8000` and `/api-rust` at `127.0.0.1:8001`.
 
 ## Configuration
 
@@ -122,11 +160,9 @@ Set these variables in the shell or in a file `.env` next to `compose.yaml`
 | `GOMOKU_RATE_LIMIT_COMPUTE` | `60/minute` | Per-IP limit on `/v1/move` of both APIs, per server and replica |
 | `GOMOKU_MAX_TIME_LIMIT_S` | `10` | Upper bound on a brain's think time per request in seconds, both APIs |
 | `GOMOKU_LOGFIRE_SEND`, `LOGFIRE_TOKEN` | `false`, empty | `true` and a token ship the traces of the Python server to Logfire |
-| `GOMOKU_CONTEXT`, `GOMOKU_RS_CONTEXT`, `GOMOKU_WEB_CONTEXT` | the pinned commit on GitHub | Source of a component: a directory or a Git URL |
-| `GOMOKU_REVISION`, `GOMOKU_RS_REVISION`, `GOMOKU_WEB_REVISION` | the pinned commit, or the `*_CONTEXT` | Version a component names.  Every visitor can read it: set it when the `*_CONTEXT` is a URL with a password or token |
-| `GOMOKU_PLUGINS`, `GOMOKU_PLUGINS_DIR` | empty, `./plugins` | [Plug-ins](plugins/README.md) of the Python server |
-| `GOMOKU_REGISTRY` | `ghcr.io/dominik-skorka` | Registry in the image names (nothing is published yet) |
-| `GOMOKU_VERSION`, `GOMOKU_RS_VERSION`, `GOMOKU_WEB_VERSION` | `dev` | Image tags to run |
+| `GOMOKU_CONTEXT`, `GOMOKU_RS_CONTEXT`, `GOMOKU_WEB_CONTEXT` | the pinned commit on GitHub | Only with `compose.build.yaml`: source of a component, a directory or a Git URL |
+| `GOMOKU_REVISION`, `GOMOKU_RS_REVISION`, `GOMOKU_WEB_REVISION` | the pinned commit, or the `*_CONTEXT` | Only with `compose.build.yaml`: version a component names.  Every visitor can read it: set it when the `*_CONTEXT` is a URL with a password or token |
+| `GOMOKU_PLUGINS`, `GOMOKU_PLUGINS_DIR` | empty, `./plugins` | Only with `compose.build.yaml`: [plug-ins](plugins/README.md) of the Python server |
 
 ## Building behind a TLS-intercepting proxy
 
