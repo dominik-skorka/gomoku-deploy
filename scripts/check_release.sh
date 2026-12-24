@@ -47,14 +47,16 @@ if published "$version"; then
   git diff --quiet FETCH_HEAD -- 'compose*.yaml' config deploy ||
     fail "v$version is published, and this is something else: set the next version with -dev in $MANIFEST"
   frozen=yes
-elif [[ $version == *-dev ]] && published "${version%-dev}"; then
-  fail "v${version%-dev} is published: $version has to be the next version"
+elif [[ $version == *-* ]] && published "${version%%-*}"; then
+  fail "v${version%%-*} is published: $version has to be the next version"
 fi
 
 for component in "${COMPONENTS[@]}"; do
   prefix=${PREFIX[$component]} name=$REGISTRY/${IMAGE[$component]}
   IFS=$'\t' read -r said after revision image < <(jq --raw-output --arg component "$component" \
-    '.components[$component] | [.version, (.commits_after | numbers), .revision, .image] | @tsv' "$MANIFEST")
+    '.components[$component] | [.version, .commits_after, .revision, .image] | @tsv' "$MANIFEST")
+  jq --exit-status --arg component "$component" '.components[$component].commits_after | type == "number"' "$MANIFEST" >/dev/null ||
+    fail "$component: commits_after is not a number"
   [[ $revision =~ ^[0-9a-f]{40}$ ]] || fail "$component: '$revision' is not a commit"
   [[ $image =~ ^"$name"@sha256:[0-9a-f]{64}$ ]] || fail "$component: '$image' is not $name with a digest"
 

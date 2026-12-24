@@ -3,7 +3,8 @@ description: >
   Checks on a pull request that only a release changes the version, and
   publishes a merged release: its tag and its GitHub Release.
 
-# Used by the components (gomoku, gomoku-rs, gomoku-web), pinned to a commit.
+# Used by the components (gomoku, gomoku-rs, gomoku-web), pinned to a commit,
+# and by this repository for the website as a whole.
 # Each has scripts/version.sh, which prints the version of its own checkout,
 # and a CHANGELOG.md with sections "## X.Y.Z - YYYY-MM-DD".  Check out with `fetch-depth: 2`:
 # the parent of the checked out commit is the state before the change.
@@ -17,6 +18,15 @@ inputs:
       ghcr.io/owner/name.  The image of the commit (actions/component-image)
       also gets the version as a name; needs `packages: write`.  Without this
       input a release has no image.
+  files:
+    description: >
+      For `publish`: files of the checkout to attach to the release, one per
+      line
+  development:
+    description: >
+      For `check`: `true` lets an ordinary pull request set the next version
+      as X.Y.Z-dev, which is never published
+    default: "false"
   token:
     description: Reads the title of the pull request, or creates the release
     default: ${{ github.token }}
@@ -30,6 +40,8 @@ runs:
       env:
         MODE: ${{ inputs.mode }}
         IMAGE: ${{ inputs.image }}
+        FILES: ${{ inputs.files }}
+        DEVELOPMENT: ${{ inputs.development }}
         GH_TOKEN: ${{ inputs.token }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         PULL_REQUEST: ${{ github.event.pull_request.number }}

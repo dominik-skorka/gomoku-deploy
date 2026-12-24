@@ -35,7 +35,7 @@ the published images (`linux/amd64`), without a login.
 | `plugins/` | Plug-ins for the Python server ([README](plugins/README.md)) |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
 | `actions/component-image/` | GitHub action that keeps the checked image of every commit of the components |
-| `actions/component-release/` | GitHub action that publishes the releases of the components |
+| `actions/component-release/` | GitHub action that publishes the releases of the components and of the website |
 
 ## Start an earlier version
 
@@ -123,10 +123,6 @@ before it is merged:
 GOMOKU_WEB_CONTEXT=../gomoku-web docker compose up -d --build web
 ```
 
-With `COMPOSE_FILE` set, Compose does not read a `compose.override.yaml` by
-itself; add it to the list if you have one.  `unset COMPOSE_FILE` and `docker compose up -d` go back to the published
-images.
-
 The component then names that path as its version.  To see the commit
 instead, with `-dirty` after local changes, set its `*_REVISION` to the output
 of
@@ -137,6 +133,10 @@ git -C ../gomoku-web describe --always --abbrev=40 --dirty --exclude '*'
 
 The page shows only the first 12 characters of its version; the label
 `org.opencontainers.image.revision` of its image has all of it.
+
+With `COMPOSE_FILE` set, Compose does not read a `compose.override.yaml` by
+itself; add it to the list if you have one.  `unset COMPOSE_FILE` and
+`docker compose up -d` go back to the published images.
 
 To develop the page with hot reload, publish the servers' ports and run
 `pnpm dev` in `gomoku-web`:

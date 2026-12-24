@@ -146,7 +146,7 @@ set_manifest '.components["gomoku-web"].commits_after = 1'
 rejected "is '0.10.0 0'"
 name="check: a number of commits that is text"
 set_manifest '.components["gomoku-web"].commits_after = "0"'
-rejected "gomoku-web:"
+rejected "commits_after is not a number"
 name="check: an image that does not exist"
 sed -i -E "s/(gomoku-web@sha256:)[0-9a-f]*/\1$other/" compose.yaml config/release.json
 rejected "does not give the image"
@@ -198,6 +198,9 @@ expect ok "the website is 0.1.1-dev" scripts/check_release.sh
 git reset --quiet --hard
 name="check: the published version as a development one"
 set_manifest '.version = "0.1.0-dev" | .date = null'
+rejected "has to be the next version"
+name="check: a pre-release of the published version"
+set_manifest '.version = "0.1.0-beta.2"'
 rejected "has to be the next version"
 name="check: a component's commit gets a tag after it was published here"
 scripts/pin.sh gomoku-web "${LAST[gomoku-web]}" >/dev/null
