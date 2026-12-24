@@ -58,7 +58,7 @@ check_files() {
   attached=$(mktemp)
   for file in "${files[@]}"; do
     gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$file")" --output - >"$attached" ||
-      fail "v$version is published, but $file cannot be downloaded from it to compare: run this again"
+      fail "v$version is published, but $file cannot be downloaded from it to compare: run this again, or see whether it is attached"
     cmp --silent "$attached" "$file" || fail "$file attached to v$version is not the one of this commit"
   done
   rm "$attached"
@@ -70,15 +70,15 @@ sortable() { sed -e 's/-dev$/~~dev/' -e 's/-/~/' <<<"$1"; }
 
 # Whether an ordinary change with this title may go from one version to the
 # other: to the next one with -dev, which after a pre-release may be the same
-# X.Y.Z, or by a revert from a -dev version back to the one before it.
+# X.Y.Z, or by a revert from a -dev version back to a published one
+# or to a lower -dev.
 development() {
   local before=$1 after=$2 title=$3 highest
   [ "${DEVELOPMENT:-}" = true ] || return 1
-  if [[ $before == *-dev && $title == 'fix: revert "'* ]]; then
-    [ "$after" != "${before%-dev}" ] || return 1
+  if [[ $before == *-dev && $title == 'fix: revert "'* ]] &&
+    { [[ $after == *-dev ]] || [ -n "$(tagged "$after")" ]; }; then
     highest=$(printf '%s\n' "${before%-dev}" "${after%%-*}" | sort --version-sort | tail -n 1)
-    [ "$highest" = "${before%-dev}" ]
-    return
+    [ "$highest" != "${before%-dev}" ] || return 0
   fi
   [[ $after =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev$ ]] || return 1
   [ "${after%-dev}" != "$before" ] || return 1
@@ -128,7 +128,7 @@ check() {
     echo "ok    the version goes from $before to $after"
   else
     allowed="only a pull request 'chore(release): v$after' may change the version"
-    [[ ${DEVELOPMENT:-} != true ]] || allowed="only a release may change the version, or a change to the next X.Y.Z-dev"
+    [[ ${DEVELOPMENT:-} != true ]] || allowed="only a release may change the version, or a change to the next X.Y.Z-dev, or the revert of that change"
     fail "$allowed ($before to $after)"
   fi
 }

@@ -478,6 +478,7 @@ step() {
   echo "$3" >VERSION
   commit "wip"
   echo "${5:-feat: more}" >"$STATE/title"
+  printf 'v0.1.0 1\nv0.1.0-beta.1 1\nv0.2.0 1\n' >"$STATE/tags"
   DEVELOPMENT=true expect "$1" check "$4"
 }
 step ok 0.1.0 0.1.1-dev "goes from 0.1.0 to 0.1.1-dev"
@@ -494,6 +495,8 @@ step fail 0.1.0 0.1.1-development "may change the version"
 step ok 0.1.1-dev 0.1.0 "goes from" 'fix: revert "feat: more (#5)"'
 step ok 0.2.0-dev 0.1.1-dev "goes from" 'fix: revert "feat: more (#5)"'
 step ok 0.1.0-dev 0.1.0-beta.1 "goes from" 'fix: revert "feat: more (#5)"'
+step ok 0.1.1-dev 0.2.0-dev "goes from" 'fix: revert "fix: revert "feat: more""'
+step fail 0.1.1-dev 0.0.9 "may change the version" 'fix: revert "feat: more (#5)"'
 step fail 0.1.1-dev 0.1.1 "may change the version" 'fix: revert "feat: more (#5)"'
 step fail 0.1.1-dev 0.2.0 "may change the version" 'fix: revert "feat: more (#5)"'
 step fail 0.1.1 0.1.0 "may change the version" 'fix: revert "feat: more (#5)"'
