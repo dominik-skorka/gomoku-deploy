@@ -24,7 +24,8 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 declare -A IMAGE=([gomoku]=gomoku-api [gomoku-rs]=gomoku-api-rust [gomoku-web]=gomoku-web)
 
 source_of() { git -C "$work/sources/$1.git" "${@:2}"; }
-commit() { source_of "$1" commit --quiet --allow-empty --message "${2:-more}" && source_of "$1" rev-parse HEAD; }
+# The component in the message keeps the hashes of the components apart.
+commit() { source_of "$1" commit --quiet --allow-empty --message "$1: ${2:-more}" && source_of "$1" rev-parse HEAD; }
 # publish COMPONENT COMMIT [REVISION]: an image of the commit that says REVISION.
 publish() {
   local name=$GOMOKU_TEST_REGISTRY/${IMAGE[$1]}:sha-$2
@@ -100,7 +101,7 @@ expect ok "the website is 0.1.0-dev" scripts/check_release.sh
 name="pin: a pre-release"
 expect ok "0.11.0-beta.1, 0 commits after it" scripts/pin.sh gomoku-web v0.11.0-beta.1
 name="pin: the newest commit counts from the last full release"
-expect ok "0.10.0, 3 commits after it" scripts/pin.sh gomoku-web main
+expect ok "0.10.0, 3 commits after it" scripts/pin.sh gomoku-web HEAD
 same "$(said)" "0.10.0 3"
 git reset --quiet --hard
 
@@ -128,6 +129,9 @@ rejected "compose.yaml starts"
 name="check: a tag instead of a digest"
 sed -i -E "s/(gomoku-web)@sha256:.*/\1:0.10.0/" compose.yaml
 rejected "compose.yaml starts"
+name="check: another project's image without a digest"
+sed -i -E "s/(image: caddy:[^@]*)@.*/\1/" compose.yaml
+rejected "without a digest"
 name="check: another commit in the build"
 sed -i "s/#${FULL[gomoku-web]}/#${LAST[gomoku-web]}/" compose.build.yaml
 rejected "compose.build.yaml builds"
@@ -140,6 +144,9 @@ rejected "is '0.10.0 0'"
 name="check: a wrong number of commits"
 set_manifest '.components["gomoku-web"].commits_after = 1'
 rejected "is '0.10.0 0'"
+name="check: a number of commits that is text"
+set_manifest '.components["gomoku-web"].commits_after = "0"'
+rejected "gomoku-web:"
 name="check: an image that does not exist"
 sed -i -E "s/(gomoku-web@sha256:)[0-9a-f]*/\1$other/" compose.yaml config/release.json
 rejected "does not give the image"
@@ -188,6 +195,18 @@ name="check: the same change in the next version"
 echo '{}' >config/config.json
 set_manifest '.version = "0.1.1-dev" | .date = null'
 expect ok "the website is 0.1.1-dev" scripts/check_release.sh
+git reset --quiet --hard
+name="check: the published version as a development one"
+set_manifest '.version = "0.1.0-dev" | .date = null'
+rejected "has to be the next version"
+name="check: a component's commit gets a tag after it was published here"
+scripts/pin.sh gomoku-web "${LAST[gomoku-web]}" >/dev/null
+set_manifest '.version = "0.2.0-beta.1" | .date = "2027-01-03"'
+git commit --quiet --all --message beta && git push --quiet origin HEAD:refs/tags/v0.2.0-beta.1
+source_of gomoku-web tag v0.11.0
+expect ok "the website is 0.2.0-beta.1" scripts/check_release.sh
+set_manifest '.version = "0.2.0-beta.2"'
+rejected "is '0.11.0 0'"
 name="check: the tags cannot be read"
 git remote set-url origin "$work/nothing.git"
 rejected "cannot be read"

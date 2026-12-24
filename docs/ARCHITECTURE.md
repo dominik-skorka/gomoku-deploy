@@ -131,7 +131,7 @@ describes the format and the alternatives.
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
 | Engines | The commit each server was built from | `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
-| Images | The digest in `config/release.json` | `docker compose images`; the label `org.opencontainers.image.revision` has the commit |
+| Images | The digest in `config/release.json` | Column `IMAGE` of `docker compose ps`; the label `org.opencontainers.image.revision` has the commit |
 
 ### The manifest
 
@@ -214,7 +214,7 @@ when they run together is checked here, in CI on every pull request:
 | Status of every container | `docker compose ps` |
 | Logs of one component | `docker compose logs -f api` |
 | Restart one component | `docker compose restart api` |
-| Update one component | `scripts/pin.sh gomoku-web main`, then `docker compose up -d` |
+| Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
 | Go back to the version before | `git revert` that change, then `docker compose up -d` |
 | Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
 | Update Caddy or autoheal | Change its tag and digest in `compose.yaml` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |

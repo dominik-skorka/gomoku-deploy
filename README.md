@@ -53,10 +53,11 @@ There are no releases yet; until the first one, use a commit of `main`.
 
 ## Take a newer version of a component
 
-1. Name the component and its commit, tag or branch:
+1. Name the component and its commit or tag; `HEAD` is the newest commit of its
+   default branch:
 
    ```bash
-   scripts/pin.sh gomoku-web main
+   scripts/pin.sh gomoku-web HEAD
    ```
 
    It writes the image, the commit and the version to `config/release.json`,
@@ -122,7 +123,8 @@ before it is merged:
 GOMOKU_WEB_CONTEXT=../gomoku-web docker compose up -d --build web
 ```
 
-`unset COMPOSE_FILE` and `docker compose up -d` go back to the published
+With `COMPOSE_FILE` set, Compose does not read a `compose.override.yaml` by
+itself; add it to the list if you have one.  `unset COMPOSE_FILE` and `docker compose up -d` go back to the published
 images.
 
 The component then names that path as its version.  To see the commit
@@ -167,8 +169,8 @@ Set these variables in the shell or in a file `.env` next to `compose.yaml`
 ## Building behind a TLS-intercepting proxy
 
 The Dockerfiles of all three components accept an extra CA certificate as the
-build secret `extra_ca`.  Add it in a file `compose.override.yaml`, for each
-service that is built:
+build secret `extra_ca`.  Add it in a file `compose.ca.yaml`, for each service
+that is built:
 
 ```yaml
 services:
@@ -179,3 +181,11 @@ secrets:
   extra_ca:
     file: /path/to/ca.pem
 ```
+
+```bash
+export COMPOSE_FILE=compose.yaml:compose.build.yaml:compose.ca.yaml
+docker compose up -d --build
+```
+
+A file `compose.override.yaml` must not have a `build` section: Compose reads
+it also when it starts the published images, which cannot be built.

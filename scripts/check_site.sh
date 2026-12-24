@@ -34,10 +34,12 @@ for service in api:gomoku api-rust:gomoku-rs web:gomoku-web; do
   IFS=: read -r service component <<<"$service"
   expected=$(built "$service" .image)
   expected=${expected:-$(pinned "$component" image)}
+  containers=$(docker compose ps --quiet "$service")
+  [ -n "$containers" ] || fail "$service has no container"
   while read -r container; do
     actual=$(docker inspect --format '{{.Config.Image}}' "$container")
     [ "$actual" = "$expected" ] || fail "$service runs '$actual', expected '$expected'"
-  done < <(docker compose ps --quiet "$service")
+  done <<<"$containers"
   echo "ok    $service runs $expected"
 done
 

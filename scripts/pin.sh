@@ -4,7 +4,7 @@
 #
 #   scripts/pin.sh COMPONENT COMMIT
 #
-#   scripts/pin.sh gomoku-web main      # the newest commit
+#   scripts/pin.sh gomoku-web HEAD      # the newest commit
 #   scripts/pin.sh gomoku-rs v0.1.0     # a release
 #
 # COMPONENT is gomoku, gomoku-rs or gomoku-web.  The commit has to be on the

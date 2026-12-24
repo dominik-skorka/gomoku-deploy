@@ -6,6 +6,7 @@
 #   right;
 # - each image exists and was built from its commit;
 # - a full version X.Y.Z has released components only;
+# - every image has a digest;
 # - what a published version runs is not changed under the same number.
 #
 #   scripts/check_release.sh
@@ -27,10 +28,33 @@ fi
 [ "$(jq --compact-output '.components | keys' "$MANIFEST")" = '["gomoku","gomoku-rs","gomoku-web"]' ] ||
   fail "$MANIFEST does not have exactly the components ${COMPONENTS[*]}"
 
+moving=$(sed -nE 's/^ +image: //p' compose.yaml | grep --invert-match --extended-regexp '@sha256:[0-9a-f]{64}$' || true)
+[ -z "$moving" ] || fail "compose.yaml names '$moving' without a digest"
+
+# Whether this repository has the tag; `git ls-remote` answers 2 when not.
+published() {
+  local status=0
+  git ls-remote --quiet --exit-code origin "refs/tags/v$1" >/dev/null || status=$?
+  case $status in
+    0) return 0 ;;
+    2) return 1 ;;
+    *) fail "the tags of this repository cannot be read" ;;
+  esac
+}
+frozen=
+if published "$version"; then
+  git fetch --quiet --no-tags origin "refs/tags/v$version"
+  git diff --quiet FETCH_HEAD -- 'compose*.yaml' config deploy ||
+    fail "v$version is published, and this is something else: set the next version with -dev in $MANIFEST"
+  frozen=yes
+elif [[ $version == *-dev ]] && published "${version%-dev}"; then
+  fail "v${version%-dev} is published: $version has to be the next version"
+fi
+
 for component in "${COMPONENTS[@]}"; do
   prefix=${PREFIX[$component]} name=$REGISTRY/${IMAGE[$component]}
   IFS=$'\t' read -r said after revision image < <(jq --raw-output --arg component "$component" \
-    '.components[$component] | [.version, .commits_after, .revision, .image] | @tsv' "$MANIFEST")
+    '.components[$component] | [.version, (.commits_after | numbers), .revision, .image] | @tsv' "$MANIFEST")
   [[ $revision =~ ^[0-9a-f]{40}$ ]] || fail "$component: '$revision' is not a commit"
   [[ $image =~ ^"$name"@sha256:[0-9a-f]{64}$ ]] || fail "$component: '$image' is not $name with a digest"
 
@@ -45,7 +69,8 @@ for component in "${COMPONENTS[@]}"; do
   fetch_history "$component"
   on_default_branch "$component" "$revision"
   actual=$(version_of "$component" "$revision")
-  [ "$said $after" = "$actual" ] ||
+  # A commit may get a tag after it was published here as a development one.
+  [ "$said $after" = "$actual" ] || [ -n "$frozen" ] ||
     fail "$component: $revision is '$actual' (version, commits after it), the manifest says '$said $after'. Run scripts/pin.sh again"
   if [[ $version =~ ^$FULL$ ]]; then
     [[ $after = 0 && $said =~ ^$FULL$ ]] ||
@@ -60,16 +85,4 @@ for component in "${COMPONENTS[@]}"; do
   echo "ok    $component: $said, $after commits after it, at $revision"
 done
 
-# `git ls-remote` answers 2 when there is no such tag.
-status=0
-git ls-remote --quiet --exit-code origin "refs/tags/v$version" >/dev/null || status=$?
-case $status in
-  0)
-    git fetch --quiet --no-tags origin "refs/tags/v$version"
-    git diff --quiet FETCH_HEAD -- compose.yaml compose.build.yaml config deploy ||
-      fail "v$version is published, and this is something else: set the next version with -dev in $MANIFEST"
-    ;;
-  2) ;;
-  *) fail "the tags of this repository cannot be read" ;;
-esac
 echo "ok    the website is $version"
