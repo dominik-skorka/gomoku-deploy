@@ -5,9 +5,20 @@
 #   actions/component-release/test.sh
 set -euo pipefail
 
-script=$(cd "$(dirname "$0")" && pwd)/component-release.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# A copy, beside a fake of the action that it calls for the image.
+mkdir -p "$work/actions/component-image"
+cp -R "$(dirname "$0")" "$work/actions/component-release"
+script=$work/actions/component-release/component-release.sh
+cat >"$work/actions/component-image/component-image.sh" <<'IMAGE'
+#!/usr/bin/env bash
+[ ! -e "$STATE/no-image" ] || { echo "FAILED: there is no image" >&2; exit 1; }
+[ ! -s "$STATE/releases" ] || { echo "fake image: the release came first" >&2; exit 1; }
+echo "$IMAGE $*" >>"$STATE/images"
+echo sha256:123
+IMAGE
+chmod +x "$work/actions/component-image/component-image.sh"
 export GITHUB_REPOSITORY=owner/component PULL_REQUEST=7
 export GITHUB_EVENT_NAME=push GITHUB_REF=refs/heads/main DEFAULT_BRANCH=main
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
@@ -96,6 +107,26 @@ published() { # TAG FLAGS NOTES
 
 # --- publish ---------------------------------------------------------------
 
+start "publish: a release names the image of its commit"
+prepare 0.2.0
+commit "chore(release): v0.2.0 (#4)"
+IMAGE=ghcr.io/owner/component expect ok publish "v0.2.0 is published"
+published v0.2.0 "" $'- News of 0.2.0.\n\nImage: `ghcr.io/owner/component:0.2.0`, digest `sha256:123`'
+[ "$(cat "$STATE/images")" = "ghcr.io/owner/component version 0.2.0" ] ||
+  { echo "FAILED: $name: $(cat "$STATE/images")" >&2; exit 1; }
+
+start "publish: a release whose commit has no image"
+prepare 0.2.0
+commit "chore(release): v0.2.0 (#4)"
+touch "$STATE/no-image"
+IMAGE=ghcr.io/owner/component expect fail publish "there is no image"
+nothing_published
+
+start "publish: an ordinary commit names no image"
+commit "feat: more (#3)"
+IMAGE=ghcr.io/owner/component expect ok publish "skip"
+[ ! -e "$STATE/images" ] || { echo "FAILED: $name" >&2; exit 1; }
+
 start "publish: an ordinary commit is skipped"
 commit "feat: more (#3)"
 expect ok publish "skip"
@@ -106,6 +137,8 @@ prepare 0.2.0
 commit "chore(release): v0.2.0 (#4)"
 expect ok publish "v0.2.0 is published"
 published v0.2.0 "" "- News of 0.2.0."
+
+[ ! -e "$STATE/images" ] || { echo "FAILED: $name: named an image without IMAGE" >&2; exit 1; }
 
 name="publish: the same commit again changes nothing"
 expect ok publish "already published"
