@@ -141,15 +141,17 @@ from.  `scripts/check_pins.sh` compares the two.
 
 ### Releases of the components
 
-Each component publishes itself: the last job of its CI calls the action
-`actions/component-release` of this repository, so that the rules exist once.
+The components publish themselves (being introduced with #9): the last job of
+their CI calls the action `actions/component-release` of this repository, so
+that the rules exist once.
 
 - A merged pull request `chore(release): vX.Y.Z` becomes the tag and the GitHub
   Release of exactly that commit, after all other jobs passed.  Its text is the
   section of the version in `CHANGELOG.md`.
 - Nothing else publishes.  A commit with such a title whose sources or changelog
   do not fit fails; it does not publish something similar.
-- On pull requests the action rejects a changed version under any other title.
+- On pull requests the action rejects a changed version under any other title,
+  except the revert of a release that was not published.
 - A failed or cancelled job can be run again on the same commit.
 
 `actions/component-release/test.sh` tries these rules on temporary repositories

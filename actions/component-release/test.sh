@@ -9,14 +9,18 @@ script=$(cd "$(dirname "$0")" && pwd)/component-release.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GITHUB_REPOSITORY=owner/component PULL_REQUEST=7
+export GITHUB_EVENT_NAME=push GITHUB_REF=refs/heads/main DEFAULT_BRANCH=main
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
 mkdir "$work/bin"
 cat >"$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
-# State: $STATE/title, tags ("name commit"), releases ("name flags"), notes.
+# State: $STATE/title, tags ("name commit"), releases ("name flags"), notes;
+# broken: requests with this text fail without output; wrong-tag: a new tag
+# names this commit.
 set -euo pipefail
+if [ -s "$STATE/broken" ] && [[ $* == *"$(cat "$STATE/broken")"* ]]; then exit 1; fi
 case "$*" in
   "api repos/owner/component/pulls/7") jq --null-input --rawfile title "$STATE/title" '{title: ($title | rtrimstr("\n"))}' ;;
   "api repos/owner/component/git/matching-refs/tags/"*)
@@ -31,10 +35,13 @@ case "$*" in
       case $1 in
         --target) commit=$2 ;;
         --prerelease) flags=prerelease ;;
+        --title) [ "$2" = "$tag" ] || { echo "fake gh: title $2" >&2; exit 64; } ;;
+        --repo) [ "$2" = owner/component ] || { echo "fake gh: repo $2" >&2; exit 64; } ;;
       esac
       shift
     done
     cat >"$STATE/notes"
+    [ ! -e "$STATE/wrong-tag" ] || commit=$(cat "$STATE/wrong-tag")
     grep --quiet "^$tag " "$STATE/tags" || echo "$tag $commit" >>"$STATE/tags"
     echo "$tag $flags" >>"$STATE/releases" ;;
   *) echo "fake gh: unexpected: $*" >&2; exit 64 ;;
@@ -53,7 +60,7 @@ start() {
   mkdir -p "$work/repo/scripts" "$STATE"
   touch "$STATE/title" "$STATE/tags" "$STATE/releases"
   cd "$work/repo"
-  git init --quiet
+  git init --quiet --initial-branch=main
   echo 0.1.0 >VERSION
   # shellcheck disable=SC2016
   printf '#!/bin/sh\ncat "$(dirname "$0")/../VERSION"\n' >scripts/version.sh
@@ -182,6 +189,53 @@ echo "v0.2.0 $(git rev-parse HEAD)" >"$STATE/tags"
 expect ok publish "v0.2.0 is published"
 published v0.2.0 "" "- News of 0.2.0."
 
+for request in matching-refs releases; do
+  start "publish: GitHub does not answer about $request"
+  prepare 0.2.0
+  commit "chore(release): v0.2.0 (#4)"
+  echo "$request" >"$STATE/broken"
+  expect fail publish ""
+  nothing_published
+done
+
+start "publish: a draft without a tag"
+prepare 0.2.0
+commit "chore(release): v0.2.0 (#4)"
+echo "v0.2.0 draft" >"$STATE/releases"
+expect fail publish "without a tag"
+
+start "publish: the new tag names another commit"
+prepare 0.2.0
+commit "chore(release): v0.2.0 (#4)"
+git rev-parse 'HEAD^1' >"$STATE/wrong-tag"
+expect fail publish "after publishing"
+
+start "publish: a heading without a date"
+prepare 0.2.0
+sed -i 's/ - 2027.*//' CHANGELOG.md
+commit "chore(release): v0.2.0 (#4)"
+expect fail publish "has no text"
+nothing_published
+
+start "publish: only for a push to the default branch"
+prepare 0.2.0
+commit "chore(release): v0.2.0"
+GITHUB_EVENT_NAME=workflow_dispatch expect fail publish "only for a push"
+GITHUB_REF=refs/heads/chore/release-0.2.0 expect fail publish "only for a push"
+DEFAULT_BRANCH='' expect fail publish "only for a push"
+nothing_published
+
+start "publish: a checkout without the parent commit"
+prepare 0.2.0
+commit "chore(release): v0.2.0 (#4)"
+git clone --quiet --depth 1 "file://$PWD" "$work/shallow"
+cd "$work/shallow"
+expect fail publish "fetch-depth: 2"
+echo "feat: more" >"$STATE/title"
+expect fail check "fetch-depth: 2"
+nothing_published
+cd "$work" && rm -rf shallow
+
 # These titles are commands on purpose, to be left alone.
 # shellcheck disable=SC2016
 for title in 'chore(release): v0.2.0$(touch hacked)' 'chore(release): v0.2.0"; touch hacked; "' \
@@ -228,6 +282,59 @@ git revert --no-commit HEAD
 commit "wip"
 echo 'fix: revert "chore(release): v0.2.0"' >"$STATE/title"
 expect ok check "goes back to 0.1.0"
+
+start "check: the revert goes up"
+echo 0.9.0 >VERSION
+commit "wip"
+echo 'fix: revert "chore(release): v0.1.0"' >"$STATE/title"
+expect fail check "cannot go up"
+
+start "check: the revert of a published release"
+prepare 0.2.0
+commit "chore(release): v0.2.0 (#4)"
+echo "v0.2.0 $(git rev-parse HEAD)" >"$STATE/tags"
+git revert --no-commit HEAD
+commit "wip"
+echo 'fix: revert "chore(release): v0.2.0 (#4)"' >"$STATE/title"
+expect fail check "is published"
+
+for title in 'fix: repair' 'fix: revert "chore(release): v0.1.0-beta.1"'; do
+  start "check: not the revert of 0.1.0: $title"
+  echo 0.0.9 >VERSION
+  commit "wip"
+  echo "$title" >"$STATE/title"
+  expect fail check "only a pull request"
+done
+
+start "check: GitHub does not answer about the tag"
+prepare 0.2.0
+commit "wip"
+echo "chore(release): v0.2.0" >"$STATE/title"
+echo matching-refs >"$STATE/broken"
+expect fail check ""
+
+start "check: the shallow merge commit that GitHub checks out"
+git checkout --quiet -b feature
+prepare 0.2.0
+commit "one"
+commit "two"
+git checkout --quiet main
+commit "feat: meanwhile"
+git merge --quiet --no-ff --message "merge" feature
+git clone --quiet --depth 2 "file://$PWD" "$work/shallow"
+cd "$work/shallow"
+git checkout --quiet --detach
+echo "feat: more" >"$STATE/title"
+expect fail check "only a pull request 'chore(release): v0.2.0'"
+cd "$work" && rm -rf shallow
+
+start "check: a version script that reads the current directory"
+printf '#!/bin/sh\ncat VERSION\n' >scripts/version.sh
+commit "wip"
+echo 0.2.0 >VERSION
+commit "wip"
+echo "feat: more" >"$STATE/title"
+expect fail check "only a pull request"
 
 start "check: the target branch has no version script yet"
 git rm --quiet -r scripts && commit "without"

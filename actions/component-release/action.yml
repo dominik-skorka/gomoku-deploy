@@ -4,8 +4,8 @@ description: >
   publishes a merged release: its tag and its GitHub Release.
 
 # Used by the components (gomoku, gomoku-rs, gomoku-web), pinned to a commit.
-# Each has scripts/version.sh, which prints its version, and a CHANGELOG.md
-# with sections "## X.Y.Z - YYYY-MM-DD".  Check out with `fetch-depth: 2`:
+# Each has scripts/version.sh, which prints the version of its own checkout,
+# and a CHANGELOG.md with sections "## X.Y.Z - YYYY-MM-DD".  Check out with `fetch-depth: 2`:
 # the parent of the checked out commit is the state before the change.
 inputs:
   mode:
@@ -24,5 +24,6 @@ runs:
       env:
         MODE: ${{ inputs.mode }}
         GH_TOKEN: ${{ inputs.token }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         PULL_REQUEST: ${{ github.event.pull_request.number }}
       run: '"$GITHUB_ACTION_PATH/component-release.sh" "$MODE"'

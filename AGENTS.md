@@ -240,7 +240,7 @@ After publishing, check in addition that `release.json` attached to the release 
 
 ## P2. Engineering conventions
 
-- The components pin `actions/component-release` to a commit of `main`. After a change, update that commit in each of them.
+- A component that uses `actions/component-release` pins it to a commit of `main` (they start to with #9). After a change, update that commit in each of them.
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
 - Pin a commit of the component's default branch, in both places (`context` and `REVISION`). Never pin a branch or a commit that exists only on a branch of an open PR.
 - A PR that changes a pinned commit lists what the component changed since the old one (link to the comparison on GitHub).

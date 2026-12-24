@@ -5,7 +5,8 @@
 #   component-release.sh publish    the checked out commit
 #
 # Works in the component's checkout: HEAD is the commit in question, HEAD^1
-# the state before it.  Needs GITHUB_REPOSITORY, gh and jq.
+# the state before it.  Needs gh, jq, the variables that GitHub sets, and for
+# `publish` DEFAULT_BRANCH.
 #
 # DRY_RUN=1 makes `publish` say what it would create, without creating it.
 set -euo pipefail
@@ -75,11 +76,15 @@ check() {
   fi
   tree=$(mktemp -d)
   git worktree add --quiet --detach "$tree" 'HEAD^1'
-  before=$("$tree/scripts/version.sh")
+  before=$(cd "$tree" && scripts/version.sh)
   git worktree remove --force "$tree"
   if [ "$before" = "$after" ]; then
     echo "ok    the version stays $after"
-  elif [[ $title == 'fix: revert "chore(release): v'"$before"* ]]; then
+  elif [[ $title == 'fix: revert "chore(release): v'"$before"'"'* || $title == 'fix: revert "chore(release): v'"$before"' (#'* ]]; then
+    tag=$(tagged "$before")
+    [ -z "$tag" ] || fail "v$before is published and cannot be reverted: release a newer version"
+    [ "$(printf '%s\n' "$before" "$after" | sort --version-sort | head -n 1)" = "$after" ] ||
+      fail "a revert of $before cannot go up to $after"
     echo "ok    the revert of $before goes back to $after"
   else
     fail "only a pull request 'chore(release): v$after' may change the version ($before to $after)"
@@ -88,6 +93,9 @@ check() {
 
 publish() {
   local title version commit tag release options=()
+  # A branch can have a commit with the title of a release before it is merged.
+  [[ ${GITHUB_EVENT_NAME:-} == push && -n ${DEFAULT_BRANCH:-} && ${GITHUB_REF:-} == "refs/heads/$DEFAULT_BRANCH" ]] ||
+    fail "publishes only for a push to the default branch, not for ${GITHUB_EVENT_NAME:-} on ${GITHUB_REF:-}"
   title=$(git log -1 --format=%s HEAD)
   version=$(released_by "$title")
   if [ -z "$version" ]; then
@@ -122,6 +130,10 @@ publish() {
 }
 
 case ${1:-} in
-  check | publish) "$1" ;;
+  check | publish)
+    git rev-parse --verify --quiet 'HEAD^1^{commit}' >/dev/null ||
+      fail "the checkout has no parent commit to compare with: use 'fetch-depth: 2'"
+    "$1"
+    ;;
   *) fail "usage: component-release.sh check|publish" ;;
 esac
