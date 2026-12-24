@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0-dev",
-  "date": null,
+  "version": "0.1.0",
+  "date": "2026-12-24",
   "components": {
     "gomoku": {
       "version": "0.0.0",
