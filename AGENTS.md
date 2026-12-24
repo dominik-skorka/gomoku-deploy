@@ -220,16 +220,17 @@ When resuming, re-read the live issue, PR and branch state first; Dominik or ano
 | `plugins/` | Plug-ins for the Python server, not committed unless an issue says so |
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
 | `actions/component-image/` | GitHub action with which the components publish the image of every commit of their default branch, and its tests (need Docker) |
-| `actions/component-release/` | GitHub action with which the components check and publish their releases, and its tests |
+| `actions/component-release/` | GitHub action with which the components and this repository check and publish their releases, and its tests |
 | `docs/ARCHITECTURE.md`, `docs/adr/` | Architecture, operating, decisions |
 
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
 
 ### Releases
 
-Skills: `compose-release`, `publish-release`. The parent issue is dominik-skorka/gomoku-deploy#3; nothing can be published until `ci.yml` has a job `release`.
+Skills: `compose-release`, `publish-release`. The parent issue is dominik-skorka/gomoku-deploy#3.
 
 - Version: that of the whole product, `version` in `config/release.json`. This repository has no other version. Between releases it is the next expected version with `-dev`, which is never published: the first PR after a release that changes a pin, `config/config.json`, Compose or the edge sets it.
+- CI rejects any other change of the version, unless the PR is `chore(release): vX.Y.Z`. After a rename of the PR rerun the job `config`. The job `release` publishes; if it fails, rerun it on the same commit.
 - First release: 0.1.0.
 - The highest matching row decides. Before 1.0.0 an incompatible change raises MINOR; Dominik decides on 1.0.0.
 
@@ -282,7 +283,7 @@ The scripts need `curl`, `jq` and a free port 8080 (or `HTTP_PORT`); `check_play
 
 | Workflow | Trigger | Runs |
 |---|---|---|
-| `ci.yml` | PR, push to `main`, manual | `config`: Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `source`: builds the components from source and checks the site through the edge |
+| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `source`: builds the components from source and checks the site through the edge; `release` (push to `main` only, after all others): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` attached, skips any other commit |
 
 Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact accepted PR head and for the merge commit.
 

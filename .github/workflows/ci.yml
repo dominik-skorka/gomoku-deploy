@@ -10,8 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Cancel superseded runs of a PR; never cancel runs on main.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # Cancel superseded runs of a PR. Every commit on main has its own group: in a
+  # shared one a waiting run, maybe of a release, would be cancelled.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Third-party actions are pinned to commit SHAs.
@@ -24,6 +25,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # the version is compared with the one before
+      - name: Only a release publishes a version
+        if: github.event_name == 'pull_request'
+        uses: ./actions/component-release
+        with:
+          mode: check
+          development: "true"
       - name: Compose files are valid
         run: |
           docker compose config --quiet
@@ -38,7 +46,7 @@ jobs:
       - name: The scripts for the manifest
         run: scripts/test_release.sh
       - run: shellcheck scripts/*.sh actions/*/*.sh
-      - name: The action that publishes the components
+      - name: The action that publishes releases
         run: actions/component-release/test.sh
       - name: The action that keeps the images of the components
         run: actions/component-image/test.sh
@@ -97,3 +105,22 @@ jobs:
       - name: Logs
         if: failure()
         run: docker compose logs --no-color
+
+  # Publishes a merged `chore(release): vX.Y.Z`; skips every other commit.
+  release:
+    name: release
+    needs: [config, site, source]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the version is compared with the one before
+      - uses: ./actions/component-release
+        with:
+          mode: publish
+          files: config/release.json

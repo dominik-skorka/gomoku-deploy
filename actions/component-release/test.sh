@@ -27,7 +27,8 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 mkdir "$work/bin"
 cat >"$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
-# State: $STATE/title, tags ("name commit"), releases ("name flags"), notes;
+# State: $STATE/title, tags ("name commit"), releases ("name flags"), notes,
+# draft (one release as JSON), files/ (attached);
 # broken: requests with this text fail without output; wrong-tag: a new tag
 # names this commit.
 set -euo pipefail
@@ -39,9 +40,20 @@ case "$*" in
     jq --raw-input --null-input --arg prefix "${2##*/}" \
       '[inputs | split(" ") | select(.[0] | startswith($prefix)) | {ref: "refs/tags/\(.[0])", object: {sha: .[1]}}]' "$STATE/tags" ;;
   "api --paginate repos/owner/component/releases?per_page=100")
-    jq --raw-input --null-input '[inputs | split(" ") | {tag_name: .[0], html_url: "https://example.com/\(.[0])"}]' "$STATE/releases" ;;
+    jq --raw-input --null-input '[inputs | split(" ") | {tag_name: .[0], html_url: "https://example.com/\(.[0])"}]' "$STATE/releases"
+    # Another page of the answer.
+    [ ! -s "$STATE/draft" ] || jq '[.]' "$STATE/draft" ;;
+  "api --method DELETE repos/owner/component/releases/5") rm "$STATE/draft" ;;
+  "release download "*)
+    [ "$*" = "release download $3 --repo owner/component --pattern $7 --output -" ] || { echo "fake gh: $*" >&2; exit 64; }
+    cat "$STATE/files/$7" ;;
   "release create "*)
     tag=$3 commit='' flags=''
+    [ ! -s "$STATE/draft" ] || { echo "fake gh: a second release for $tag" >&2; exit 64; }
+    mkdir -p "$STATE/files"
+    shift 3
+    while [[ ${1:---} != --* ]]; do cp "$1" "$STATE/files/"; shift; done
+    [ ! -e "$STATE/wrong-file" ] || echo wrong >"$STATE/files/release.json"
     while [ $# -gt 0 ]; do
       case $1 in
         --target) commit=$2 ;;
@@ -398,5 +410,102 @@ printf '#!/bin/sh\necho "versions differ" >&2\nexit 1\n' >scripts/version.sh
 commit "wip"
 echo "feat: more" >"$STATE/title"
 expect fail check "versions differ"
+
+# --- files -------------------------------------------------------------------
+
+export FILES=config/release.json
+# A release with a file to attach.
+with_file() {
+  start "$1"
+  mkdir config && echo '{"version": "0.2.0"}' >config/release.json
+  prepare 0.2.0
+  commit "chore(release): v0.2.0 (#4)"
+}
+draft() { # COMMIT AUTHOR
+  jq --null-input --arg commit "$1" --arg author "$2" '{id: 5, tag_name: "v0.2.0", draft: true,
+    html_url: "https://example.com/draft", target_commitish: $commit, author: {login: $author}}' >"$STATE/draft"
+}
+
+with_file "files: attached to the release"
+expect ok publish "v0.2.0 is published"
+published v0.2.0 "" "- News of 0.2.0."
+cmp "$STATE/files/release.json" config/release.json
+name="files: the same commit again"
+expect ok publish "already published"
+name="files: another file is attached"
+echo other >"$STATE/files/release.json"
+expect fail publish "is not the one of this commit"
+
+with_file "files: the attached file is not the same"
+touch "$STATE/wrong-file"
+expect fail publish "is not the one of this commit"
+with_file "files: there is no such file"
+FILES=config/other.json expect fail publish "there is no file"
+nothing_published
+with_file "files: two of them"
+FILES=$'config/release.json\nCHANGELOG.md\n' expect ok publish "v0.2.0 is published"
+cmp "$STATE/files/CHANGELOG.md" CHANGELOG.md
+
+with_file "files: a run that was stopped left its draft"
+draft "$(git rev-parse HEAD)" "github-actions[bot]"
+expect ok publish "v0.2.0 is published"
+published v0.2.0 "" "- News of 0.2.0."
+with_file "files: the draft of another commit"
+draft "$(git rev-parse 'HEAD^1')" "github-actions[bot]"
+expect fail publish "without a tag"
+nothing_published
+with_file "files: the draft of a person"
+draft "$(git rev-parse HEAD)" somebody
+expect fail publish "without a tag"
+nothing_published
+with_file "files: a dry run keeps the draft"
+draft "$(git rev-parse HEAD)" "github-actions[bot]"
+DRY_RUN=1 expect ok publish "would publish"
+[ -s "$STATE/draft" ] || { echo "FAILED: $name" >&2; exit 1; }
+unset FILES
+
+# --- development versions ----------------------------------------------------
+
+# step ok|fail BEFORE AFTER TEXT
+step() {
+  start "development: $2 to $3"
+  echo "$2" >VERSION
+  commit "wip"
+  echo "$3" >VERSION
+  commit "wip"
+  echo "feat: more" >"$STATE/title"
+  DEVELOPMENT=true expect "$1" check "$4"
+}
+step ok 0.1.0 0.1.1-dev "the next version is 0.1.1-dev"
+step ok 0.1.0 0.2.0-dev "the next version"
+step ok 0.9.0 0.10.0-dev "the next version"
+step ok 0.1.1-dev 0.2.0-dev "the next version"
+step ok 0.2.0-beta.1 0.2.0-dev "the next version"
+step fail 0.1.0 0.1.0-dev "may change the version"
+step fail 0.2.0 0.1.1-dev "may change the version"
+step fail 0.2.0-dev 0.1.1-dev "may change the version"
+step fail 0.1.1-dev 0.1.1 "may change the version"
+step fail 0.1.1-dev 0.1.1-beta.1 "may change the version"
+step fail 0.1.0 0.1.1-development "may change the version"
+
+start "development: not without the input"
+echo 0.1.1-dev >VERSION
+commit "wip"
+echo "feat: more" >"$STATE/title"
+expect fail check "only a pull request 'chore(release)"
+start "development: never published"
+prepare 0.2.0-dev
+commit "chore(release): v0.2.0-dev (#4)"
+DEVELOPMENT=true expect fail publish "is not 'chore(release): vX.Y.Z'"
+nothing_published
+start "development: the revert of a pre-release goes back to it"
+echo 0.2.0-dev >VERSION
+commit "wip"
+prepare 0.2.0-beta.1
+commit "chore(release): v0.2.0-beta.1 (#4)"
+git revert --no-commit HEAD
+commit "wip"
+echo 'fix: revert "chore(release): v0.2.0-beta.1 (#4)"' >"$STATE/title"
+expect ok check "goes back to 0.2.0-dev"
 
 echo "$passed tests passed"

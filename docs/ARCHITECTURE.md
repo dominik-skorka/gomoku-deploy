@@ -150,11 +150,11 @@ A full version `X.Y.Z` has released components only; a pre-release may have
 any commit of a default branch.  Once a version is published, its number stays
 with exactly this content: a later change needs the next version with `-dev`.
 
-### Releases of the components
+### Releases
 
-The components publish themselves: the last job of
-their CI calls the action `actions/component-release` of this repository, so
-that the rules exist once.
+The components and this repository, which stands for the whole website, publish
+themselves: the last job of their CI calls the action
+`actions/component-release` of this repository, so that the rules exist once.
 
 - A merged pull request `chore(release): vX.Y.Z` becomes the tag and the GitHub
   Release of exactly that commit, after all other jobs passed.  Its text is the
@@ -164,6 +164,12 @@ that the rules exist once.
 - On pull requests the action rejects a changed version under any other title,
   except the revert of a release that was not published.
 - A failed or cancelled job can be run again on the same commit.
+- A release of the website has its manifest attached, `release.json`, the same
+  file as in the tag.  GitHub keeps such a release as a draft until the file is
+  there: an immutable release takes no files afterwards.  A run that was stopped
+  leaves the draft, and the next one replaces it.
+- Only here may an ordinary pull request change the version, and only to the
+  next `X.Y.Z-dev`, which is never published.
 
 `actions/component-release/test.sh` tries these rules on temporary repositories
 with a fake `gh`.
