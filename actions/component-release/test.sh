@@ -436,6 +436,10 @@ name="files: another file is attached"
 echo other >"$STATE/files/release.json"
 expect fail publish "is not the one of this commit"
 
+name="files: the attached file cannot be read"
+echo "release download" >"$STATE/broken"
+expect fail publish "cannot be downloaded"
+
 with_file "files: the attached file is not the same"
 touch "$STATE/wrong-file"
 expect fail publish "is not the one of this commit"
@@ -466,27 +470,33 @@ unset FILES
 
 # --- development versions ----------------------------------------------------
 
-# step ok|fail BEFORE AFTER TEXT
+# step ok|fail BEFORE AFTER TEXT [TITLE]
 step() {
-  start "development: $2 to $3"
+  start "development: $2 to $3${5:+, $5}"
   echo "$2" >VERSION
   commit "wip"
   echo "$3" >VERSION
   commit "wip"
-  echo "feat: more" >"$STATE/title"
+  echo "${5:-feat: more}" >"$STATE/title"
   DEVELOPMENT=true expect "$1" check "$4"
 }
-step ok 0.1.0 0.1.1-dev "the next version is 0.1.1-dev"
-step ok 0.1.0 0.2.0-dev "the next version"
-step ok 0.9.0 0.10.0-dev "the next version"
-step ok 0.1.1-dev 0.2.0-dev "the next version"
-step ok 0.2.0-beta.1 0.2.0-dev "the next version"
+step ok 0.1.0 0.1.1-dev "goes from 0.1.0 to 0.1.1-dev"
+step ok 0.1.0 0.2.0-dev "goes from"
+step ok 0.9.0 0.10.0-dev "goes from"
+step ok 0.1.1-dev 0.2.0-dev "goes from"
+step ok 0.2.0-beta.1 0.2.0-dev "goes from"
 step fail 0.1.0 0.1.0-dev "may change the version"
 step fail 0.2.0 0.1.1-dev "may change the version"
 step fail 0.2.0-dev 0.1.1-dev "may change the version"
 step fail 0.1.1-dev 0.1.1 "may change the version"
 step fail 0.1.1-dev 0.1.1-beta.1 "may change the version"
 step fail 0.1.0 0.1.1-development "may change the version"
+step ok 0.1.1-dev 0.1.0 "goes from" 'fix: revert "feat: more (#5)"'
+step ok 0.2.0-dev 0.1.1-dev "goes from" 'fix: revert "feat: more (#5)"'
+step ok 0.1.0-dev 0.1.0-beta.1 "goes from" 'fix: revert "feat: more (#5)"'
+step fail 0.1.1-dev 0.1.1 "may change the version" 'fix: revert "feat: more (#5)"'
+step fail 0.1.1-dev 0.2.0 "may change the version" 'fix: revert "feat: more (#5)"'
+step fail 0.1.1 0.1.0 "may change the version" 'fix: revert "feat: more (#5)"'
 
 start "development: not without the input"
 echo 0.1.1-dev >VERSION

@@ -169,7 +169,7 @@ themselves: the last job of their CI calls the action
   there: an immutable release takes no files afterwards.  A run that was stopped
   leaves the draft, and the next one replaces it.
 - Only here may an ordinary pull request change the version, and only to the
-  next `X.Y.Z-dev`, which is never published.
+  next `X.Y.Z-dev`, which is never published, or by a revert back from it.
 
 `actions/component-release/test.sh` tries these rules on temporary repositories
 with a fake `gh`.

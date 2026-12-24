@@ -25,7 +25,7 @@ Issues that are older than this repository are in `gomoku`. In new text write `g
 Skills: `compose-release`, `publish-release`. The parent issue is dominik-skorka/gomoku-deploy#3.
 
 - Version: that of the whole product, `version` in `config/release.json`. This repository has no other version. Between releases it is the next expected version with `-dev`, which is never published: the first PR after a release that changes a pin, `config/config.json`, Compose or the edge sets it.
-- CI rejects any other change of the version, unless the PR is `chore(release): vX.Y.Z`. After a rename of the PR rerun the job `config`. The job `release` publishes; if it fails, rerun it on the same commit.
+- CI accepts a changed version only in a PR `chore(release): vX.Y.Z`, in the revert of one that was not published, to the next `-dev`, and in the revert of that. After a rename of the PR rerun the job `config`. The job `release` publishes; if it fails, rerun it on the same commit. Merge nothing else until the release is published: before that, CI does not notice a change under the same number. If the release has a development component, rerun `config` just before the merge; a tag that the commit got since then changes its version in the manifest.
 - First release: 0.1.0.
 - The highest matching row decides. Before 1.0.0 an incompatible change raises MINOR; Dominik decides on 1.0.0.
 

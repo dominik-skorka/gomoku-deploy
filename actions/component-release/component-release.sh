@@ -54,22 +54,33 @@ check_release() {
 
 # Fails unless the release of a version has FILES, as they are here.
 check_files() {
-  local version=$1 file
+  local version=$1 file attached
+  attached=$(mktemp)
   for file in "${files[@]}"; do
-    gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$file")" --output - |
-      cmp --silent - "$file" || fail "$file attached to v$version is not the one of this commit"
+    gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$file")" --output - >"$attached" ||
+      fail "v$version is published, but $file cannot be downloaded from it to compare: run this again"
+    cmp --silent "$attached" "$file" || fail "$file attached to v$version is not the one of this commit"
   done
+  rm "$attached"
 }
 
 # Versions in a form that `sort --version-sort` puts in order: -dev, -beta.N,
 # -rc.N, release.  `~` sorts before the end of the text.
 sortable() { sed -e 's/-dev$/~~dev/' -e 's/-/~/' <<<"$1"; }
 
-# Whether an ordinary change may go from one version to the other: to the next
-# one with -dev, which after a pre-release may be the same X.Y.Z.
+# Whether an ordinary change with this title may go from one version to the
+# other: to the next one with -dev, which after a pre-release may be the same
+# X.Y.Z, or by a revert from a -dev version back to the one before it.
 development() {
-  local before=$1 after=$2 highest
-  [[ ${DEVELOPMENT:-} == true && $after =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev$ ]] || return 1
+  local before=$1 after=$2 title=$3 highest
+  [ "${DEVELOPMENT:-}" = true ] || return 1
+  if [[ $before == *-dev && $title == 'fix: revert "'* ]]; then
+    [ "$after" != "${before%-dev}" ] || return 1
+    highest=$(printf '%s\n' "${before%-dev}" "${after%%-*}" | sort --version-sort | tail -n 1)
+    [ "$highest" = "${before%-dev}" ]
+    return
+  fi
+  [[ $after =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev$ ]] || return 1
   [ "${after%-dev}" != "$before" ] || return 1
   highest=$(printf '%s\n' "${before%%-*}" "${after%-dev}" | sort --version-sort | tail -n 1)
   [ "$highest" = "${after%-dev}" ]
@@ -113,8 +124,8 @@ check() {
     [ "$lower" = "$(sortable "$after")" ] ||
       fail "a revert of $before cannot go up to $after"
     echo "ok    the revert of $before goes back to $after"
-  elif development "$before" "$after"; then
-    echo "ok    the next version is $after"
+  elif development "$before" "$after" "$title"; then
+    echo "ok    the version goes from $before to $after"
   else
     allowed="only a pull request 'chore(release): v$after' may change the version"
     [[ ${DEVELOPMENT:-} != true ]] || allowed="only a release may change the version, or a change to the next X.Y.Z-dev"
@@ -155,7 +166,7 @@ publish() {
     id='' release=$(jq --raw-output .html_url <<<"$release")
   fi
   if [ -n "$release" ]; then
-    [ -n "$tag" ] || fail "there is a release for v$version without a tag: $release"
+    [ -n "$tag" ] || fail "there is a release for v$version without a tag. If it is a draft left by an earlier run, delete it by hand and run this again: $release"
     check_files "$version"
     echo "ok    v$version is already published: $release"
     return
