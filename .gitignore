@@ -1,0 +1,2 @@
+# Settings and tokens of one host (docker compose reads it).
+.env
