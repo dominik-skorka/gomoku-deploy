@@ -62,7 +62,7 @@ services:
 
   web:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-web@sha256:f1a11afa26669442694e8cfa2452d4b77384b72914aec145ce3b2a7b94d67253
+    image: ghcr.io/dominik-skorka/gomoku-web@sha256:c9edb49bbd84de660e28409196d0e0d35d3fcc40b96490d512b64180f4c7cc81
     # The servers the page asks and its difficulty levels.  Mounted from this
     # repository, so an edit plus a browser refresh is enough: no rebuild, no
     # restart.  The directory, not the file: a single-file bind mount keeps
