@@ -128,7 +128,7 @@ sed -i -E "s/(gomoku-web@sha256:).*/\1$other/" compose.yaml
 rejected "compose.yaml starts"
 name="check: a tag instead of a digest"
 sed -i -E "s/(gomoku-web)@sha256:.*/\1:0.10.0/" compose.yaml
-rejected "compose.yaml starts"
+rejected "without a digest"
 name="check: another project's image without a digest"
 sed -i -E "s/(image: caddy:[^@]*)@.*/\1/" compose.yaml
 rejected "without a digest"
