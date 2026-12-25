@@ -1,0 +1,45 @@
+name: Deploy
+
+# Brings a published version of the website to a host, or goes back to an
+# older one: docs/DEPLOYMENT.md.  Started only by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: Host, a file in deploy/hosts (runner is a rehearsal on the CI machine)
+        required: true
+        type: choice
+        options: [runner]
+      version:
+        description: Published version, such as 0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One at a time for each host, and none is cancelled halfway.
+concurrency:
+  group: deploy-${{ inputs.host }}
+  cancel-in-progress: false
+
+run-name: Deploy ${{ inputs.version }} to ${{ inputs.host }}
+
+jobs:
+  deploy:
+    name: deploy ${{ inputs.version }} to ${{ inputs.host }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Holds the keys of the host, and waits for Dominik's approval where the
+    # environment asks for it.
+    environment: ${{ inputs.host }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # As variables: an input is never written into a command.
+      - run: scripts/deploy.sh "$HOST" "$VERSION"
+        env:
+          HOST: ${{ inputs.host }}
+          VERSION: ${{ inputs.version }}

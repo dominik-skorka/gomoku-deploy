@@ -9,6 +9,8 @@ description: Compose a release of the whole Gomoku product in gomoku-deploy - ch
 
 Rules: AGENTS.md sections 1, 2, 4, 5, 6 and "Releases" and P2 of the Project part. The version of the product is the version of `gomoku-deploy`; `config/release.json` is its manifest.
 
+The image of the edge, `gomoku-edge`, belongs to the product and gets its version from CI; it needs no pin.
+
 ## Kinds of release
 
 | Kind | Version | Components |

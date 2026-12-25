@@ -52,6 +52,9 @@ Option A.
 - No HTTP/3: Caddy would tell browsers the port inside the container.
 - A host whose proxy does not send `X-Forwarded-Proto` needs a change here.
 
+- The published image of the edge belongs to a version of the website and is
+  not in its manifest (#30); the text of the release has its digest.
+
 ## Validation
 
 - `scripts/check_hosted.sh` runs the images alone behind a second proxy: HTTPS,

@@ -46,7 +46,7 @@ jobs:
         run: scripts/check_release.sh
       - name: The scripts for the manifest
         run: scripts/test_release.sh
-      - run: shellcheck scripts/*.sh actions/*/*.sh
+      - run: shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
       - name: The action that publishes releases
         run: actions/component-release/test.sh
       - name: The action that keeps the images of the components
@@ -121,6 +121,16 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
       - run: scripts/check_hosted.sh
+        env:
+          REVISION: ${{ github.sha }}
+      # The image that the site was checked with, for the job publish-image.
+      - name: Save the checked image of the edge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: ./actions/component-image
+        with:
+          mode: save
+          image: ghcr.io/dominik-skorka/gomoku-edge
+          local: gomoku-edge:local
       - name: Screenshots and logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -162,15 +172,46 @@ jobs:
         if: failure()
         run: docker compose logs --no-color
 
+  # Deploys two versions to a stand-in for a host and goes back.
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/test_deploy.sh
+
+  # Keeps the image of the edge of every commit, for the releases.
+  publish-image:
+    name: publish-image
+    needs: [config, site, hosted, source, deploy]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/component-image
+        with:
+          mode: publish
+          image: ghcr.io/dominik-skorka/gomoku-edge
+
   # Publishes a merged `chore(release): vX.Y.Z`; skips every other commit.
   release:
     name: release
-    needs: [config, site, hosted, source]
+    needs: publish-image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -179,4 +220,8 @@ jobs:
       - uses: ./actions/component-release
         with:
           mode: publish
-          files: config/release.json
+          image: ghcr.io/dominik-skorka/gomoku-edge
+          # All that scripts/deploy.sh needs to know of a version.
+          files: |
+            config/release.json
+            config/config.json

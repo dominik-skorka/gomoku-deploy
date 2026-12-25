@@ -12,6 +12,7 @@
 | `compose.yaml`, `compose.build.yaml`, `compose.dev.yaml`, `compose.https.yaml` | Services, images by digest, limits; build from source; ports for development; one machine on the internet with its own certificate |
 | `config/config.json` | Servers and levels of the website |
 | `deploy/edge/` | Caddyfile: routes, TLS, load balancing, security headers; Dockerfile: the same as an image for hosts that run images only |
+| `deploy/hosts/`, `scripts/deploy.sh` | Deployment of a published version; one script per host (`docs/DEPLOYMENT.md`) |
 | `plugins/` | Plug-ins for the Python server, not committed unless an issue says so |
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
 | `actions/component-image/` | GitHub action with which the components publish the image of every commit of their default branch, and its tests (need Docker) |
@@ -22,7 +23,7 @@ Issues that are older than this repository are in `gomoku`. In new text write `g
 
 ### Releases
 
-Skills: `compose-release`, `publish-release`. The parent issue is dominik-skorka/gomoku-deploy#3.
+Skills: `compose-release`, `publish-release`, `deploy-release`. The parent issue is dominik-skorka/gomoku-deploy#3.
 
 - Version: that of the whole product, `version` in `config/release.json`. This repository has no other version. Between releases it is the next expected version with `-dev`, which is never published: the first PR after a release that changes a pin, `config/config.json`, Compose or the edge sets it.
 - CI accepts a changed version only in a PR `chore(release): vX.Y.Z`, in the revert of one that was not published, to the next `-dev`, and in the revert of that. After a rename of the PR rerun the job `config`. The job `release` publishes; if it fails, rerun it on the same commit. Merge nothing else until the release is published: before that, CI does not notice a change under the same number. If the release has a development component, rerun `config` just before the merge; a tag that the commit got since then changes its version in the manifest.
@@ -36,7 +37,7 @@ Skills: `compose-release`, `publish-release`. The parent issue is dominik-skorka
 
 A full release `X.Y.Z` pins released components only. A pre-release (`-beta.N`, `-rc.N`) may also pin a pre-release or any commit of a component's default branch that passed its required checks.
 
-After publishing, check in addition that `release.json` attached to the release equals `config/release.json` at the tag, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
+After publishing, check in addition that `release.json` and `config.json` attached to the release equal those in `config/` at the tag, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
 
 ## P2. Engineering conventions
 
@@ -62,7 +63,7 @@ SITE_ADDRESS=example.com docker compose -f compose.yaml -f compose.https.yaml co
 docker compose run --rm --no-deps edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 scripts/check_release.sh
 scripts/test_release.sh
-shellcheck scripts/*.sh actions/*/*.sh
+shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
 actions/component-release/test.sh
 actions/component-image/test.sh
 docker compose pull
@@ -72,6 +73,7 @@ scripts/check_contract.sh
 scripts/check_play.sh
 docker compose down
 scripts/check_hosted.sh
+scripts/test_deploy.sh
 (export COMPOSE_FILE=compose.yaml:compose.build.yaml && docker compose build && scripts/check_site.sh && docker compose down)
 ```
 
@@ -81,7 +83,8 @@ The scripts need `curl`, `jq`, `openssl` and a free port 8080 (or `HTTP_PORT`); 
 
 | Workflow | Trigger | Runs |
 |---|---|---|
-| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `source`: builds the components from source and checks the site through the edge; `release` (push to `main` only, after all others): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` attached, skips any other commit |
+| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `deploy`: two versions brought to a stand-in for a host, and back; `source`: builds the components from source and checks the site through the edge; `publish-image` (push to `main` only, after all others): keeps the checked image of the edge; `release` (after it): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` and `config/config.json` attached and names the image, skips any other commit |
+| `deploy.yml` | manual only | Brings a published version to a host, with the environment of that name |
 
 Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact PR head being merged and for the merge commit.
 

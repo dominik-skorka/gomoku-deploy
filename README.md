@@ -34,6 +34,7 @@ the published images (`linux/amd64`), without a login.
 | `config/config.json` | The servers and levels the page offers |
 | `deploy/edge/` | Proxy: routes, TLS, load balancing, security headers; and its image for hosts that run images only |
 | `plugins/` | Plug-ins for the Python server ([README](plugins/README.md)) |
+| `deploy/hosts/`, `scripts/deploy.sh` | [Deployment](docs/DEPLOYMENT.md) of a published version to a host |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
 | `actions/component-image/` | GitHub action that keeps the checked image of every commit of the components |
 | `actions/component-release/` | GitHub action that publishes the releases of the components and of the website |
@@ -117,7 +118,8 @@ the API routes that the page uses are open, so not the interactive docs.
 If a proxy that ends TLS stands in front of the site, use `compose.yaml` alone
 with `SITE_FORM=public` and the proxy's addresses in `TRUSTED_PROXIES`.  A host
 that runs images only:
-[the hosted form](docs/ARCHITECTURE.md#the-hosted-form).
+[the hosted form](docs/ARCHITECTURE.md#the-hosted-form), and how a version gets
+there: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Build from source
 
