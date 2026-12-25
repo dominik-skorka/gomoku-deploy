@@ -4,16 +4,21 @@
 # page gets the configuration of this repository, and each server answers a
 # move.  The site keeps running; stop it with `docker compose down`.
 #
-#   scripts/check_site.sh
+#   scripts/check_site.sh [URL]
+#
+# With a URL it starts nothing and checks what that address shows, against
+# config/release.json; CURL_CA_BUNDLE names the certificate authority of a test.
 #
 # After a build from source (COMPOSE_FILE, see compose.build.yaml) it expects
 # that build and the commits or paths that it was built from.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+site=${1:-}
+started=$([ -n "$site" ] || echo yes)
 fail() {
   echo "FAILED: $1" >&2
-  docker compose ps --all >&2
+  [ -z "$started" ] || docker compose ps --all >&2
   exit 1
 }
 
@@ -27,24 +32,25 @@ revision() { # SERVICE COMPONENT
   echo "${built:-$(pinned "$2" revision)}"
 }
 
-docker compose up --detach --wait --wait-timeout 120 || fail "the site did not start"
-echo "ok    every service is up"
+if [ -n "$started" ]; then
+  docker compose up --detach --wait --wait-timeout 120 || fail "the site did not start"
+  echo "ok    every service is up"
 
-for service in api:gomoku api-rust:gomoku-rs web:gomoku-web; do
-  IFS=: read -r service component <<<"$service"
-  expected=$(built "$service" .image)
-  expected=${expected:-$(pinned "$component" image)}
-  containers=$(docker compose ps --quiet "$service")
-  [ -n "$containers" ] || fail "$service has no container"
-  while read -r container; do
-    actual=$(docker inspect --format '{{.Config.Image}}' "$container")
-    [ "$actual" = "$expected" ] || fail "$service runs '$actual', expected '$expected'"
-  done <<<"$containers"
-  echo "ok    $service runs $expected"
-done
+  for service in api:gomoku api-rust:gomoku-rs web:gomoku-web; do
+    IFS=: read -r service component <<<"$service"
+    expected=$(built "$service" .image)
+    expected=${expected:-$(pinned "$component" image)}
+    containers=$(docker compose ps --quiet "$service")
+    [ -n "$containers" ] || fail "$service has no container"
+    while read -r container; do
+      actual=$(docker inspect --format '{{.Config.Image}}' "$container")
+      [ "$actual" = "$expected" ] || fail "$service runs '$actual', expected '$expected'"
+    done <<<"$containers"
+    echo "ok    $service runs $expected"
+  done
 
-port=$(jq --raw-output '.services.edge.ports[0].published' <<<"$compose")
-site=http://localhost:$port
+  site=http://localhost:$(jq --raw-output '.services.edge.ports[0].published' <<<"$compose")
+fi
 get() { curl --silent --show-error --fail --max-time 30 --retry 10 --retry-delay 1 --retry-all-errors "$site$1"; }
 
 for server in "api:/api:gomoku" "api-rust:/api-rust:gomoku-rs"; do
@@ -66,7 +72,21 @@ expected=$(revision web gomoku-web)
 actual=$(get /version.json | jq --raw-output .revision)
 [ "$actual" = "${expected:0:12}" ] || fail "the page is '$actual', expected '${expected:0:12}'"
 echo "ok    the page is at $actual"
-grep --quiet '<div id="root">' <<<"$(get /)" || fail "/ is not the page"
+html=$(get /)
+grep --quiet '<div id="root">' <<<"$html" || fail "/ is not the page"
+
+# A browser runs an inline script only if the policy has its hash.
+policy=$(curl --silent --show-error --fail --max-time 30 --head "$site/" | grep --ignore-case '^content-security-policy:') ||
+  fail "the page has no Content-Security-Policy"
+rest=$html
+while [[ $rest == *"<script>"* ]]; do
+  rest=${rest#*<script>}
+  hash=$(printf %s "${rest%%</script>*}" | openssl dgst -sha256 -binary | base64)
+  [[ $policy == *"'sha256-$hash'"* ]] ||
+    fail "the policy in deploy/edge/Caddyfile does not allow an inline script of the page: it needs 'sha256-$hash'"
+done
+echo "ok    the policy allows the inline scripts of the page"
+
 for file in config/config.json config/release.json; do
   get "/$file" | cmp --silent - "$file" || fail "the page does not get $file"
   echo "ok    the page gets $file"

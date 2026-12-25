@@ -55,7 +55,7 @@ for revision in "${AFTER[gomoku-web]}" "${BETA[gomoku-web]}" "${LAST[gomoku-web]
 # This repository at the full releases, as 0.1.0-dev.
 site=$work/site
 mkdir "$site"
-cp -R scripts config deploy compose.yaml compose.build.yaml "$site"
+cp -R scripts config deploy compose.yaml compose.build.yaml compose.https.yaml "$site"
 cd "$site"
 sed -i "s|ghcr.io/dominik-skorka|$GOMOKU_TEST_REGISTRY|" compose.yaml config/release.json
 sed -i "s|https://github.com/dominik-skorka|$GOMOKU_TEST_SOURCES|" compose.build.yaml
@@ -132,6 +132,9 @@ rejected "without a digest"
 name="check: another project's image without a digest"
 sed -i -E "s/(image: caddy:[^@]*)@.*/\1/" compose.yaml
 rejected "without a digest"
+name="check: another Caddy in the image of the edge"
+sed -i -E "s/^(FROM caddy:.*@sha256:).*/\1$other/" deploy/edge/Dockerfile
+rejected "the same Caddy"
 name="check: another commit in the build"
 sed -i "s/#${FULL[gomoku-web]}/#${LAST[gomoku-web]}/" compose.build.yaml
 rejected "compose.build.yaml builds"

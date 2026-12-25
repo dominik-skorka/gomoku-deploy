@@ -11,6 +11,7 @@
 #
 # compose.build.yaml builds the components from source instead, also from a
 # local checkout.  compose.dev.yaml publishes the ports of the two servers.
+# compose.https.yaml is for one machine on the internet.
 name: gomoku
 
 x-restart: &restart
@@ -63,27 +64,35 @@ services:
   web:
     <<: *restart
     image: ghcr.io/dominik-skorka/gomoku-web@sha256:7c9adad71719eeaa261005d0540763d699f39d2ab74cba42febbb93b6867d835
-    # The servers the page asks and its difficulty levels.  Mounted from this
-    # repository, so an edit plus a browser refresh is enough: no rebuild, no
-    # restart.  The directory, not the file: a single-file bind mount keeps
-    # showing the old content after an editor replaces the file (vim, sed -i).
     # The texts are in the image; mount a directory over /srv/locales to
     # change them.
-    volumes:
-      - ./config:/srv/config:ro
     labels:
       autoheal: "true"
 
   edge:
     <<: *restart
     image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    # Not root; Caddy listens above port 1024 (deploy/edge/Caddyfile).
+    user: "1000:1000"
     ports:
-      - "${HTTP_PORT:-8080}:80"
+      - "${HTTP_PORT:-8080}:8080"
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8080}
+      SITE_FORM: ${SITE_FORM:-local}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      HSTS_SECONDS: ${HSTS_SECONDS:-86400}
+    # deploy/edge/Dockerfile has these files in an image, for other hosts.
     volumes:
       - ./deploy/edge/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
+      # The servers the page asks, its difficulty levels, and the manifest.
+      # Mounted from this repository, so an edit plus a browser refresh is
+      # enough: no rebuild, no restart.  The directory, not the file:
+      # a single-file bind mount keeps showing the old content after an editor
+      # replaces the file (vim, sed -i).
+      - ./config:/srv/config:ro
+    # Without a certificate there is nothing to keep (compose.https.yaml).
+    tmpfs:
+      - /data:uid=1000,gid=1000
     depends_on:
       api:
         condition: service_healthy
@@ -105,6 +114,3 @@ services:
       AUTOHEAL_INTERVAL: 10
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-
-volumes:
-  caddy-data:

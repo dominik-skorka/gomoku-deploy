@@ -14,7 +14,7 @@ proxy, and the servers and levels of the website.  Why:
 
 | Goal | How it is met |
 |---|---|
-| Runs on a laptop and on any host | One `compose.yaml`; the same images everywhere |
+| Runs on a laptop and on any host | One `compose.yaml`; the same images everywhere; the [hosted form](#the-hosted-form) needs nothing but images and variables |
 | Modular, each part replaceable | Four images (`api`, `api-rust`, `web`, `edge`), each upgraded and restarted alone |
 | Survives failures | Stateless API replicas; restart policies + healthchecks + autoheal; the proxy retries another replica |
 | Scales | `docker compose up --scale api=N`; the edge balances over every replica |
@@ -52,7 +52,7 @@ flowchart LR
 | `web` | `gomoku-web` | React, built once into static files served by Caddy (`Dockerfile` of gomoku-web) | The game: board, rules and game state are in the browser |
 | `api` | `gomoku-api` | Python 3.14 free-threaded, FastAPI, uvicorn (`packages/gomoku-fastapi/Dockerfile` of gomoku) | Asks a brain for a move (`POST /v1/move`); stateless; Numba kernels precompiled in the image |
 | `api-rust` | `gomoku-api-rust` | Rust, axum (`Dockerfile` of gomoku-rs) | The same API with the engines of the Rust port |
-| `edge` | `caddy` | Caddy 2.11 | The only published port: TLS (automatic certificates), `/api` and `/api-rust` routing, load balancing, security headers |
+| `edge` | `caddy`, or `gomoku-edge` on a host that runs images only | Caddy 2.11 | The only published port: TLS (automatic certificates), `/api` and `/api-rust` routing, load balancing, security headers, the client's address, and the files of `config/` |
 | `autoheal` | `willfarrell/autoheal` | — | Restarts containers whose healthcheck turns `unhealthy` |
 
 The path of a move from the browser to a server is drawn in
@@ -73,16 +73,21 @@ decisions about the deployment go to [adr/](adr/).
 
 **Why.** No CORS configuration, one certificate, one place for security
 headers.  Caddy obtains and renews TLS certificates by itself, so moving
-from the laptop (`SITE_ADDRESS=:80`) to a domain is one variable.
+from the laptop (`SITE_ADDRESS=:8080`) to a domain is one more Compose file
+(`compose.https.yaml`).
 
 **Client addresses.** Both APIs count their rate limits per client, whom the
 edge names in `X-Forwarded-For`.  Caddy replaces that header when a client
 sends it.  The Rust server believes it only from private networks
 (`GOMOKU_API__TRUSTED_PROXIES` in `compose.yaml`): if Docker is set up to use
-other addresses, add them, or all players share one limit.  Another proxy in
-front of the edge needs `trusted_proxies` in the Caddyfile; keep it to that
-proxy's address, and if the address is public, add it to the Rust server's
-list too.
+other addresses, add them, or all players share one limit.
+
+Another proxy in front of the edge, as hosts have, is named in
+`TRUSTED_PROXIES`; without it all players share the limit of that proxy.  Keep
+it to the proxy's addresses: whoever is in the list can invent a client.  The
+edge reads `X-Forwarded-For` from the right, because a client may write its
+left part itself, and passes exactly one address on, because the Python server
+believes the first one.  So neither server has to know that proxy.
 
 ### ADR-5: Docker Compose, not Kubernetes
 
@@ -95,7 +100,8 @@ later changes deployment files, not the application.
 **Caveat.** Docker restarts a container when its process exits, not when
 its healthcheck fails.  The `autoheal` container closes that gap; it needs
 read access to the Docker socket, which is acceptable on a single-purpose
-host.
+host.  A platform for containers restarts them itself and gives no socket;
+there the site runs without `autoheal`, in its [hosted form](#the-hosted-form).
 
 ### ADR-6: Free-threaded Python in the API image
 
@@ -121,6 +127,47 @@ describes the format and the alternatives.
   without it.
 - Both servers have to serve the API that the pinned page expects
   ([checks](#checks-of-the-whole-site)).
+
+## The hosted form
+
+A host that runs containers may have no mounted files, no Docker socket and
+a proxy of its own that ends TLS.  The site needs four images there: the three
+of the components and `gomoku-edge` (`deploy/edge/Dockerfile`), which is the
+Caddy of `compose.yaml` with the Caddyfile and `config/` inside.  Why:
+[ADR 0003](adr/0003-hosted-form.md).  The image is not published yet; CI builds
+it for the check.
+
+| Variable of the edge | Default | Meaning |
+|---|---|---|
+| `SITE_FORM` | `local` | `public` for the internet, see below.  With any other value the edge does not start |
+| `TRUSTED_PROXIES` | empty | Addresses of the proxy in front, as ranges separated by spaces |
+| `SITE_ADDRESS` | `:8080` | A domain name if the edge gets the certificate itself |
+| `HSTS_SECONDS` | `86400` | How long a browser insists on HTTPS; it cannot be told to forget it at once |
+| `API_HOST`, `API_PORT` | `api`, `8000` | The Python server |
+| `API_RUST_HOST`, `API_RUST_PORT` | `api-rust`, `8000` | The Rust server |
+| `WEB_HOST`, `WEB_PORT` | `web`, `8080` | The page |
+
+The Python server needs `UVICORN_ROOT_PATH=/api` only for its interactive docs,
+and the Rust server the addresses of the edge in `GOMOKU_API__TRUSTED_PROXIES`.
+Only the edge may be reachable from outside: the Python server believes any
+sender of `X-Forwarded-For`.
+
+`SITE_FORM=public` changes three things:
+
+- **HTTPS only.**  A request that came over HTTP is redirected.  When the proxy
+  in front ends TLS, it has to say so in `X-Forwarded-Proto: https`; if it does
+  not, the redirect never ends, and no page is served without HTTPS unnoticed.
+  `/healthz` answers over HTTP too, for the health check of the host.
+- **HSTS**, over HTTPS only.
+- **Open routes.**  Of both APIs only those that the page uses: `POST /v1/move`,
+  `GET /v1/brains`, `GET` and `POST /v1/brains/{name}/settings`.  All others,
+  the interactive docs and `/v1/games` among them, answer 404.  A page that
+  needs another route needs it in the Caddyfile first.
+
+In every form the page has a Content Security Policy: only its own files and
+requests, and its one inline script by its hash.  The API has none, because the
+interactive docs load files from another site.  When a new page has another
+inline script, `scripts/check_site.sh` fails and names the new hash.
 
 ## Versioning
 
@@ -220,7 +267,13 @@ when they run together is checked here, in CI on every pull request:
   compares it with the one in every move request; the "human" plays the moves
   of `negamax` at depth 1. Engines have time limits, so it checks the rules and
   what is shown, not who wins. The games run with raised rate limits, the last
-  check with the normal ones.
+  check with the normal ones. An error in the console fails the check, so
+  a violation of the Content Security Policy does too.
+- **Hosted form** (`scripts/check_hosted.sh`): starts the images as plain
+  containers, without Compose, mounts and Docker socket, the edge read-only and
+  without capabilities, behind a second Caddy that ends TLS.  It checks HTTPS,
+  the open and closed routes and the client's address on both servers, then
+  plays the same games.
 
 ## Operating
 
@@ -228,11 +281,12 @@ when they run together is checked here, in CI on every pull request:
 |---|---|
 | Status of every container | `docker compose ps` |
 | Logs of one component | `docker compose logs -f api` |
+| Put the site on the internet from one machine | `SITE_ADDRESS=gomoku.example.com docker compose -f compose.yaml -f compose.https.yaml up -d` |
 | Restart one component | `docker compose restart api` |
 | Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
 | Go back to the version before | `git revert` that change, then `docker compose up -d` |
 | Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
-| Update Caddy or autoheal | Change its tag and digest in `compose.yaml` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
+| Update Caddy or autoheal | Change its tag and digest in `compose.yaml`, that of Caddy also in `compose.https.yaml` and `deploy/edge/Dockerfile` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
 | Run without the Rust engine | `docker compose stop api-rust` |
 | Run three replicas of the Python server | `docker compose up -d --scale api=3` |
 

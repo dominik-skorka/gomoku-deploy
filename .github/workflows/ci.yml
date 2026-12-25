@@ -37,6 +37,7 @@ jobs:
           docker compose config --quiet
           docker compose -f compose.yaml -f compose.dev.yaml config --quiet
           docker compose -f compose.yaml -f compose.build.yaml config --quiet
+          SITE_ADDRESS=example.com docker compose -f compose.yaml -f compose.https.yaml config --quiet
       - name: Caddyfile is valid
         run: >
           docker compose run --rm --no-deps edge
@@ -61,6 +62,13 @@ jobs:
           persist-credentials: false
       - run: docker compose pull --quiet
       - run: scripts/check_site.sh
+      - name: An edited configuration is served without a restart
+        run: |
+          before=$(docker compose ps --quiet edge)
+          echo >>config/config.json
+          scripts/check_site.sh
+          [ "$(docker compose ps --quiet edge)" = "$before" ]
+          git checkout config/config.json
       - name: The servers serve what the page was built for
         run: scripts/check_contract.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -89,6 +97,54 @@ jobs:
         if: failure()
         run: docker compose logs --no-color
 
+  # The site as a host runs it: images only, behind a proxy that ends TLS.
+  hosted:
+    name: hosted
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose pull --quiet api api-rust web edge
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: tools/e2e/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: tools/e2e/pnpm-lock.yaml
+      - name: Install the browser
+        working-directory: tools/e2e
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - run: scripts/check_hosted.sh
+      - name: Screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hosted
+          path: tools/e2e/screenshots
+          if-no-files-found: ignore
+      - name: A machine that gets its own certificate
+        env:
+          COMPOSE_FILE: compose.yaml:compose.https.yaml
+          SITE_ADDRESS: localhost # with a certificate authority of Caddy's own
+        run: |
+          docker compose pull --quiet
+          docker compose up --detach --wait --wait-timeout 120
+          docker compose cp edge:/data/caddy/pki/authorities/local/root.crt /tmp/root.crt
+          CURL_CA_BUNDLE=/tmp/root.crt scripts/check_site.sh https://localhost
+          curl --silent --head http://localhost/ | grep --ignore-case '^location: https://localhost/'
+      - name: Logs
+        if: failure()
+        env:
+          COMPOSE_FILE: compose.yaml:compose.https.yaml
+          SITE_ADDRESS: localhost
+        run: docker compose logs --no-color
+
   # The way back when the published images are not available.
   source:
     name: source
@@ -109,7 +165,7 @@ jobs:
   # Publishes a merged `chore(release): vX.Y.Z`; skips every other commit.
   release:
     name: release
-    needs: [config, site, source]
+    needs: [config, site, hosted, source]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

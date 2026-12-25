@@ -9,9 +9,9 @@
 | Path | Responsibility |
 |---|---|
 | `config/release.json` | Manifest: version of the website; version, commit and image of each component |
-| `compose.yaml`, `compose.build.yaml`, `compose.dev.yaml` | Services, images by digest, limits; build from source; ports for development |
+| `compose.yaml`, `compose.build.yaml`, `compose.dev.yaml`, `compose.https.yaml` | Services, images by digest, limits; build from source; ports for development; one machine on the internet with its own certificate |
 | `config/config.json` | Servers and levels of the website |
-| `deploy/edge/Caddyfile` | Routes, TLS, load balancing, security headers |
+| `deploy/edge/` | Caddyfile: routes, TLS, load balancing, security headers; Dockerfile: the same as an image for hosts that run images only |
 | `plugins/` | Plug-ins for the Python server, not committed unless an issue says so |
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
 | `actions/component-image/` | GitHub action with which the components publish the image of every commit of their default branch, and its tests (need Docker) |
@@ -48,6 +48,7 @@ After publishing, check in addition that `release.json` attached to the release 
 - A PR that changes a pinned commit lists what the component changed since the old one (link to the comparison on GitHub).
 - If a new page breaks `tools/e2e/play_web.mjs` only because its texts or roles changed, change the script in the same PR. Never loosen a check of the rules, the board or the API to get green.
 - The format of `config.json` belongs to `gomoku-web` (ADR-7 and ADR-8 there). A new field needs a pinned page that knows it.
+- The site must run from images and environment variables alone (ADR 0003): what a host needs to change is a variable with the laptop's value as default. The public form opens only the API routes that the page uses.
 - The site must work when the Rust server is down. Only the edge publishes a port.
 - Images of other projects have a version tag and a digest, actions a commit SHA. No secrets: tokens belong in `.env`, which Git ignores.
 
@@ -57,6 +58,7 @@ After publishing, check in addition that `release.json` attached to the release 
 docker compose config --quiet
 docker compose -f compose.yaml -f compose.dev.yaml config --quiet
 docker compose -f compose.yaml -f compose.build.yaml config --quiet
+SITE_ADDRESS=example.com docker compose -f compose.yaml -f compose.https.yaml config --quiet
 docker compose run --rm --no-deps edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 scripts/check_release.sh
 scripts/test_release.sh
@@ -69,16 +71,17 @@ scripts/check_contract.sh
 (cd tools/e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium)
 scripts/check_play.sh
 docker compose down
+scripts/check_hosted.sh
 (export COMPOSE_FILE=compose.yaml:compose.build.yaml && docker compose build && scripts/check_site.sh && docker compose down)
 ```
 
-The scripts need `curl`, `jq` and a free port 8080 (or `HTTP_PORT`); `check_play.sh` also Node.js and Chromium (`PW_CHROMIUM_PATH` names an installed one). Node and pnpm are not installed on Dominik's laptop: rely on CI for it there. If CI commands change, follow CI. If Docker or the network is unavailable, report `NOT RUN` and rely on GitHub Actions.
+The scripts need `curl`, `jq`, `openssl` and a free port 8080 (or `HTTP_PORT`); `check_play.sh` and `check_hosted.sh` also Node.js and Chromium (`PW_CHROMIUM_PATH` names an installed one). Node and pnpm are not installed on Dominik's laptop: rely on CI for it there. If CI commands change, follow CI. If Docker or the network is unavailable, report `NOT RUN` and rely on GitHub Actions.
 
 ### CI map
 
 | Workflow | Trigger | Runs |
 |---|---|---|
-| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `source`: builds the components from source and checks the site through the edge; `release` (push to `main` only, after all others): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` attached, skips any other commit |
+| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `source`: builds the components from source and checks the site through the edge; `release` (push to `main` only, after all others): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` attached, skips any other commit |
 
 Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact PR head being merged and for the merge commit.
 
