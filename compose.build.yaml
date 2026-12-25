@@ -17,13 +17,13 @@ services:
   api:
     image: gomoku-api:local
     build:
-      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#3edb98130616ced123d83870343d51d56bab7e5a}
+      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#1918da8836d86571b98aca7cee8ddce7f9f538d2}
       dockerfile: packages/gomoku-fastapi/Dockerfile
       args:
         # What each server and the page say they were built from: the commit
         # above, or the local checkout's path unless this variable names its
         # commit.
-        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-3edb98130616ced123d83870343d51d56bab7e5a}}
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-1918da8836d86571b98aca7cee8ddce7f9f538d2}}
         # Plug-ins to install (brains, search strategies;
         # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
         # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
@@ -35,13 +35,13 @@ services:
   api-rust:
     image: gomoku-api-rust:local
     build:
-      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#a28680996cbcc044c1f57b3e93fd8ae754c70065}
+      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#c3a9103d323a705ab6243c28326d6376ee2ddf2a}
       args:
-        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-a28680996cbcc044c1f57b3e93fd8ae754c70065}}
+        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-c3a9103d323a705ab6243c28326d6376ee2ddf2a}}
 
   web:
     image: gomoku-web:local
     build:
-      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#e05a138ce160351830e19a287209b5993977ac25}
+      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#b235dad97a1328aba9ed424f9664372e4222faf2}
       args:
-        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-e05a138ce160351830e19a287209b5993977ac25}}
+        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-b235dad97a1328aba9ed424f9664372e4222faf2}}
