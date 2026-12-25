@@ -6,7 +6,7 @@
 #   right;
 # - each image exists and was built from its commit;
 # - a full version X.Y.Z has released components only;
-# - every image has a digest;
+# - every image has a digest, and Caddy the same one everywhere;
 # - what a published version runs is not changed under the same number.
 #
 #   scripts/check_release.sh
@@ -28,8 +28,11 @@ fi
 [ "$(jq --compact-output '.components | keys' "$MANIFEST")" = '["gomoku","gomoku-rs","gomoku-web"]' ] ||
   fail "$MANIFEST does not have exactly the components ${COMPONENTS[*]}"
 
-moving=$(sed -nE 's/^ +image: //p' compose.yaml | grep --invert-match --extended-regexp '@sha256:[0-9a-f]{64}$' || true)
-[ -z "$moving" ] || fail "compose.yaml names '$moving' without a digest"
+moving=$(sed -nE 's/^ +image: //p' compose.yaml compose.https.yaml | grep --invert-match --extended-regexp '@sha256:[0-9a-f]{64}$' || true)
+[ -z "$moving" ] || fail "compose.yaml or compose.https.yaml names '$moving' without a digest"
+caddy=$(sed -nE 's/^( +image:|FROM) (caddy:.*)$/\2/p' compose.yaml compose.https.yaml deploy/edge/Dockerfile)
+[ "$(uniq <<<"$caddy" | wc -l)" = 1 ] && [ "$(wc -l <<<"$caddy")" = 3 ] ||
+  fail "compose.yaml, compose.https.yaml and deploy/edge/Dockerfile do not name the same Caddy: $caddy"
 
 # Whether this repository has the tag; `git ls-remote` answers 2 when not.
 published() {

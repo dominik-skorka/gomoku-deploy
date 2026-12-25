@@ -10,12 +10,14 @@
 // Screenshots go to tools/e2e/screenshots.  PW_CHROMIUM_PATH names an
 // installed Chromium, if Playwright's own is not installed.  BUILT_REVISIONS,
 // an object as JSON, names what each component was built from, if not from the
-// commit in the manifest.
+// commit in the manifest.  NODE_EXTRA_CA_CERTS names the certificate authority
+// of a test site; the browser then takes any certificate.
 //
 // Exit status 0: every check passed.
 
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
@@ -66,7 +68,11 @@ async function getJson(url) {
  * `allowed`, a failed request, an exception, or an error in the console.
  */
 async function withPage(browser, config, name, run, allowed = []) {
-  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({
+    locale: "en-US",
+    viewport: { width: 1280, height: 900 },
+    ignoreHTTPSErrors: Boolean(process.env.NODE_EXTRA_CA_CERTS),
+  });
   const page = await context.newPage();
   await page.route("**/config/config.json", (route) => route.fulfill({ json: config }));
   const moves = [];
@@ -203,6 +209,10 @@ async function playGame(page, moves, level, colour) {
   await expect(page.getByTestId("stone")).toHaveCount(played);
   if (!result.startsWith("Draw")) assert((await page.getByTestId("winning-stone").count()) >= 5);
   await screenshot(page, `game-${level.id}`);
+  const downloading = page.waitForEvent("download");
+  await visibleButton(page, "Save game").click();
+  const saved = JSON.parse(await readFile(await (await downloading).path(), "utf8"));
+  assert.equal(saved.moves.length, played, "the saved game has other moves");
   return `${result} after ${played} moves`;
 }
 

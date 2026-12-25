@@ -2,23 +2,39 @@
 #
 #   /api/*      -> gomoku-api replicas (prefix stripped; FastAPI sees /v1/...)
 #   /api-rust/* -> gomoku-api of gomoku-rs, the same API (prefix stripped)
+#   /config/*   -> the files of config/, beside this file's repository
 #   /*          -> gomoku-web (static SPA)
 #
-# SITE_ADDRESS ":80" serves plain HTTP (laptop).  Set it to a domain name
-# (e.g. "gomoku.example.com") and Caddy obtains and renews a TLS certificate
+# The same file serves a laptop and a host; environment variables say what
+# differs.  Without any it is a laptop's: plain HTTP on port 8080, every route
+# open.  README.md lists them; why: docs/adr/0003-hosted-form.md.
+#
+# SITE_ADDRESS ":8080" serves plain HTTP.  Set it to a domain name (e.g.
+# "gomoku.example.com") and Caddy obtains and renews a TLS certificate
 # automatically.
 {
+	# Inside the container: an ordinary user may not open ports below 1024.
+	# The host publishes them as 80 and 443.
+	http_port 8080
+	https_port 8443
+	persist_config off
 	servers {
 		metrics
+		# HTTP/3 would tell browsers the port inside the container.
+		protocols h1 h2
+		# The proxy of the host, if there is one.  Read from the right: what is
+		# further left in X-Forwarded-For may be invented by the client.
+		trusted_proxies static {$TRUSTED_PROXIES}
+		trusted_proxies_strict
 	}
 }
 
-# An API server: `import api <path> <service name>`.
+# An API server: `import api <path> <service name> <port>`.
 (api) {
 	handle_path {args[0]} {
 		reverse_proxy {
 			# Every replica behind the DNS name (docker compose --scale api=N).
-			dynamic a {args[1]} 8000 {
+			dynamic a {args[1]} {args[2]} {
 				refresh 5s
 			}
 			lb_policy least_conn
@@ -26,6 +42,9 @@
 			# Passive health: a replica that fails is skipped for 30 s.
 			fail_duration 30s
 			unhealthy_status 502 503 504
+			# Exactly one address, the client's: the Python server believes the
+			# first one.
+			header_up X-Forwarded-For {client_ip}
 			# Brains think for seconds; never cut a move off at the proxy.
 			transport http {
 				dial_timeout 3s
@@ -35,7 +54,43 @@
 	}
 }
 
-{$SITE_ADDRESS::80} {
+# What SITE_FORM adds: nothing on a laptop.
+(local) {
+}
+
+# On the internet: HTTPS only, and only the API routes that the page uses.
+(public) {
+	# TLS ends here or at the proxy of the host, which then says so.  /healthz
+	# is for that host; with a certificate here Caddy redirects it before this.
+	@insecure {
+		not protocol https
+		not header X-Forwarded-Proto https
+		not path /healthz
+	}
+	redir @insecure https://{host}{uri} 308
+
+	@secure `{http.request.scheme} == "https" || {http.request.header.X-Forwarded-Proto} == "https"`
+	header @secure Strict-Transport-Security "max-age={$HSTS_SECONDS:86400}"
+
+	@closed {
+		path /api/* /api-rust/*
+		not {
+			method POST
+			path /api/v1/move /api-rust/v1/move
+		}
+		not {
+			method GET
+			path /api/v1/brains /api-rust/v1/brains
+		}
+		not {
+			method GET POST
+			path_regexp ^/api(-rust)?/v1/brains/[^/]+/settings$
+		}
+	}
+	respond @closed 404
+}
+
+{$SITE_ADDRESS::8080} {
 	encode zstd gzip
 
 	header {
@@ -46,11 +101,33 @@
 		X-Frame-Options DENY
 	}
 
-	import api /api/* api
-	import api /api-rust/* api-rust
+	# In this order.
+	route {
+		import {$SITE_FORM:local}
 
-	handle {
-		reverse_proxy web:8080
+		handle /healthz {
+			respond "ok"
+		}
+
+		import api /api/* {$API_HOST:api} {$API_PORT:8000}
+		import api /api-rust/* {$API_RUST_HOST:api-rust} {$API_RUST_PORT:8000}
+
+		handle {
+			# Only the page's own files and requests.  The hash is that of the
+			# inline script in the page's index.html, which sets the theme
+			# before the first paint; scripts/check_site.sh compares them.  Not
+			# for the API: its interactive docs load files from another site.
+			header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-IuANuNHGUtGjIG966gUStdYEcsD0ZKqLzr2ROzeSHd8='; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+			handle /config/* {
+				root /srv
+				header Cache-Control no-cache
+				file_server
+			}
+			handle {
+				reverse_proxy {$WEB_HOST:web}:{$WEB_PORT:8080}
+			}
+		}
 	}
 
 	log {

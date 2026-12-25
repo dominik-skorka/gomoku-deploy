@@ -1,0 +1,4 @@
+# The image gomoku-edge (deploy/edge/Dockerfile) needs only these.
+*
+!config
+!deploy/edge

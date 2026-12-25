@@ -29,9 +29,10 @@ the published images (`linux/amd64`), without a login.
 | `config/release.json` | The manifest: version of the website, and version, commit and image of each component. A running site shows it at `/config/release.json` |
 | `compose.yaml` | The services and their images, each named by its digest |
 | `compose.build.yaml` | Builds the components from source instead |
+| `compose.https.yaml` | [The site on the internet](#on-the-internet) from one machine, with a certificate |
 | `compose.dev.yaml` | Publishes the ports of the two servers for development |
 | `config/config.json` | The servers and levels the page offers |
-| `deploy/edge/Caddyfile` | Routes, TLS, load balancing, security headers |
+| `deploy/edge/` | Proxy: routes, TLS, load balancing, security headers; and its image for hosts that run images only |
 | `plugins/` | Plug-ins for the Python server ([README](plugins/README.md)) |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
 | `actions/component-image/` | GitHub action that keeps the checked image of every commit of the components |
@@ -68,6 +69,7 @@ docker compose up -d
    scripts/check_site.sh
    scripts/check_contract.sh
    scripts/check_play.sh
+   scripts/check_hosted.sh
    ```
 
    | Script | Checks |
@@ -75,11 +77,13 @@ docker compose up -d
    | `check_release.sh` | The three files say the same, each commit is on the default branch of its component, its version is right, and its image was built from it; a full version has released components only |
    | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, both servers answer a move |
    | `check_contract.sh` | The API of both running servers is what the page was built for; additions are allowed |
+   | `check_hosted.sh` | The images alone, behind a proxy that ends TLS, as on a host: HTTPS, open routes, the limit of each client, then the games of `check_play.sh`.  Removes its containers |
    | `check_play.sh` | In a browser: "About" names the components of the manifest, a whole game on each shipped level on each server, changed level settings, and the wait after too many requests |
 
-   They need `curl`, `jq` and Git, and the last three leave the site running.
-   `check_play.sh` takes about two minutes, saves screenshots in
-   `tools/e2e/screenshots`, and needs Node.js, pnpm and once:
+   They need `curl`, `jq`, `openssl` and Git.  `check_site.sh`,
+   `check_contract.sh` and `check_play.sh` leave the site running.
+   `check_play.sh` and `check_hosted.sh` take about two minutes each, save
+   screenshots in `tools/e2e/screenshots`, and need Node.js, pnpm and once:
 
    ```bash
    (cd tools/e2e && pnpm install && pnpm exec playwright install chromium)
@@ -98,6 +102,22 @@ such a file.
 
 The texts come with the page's image.  To change them without a new image,
 mount a directory with `en.json` and `pl.json` over `/srv/locales`.
+
+## On the internet
+
+From one machine with a domain that leads to it, and ports 80 and 443 open:
+
+```bash
+SITE_ADDRESS=gomoku.example.com docker compose -f compose.yaml -f compose.https.yaml up -d
+```
+
+Caddy gets the certificate and renews it.  HTTP redirects to HTTPS, and only
+the API routes that the page uses are open, so not the interactive docs.
+
+If a proxy that ends TLS stands in front of the site, use `compose.yaml` alone
+with `SITE_FORM=public` and the proxy's addresses in `TRUSTED_PROXIES`.  A host
+that runs images only:
+[the hosted form](docs/ARCHITECTURE.md#the-hosted-form).
 
 ## Build from source
 
@@ -150,12 +170,17 @@ file and add `--build`.  `pnpm dev` expects them there: `/api` at
 ## Configuration
 
 Set these variables in the shell or in a file `.env` next to `compose.yaml`
-(ignored by Git).
+(ignored by Git).  The proxy runs as user 1000, not as root, and has to be able
+to read `deploy/edge/Caddyfile` and `config/`: after a clone with a strict
+`umask`, `chmod -R a+rX deploy config`.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `HTTP_PORT` | `8080` | Port published on the host |
-| `SITE_ADDRESS` | `:80` | Caddy site address; a domain name enables automatic HTTPS, which also needs ports 80 and 443 of the host published in `compose.yaml` |
+| `SITE_ADDRESS` | `:8080` | Caddy site address inside the container (`:80` up to version 0.1.0: remove that value).  A domain name enables automatic HTTPS and needs [`compose.https.yaml`](#on-the-internet) |
+| `SITE_FORM` | `local` | `public`: HTTPS only, HSTS, and only the API routes that the page uses |
+| `TRUSTED_PROXIES` | empty | Addresses of a proxy in front of the site, as ranges separated by spaces.  Whoever is in it can name any address as the client's |
+| `HSTS_SECONDS` | `86400` | With `SITE_FORM=public`: how long a browser insists on HTTPS |
 | `GOMOKU_RATE_LIMIT_DEFAULT` | `240/minute` | Per-IP limit on every endpoint of both APIs, per server and replica |
 | `GOMOKU_RATE_LIMIT_COMPUTE` | `60/minute` | Per-IP limit on `/v1/move` of both APIs, per server and replica |
 | `GOMOKU_MAX_TIME_LIMIT_S` | `10` | Upper bound on a brain's think time per request in seconds, both APIs |
