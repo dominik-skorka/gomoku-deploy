@@ -91,10 +91,10 @@ echo "ok    the images start"
 for container in "${containers[@]}"; do
   [ "$container" != "$name-front" ] || continue
   [ "$(docker inspect --format '{{len .Mounts}}' "$container")" = 0 ] || fail "$container has a mount"
+  user=$(docker exec "$container" id -u)
+  [ "$user" != 0 ] || fail "$container runs as root"
 done
-echo "ok    no container has a mounted file or the Docker socket"
-[ "$(docker exec "$name-edge" id -u)" != 0 ] || fail "the edge runs as root"
-echo "ok    the edge does not run as root"
+echo "ok    no container has a mounted file or the Docker socket, and none runs as root"
 if docker run --rm --env SITE_FORM=other gomoku-edge:local >"$work/log" 2>&1; then fail "the edge starts with SITE_FORM=other"; fi
 grep --quiet 'File to import not found: other' "$work/log" || fail "the edge does not name the wrong SITE_FORM"
 echo "ok    the edge does not start with an unknown SITE_FORM"

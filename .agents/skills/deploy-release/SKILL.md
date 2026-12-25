@@ -18,7 +18,7 @@ Rules: AGENTS.md sections 1 and 2 (a deployment needs Dominik's explicit consent
 ## Steps
 
 1. Read which version the public address shows (`/config/release.json`). Tell Dominik in one line: from which version to which, and what a player notices (the changelog between them).
-2. If this version was not deployed anywhere yet, run the workflow `Deploy` on `main` with host `runner` first.
+2. If this version was not deployed anywhere yet, run the workflow `Deploy` on `main` with host `runner` first, and with the version that runs now in `back_to`, if that one can be deployed.
 3. Run the workflow `Deploy` on `main` with the host and the version. A real host waits for Dominik's approval on the page of the run: give him the link. Never approve it yourself, and never deploy to a real host from a session.
 4. Read the log to the end. The last line has to be `ok    <address> runs vX.Y.Z`.
 5. Open the page and check that "About" names the version and shows no component that differs.
