@@ -14,6 +14,10 @@ on:
         description: Published version, such as 0.2.0
         required: true
         type: string
+      back_to:
+        description: Only for runner - go back to this older version afterwards
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -23,7 +27,7 @@ concurrency:
   group: deploy-${{ inputs.host }}
   cancel-in-progress: false
 
-run-name: Deploy ${{ inputs.version }} to ${{ inputs.host }}
+run-name: Deploy ${{ inputs.version }} to ${{ inputs.host }}${{ inputs.back_to && format(', then {0}', inputs.back_to) || '' }}
 
 jobs:
   deploy:
@@ -35,6 +39,11 @@ jobs:
     # environment asks for it.
     environment: ${{ inputs.host }}
     steps:
+      # On a real host each deployment has a consent of its own.  A rehearsal
+      # has to go back in the same run, because its machine is gone afterwards.
+      - name: Only a rehearsal goes back by itself
+        if: inputs.back_to != '' && inputs.host != 'runner'
+        run: echo "FAILED - start a run of its own to go back" >&2 && exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -43,3 +52,9 @@ jobs:
         env:
           HOST: ${{ inputs.host }}
           VERSION: ${{ inputs.version }}
+      - name: Go back
+        if: inputs.back_to != ''
+        run: scripts/deploy.sh "$HOST" "$VERSION"
+        env:
+          HOST: ${{ inputs.host }}
+          VERSION: ${{ inputs.back_to }}

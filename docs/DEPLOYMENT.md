@@ -43,6 +43,11 @@ The settings of the services come from `compose.yaml` on `main`, not from the
 old version.  If an old image does not know a new setting, going back needs
 a change there first.
 
+To rehearse it, start the workflow `Deploy` with the host `runner`, the newer
+version, and the older one in "go back to": both are deployed one after the
+other on the same machine.  A real host refuses the second version, because
+going back there is a deployment with a consent of its own.
+
 ## When a deployment fails
 
 | Message | What is running | What to do |

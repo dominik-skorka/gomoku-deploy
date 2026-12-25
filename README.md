@@ -103,7 +103,8 @@ The format is described in
 such a file.
 
 The texts come with the page's image.  To change them without a new image,
-mount a directory with `en.json` and `pl.json` over `/srv/locales`.
+mount a directory with `en.json` and `pl.json` over `/srv/locales`, readable
+by the container's user 1000.
 
 ## On the internet
 
