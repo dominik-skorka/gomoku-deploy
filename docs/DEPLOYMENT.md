@@ -105,14 +105,16 @@ The workflow
 looks every Monday for known vulnerabilities in the four images of the website
 and in `tools/e2e`.  GitHub sends an e-mail when it fails.  The page of the run
 lists what it found; "To repair" marks what made it fail: in an image a serious
-vulnerability (CVSS 7 or more) that has a fix.
+vulnerability (CVSS 7 or more) that has a fix, in the packages of `tools/e2e`
+every one.
 
-| Image | What to do |
+| Where | What to do |
 |---|---|
 | `edge` | A new build takes the updates of Alpine.  If the package is in Caddy, take a newer Caddy in `compose.yaml` and `deploy/edge/Dockerfile` |
 | `api`, `api-rust`, `web` | The same in the repository of the component, then a release of it and its new pin here |
+| `tools/e2e` | Take a newer version of the package in `package.json` and `pnpm-lock.yaml`.  It is not on a host, so nothing has to be released |
 
-Then release the website and deploy it: until then the old images run.  If
+After a change of an image release the website and deploy it: until then the old images run.  If
 there is no newer version to take, or the website does not use the part with
 the fault, add an exception with a reason and a last day to
 `actions/known-vulnerabilities/osv-scanner.toml`.

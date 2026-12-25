@@ -295,7 +295,7 @@ Apart from that, a weekly run looks for known vulnerabilities
 (`actions/known-vulnerabilities`, osv-scanner): in the four images, and in the
 packages of the browser check.  An image fails only for a serious one with a
 fix.  Debian leaves some open for months, and a check that is always red would
-soon be ignored; those are listed.
+soon be ignored; those are listed.  Packages in a lock file fail for every one.
 [What to do when it fails](DEPLOYMENT.md#when-the-weekly-check-finds-a-vulnerability).
 
 ## Operating

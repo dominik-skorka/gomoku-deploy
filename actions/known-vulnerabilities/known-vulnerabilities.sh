@@ -78,16 +78,18 @@ if [ "${packages:-0}" = 0 ]; then
   cat "$work/log" >&2
   broken "the scanner found no package in $target"
 fi
+for file in ${LOCKFILES:-}; do
+  jq --exit-status --arg file "/source/$file" 'any(.results[]; .source.path == $file and .packages != [])' \
+    "$work/result.json" >/dev/null || broken "the scanner found no package in $file"
+done
 
 # One entry for each vulnerability; several packages may come from one source.
 jq --arg rule "$rule" --argjson serious "$serious" '
   # The database also names the fixes of other releases of Debian or Alpine
-  # ("Debian:12"), and of other packages (a later major version in Go).  The
-  # name of a system package there is that of its source, which the scanner
-  # does not tell us.
+  # ("Debian:12"), and of other packages (gcc-13, a later major version in Go).
+  # The name of a system package is that of its source, here and there.
   def fixes($package):
-    [.affected[]? | select(.package.ecosystem == $package.ecosystem and
-        (($package.ecosystem | contains(":")) or .package.name == $package.name))
+    [.affected[]? | select(.package.ecosystem == $package.ecosystem and .package.name == $package.name)
       | .ranges[]?.events[]?.fixed // empty];
   [.results[].packages[] | .package as $package | .vulnerabilities as $all | .groups[]?
     | .ids as $ids
