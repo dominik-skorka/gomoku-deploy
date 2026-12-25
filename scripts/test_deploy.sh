@@ -64,6 +64,8 @@ release 0.2.0 "$newer" && edge 0.2.0
 release 0.2.1 "$newer"
 release 0.2.2 "$newer" ".components.gomoku.image = \"$broken\"" && edge 0.2.2
 release 0.2.3 "$newer" && edge 0.2.3 0.2.0
+release 0.2.4 "$newer" ".components[\"gomoku-web\"].image = \"$broken\"" && edge 0.2.4
+release 0.2.5 "$newer" ".components[\"gomoku-rs\"].revision = \"another\"" && edge 0.2.5
 
 passed=0
 # expect ok|fail VERSION TEXT...: the result of deploying it, and parts of what
@@ -107,6 +109,12 @@ name="a server that does not start"
 expect fail 0.2.2 "api does not start" "no server" "Changed to v0.2.2: nothing" "To go back: scripts/deploy.sh runner 0.2.0-beta.1"
 name="the version before repairs it"
 expect ok 0.2.0-beta.1 "runs v0.2.0-beta.1"
+name="a page that does not start"
+expect fail 0.2.4 "web does not start" "Changed to v0.2.4: api api-rust."
+name="back from there: first the page, although the address shows this version"
+expect ok 0.2.0-beta.1 "shows 0.2.0-beta.1, now edge web api-rust api" "runs v0.2.0-beta.1"
+name="a server that is not the one of the version"
+GOMOKU_DEPLOY_WAIT=10 expect fail 0.2.5 "shows v0.2.5, but does not work" "expected 'gomoku-rs at another'"
 name="an address that keeps showing another version"
 GOMOKU_DEPLOY_WAIT=10 expect fail 0.2.3 "does not show v0.2.3, but '0.2.0'" "Changed to v0.2.3: api api-rust web edge"
 name="a deployment after that"

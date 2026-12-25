@@ -5,7 +5,7 @@ hosted form is: [ARCHITECTURE.md](ARCHITECTURE.md#the-hosted-form).  A laptop
 needs none of this: `docker compose up -d`.
 
 A release is not a deployment.  Each deployment, going back included, needs
-Dominik's consent.
+Dominik's consent.  Running the same version again after a failure does not.
 
 There is no public host yet.  `runner` is a rehearsal: containers on the machine
 that runs the script, gone with it when that is a CI machine.
@@ -35,7 +35,9 @@ its state is in the browser.
 ## Go back
 
 The same with the older version.  The script then starts with the edge and the
-page, because an old server may lack what a newer page needs.
+page, because an old server may lack what a newer page needs.  It does so too
+when the address already shows the wanted version: after a deployment that
+stopped halfway, some services may be newer.
 
 The settings of the services come from `compose.yaml` on `main`, not from the
 old version.  If an old image does not know a new setting, going back needs
@@ -49,6 +51,7 @@ a change there first.
 | `cannot be read`, `the registry does not give` | As before | Try again; if it stays, look whether the package is public |
 | `was not changed, or does not work`, after `Changed to …` | A mix: the services named there are new | Read the reason above it. Run the same version again, or the version before |
 | `does not show` | All services were changed, but the address shows something else | Look at the services on the host; run it again |
+| `shows …, but does not work` | All services were changed, and one of them is not that of the version or does not answer | Read the check that failed; run it again, or go back |
 | `is not safe for the internet` | The new version, without HTTPS only or with open routes | Go back, or take the site offline; then look at the proxy of the host |
 
 Running the script again is always safe: it replaces all four services.

@@ -119,7 +119,12 @@ same() { [ "$2" = "$3" ] || fail "$1: '$2', expected '$3'"; }
 CURL_CA_BUNDLE=$work/front.crt scripts/check_public.sh "$front" "http://localhost:$(port front 80)"
 echo "      ... and with a certificate at the edge:"
 CURL_CA_BUNDLE=$work/edge-tls.crt scripts/check_public.sh "$own" "http://localhost:$(port edge-tls 8080)"
+# What the edge itself does, exactly; a host's proxy may do it in another way.
+for http in "$(port front 80)" "$(port edge-tls 8080)"; do
+  same "redirect" "$(status "http://localhost:$http/")" 308
+done
 same "HSTS" "$(header strict-transport-security --cacert "$work/front.crt" "$front/")" max-age=86400
+same "HSTS with a certificate at the edge" "$(header strict-transport-security --cacert "$work/edge-tls.crt" "$own/")" max-age=86400
 same "health of the edge over HTTP" "$(status "$direct/healthz")" 200
 same "health of the edge over HTTP, HSTS" "$(header strict-transport-security "$direct/healthz")" ""
 echo "ok    HSTS is for one day, and the edge answers a health check over HTTP"

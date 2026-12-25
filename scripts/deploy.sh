@@ -72,10 +72,13 @@ authority=$(sed -n 's/^CA=//p' <<<"$address")
 [ -z "$authority" ] || export CURL_CA_BUNDLE=$authority
 
 # A page may need what older servers lack, never the other way round.  So to a
-# newer version the servers go first, and to an older one the page.
+# newer version the servers go first, and to an older one the page.  The address
+# names the version of the edge, which is the last one on the way up: if it
+# shows the wanted version already, a deployment may have stopped halfway and
+# left newer servers and a newer page, so this is a way back too.
 before=$(curl --silent --fail --max-time 30 "$url/config/release.json" | jq --raw-output '.version // ""' 2>/dev/null) || before=
 order=(api api-rust web edge)
-if [ -n "$before" ] && [ "$before" != "$version" ] && [ "$(printf '%s\n' "$before" "$version" | highest)" = "$before" ]; then
+if [ -n "$before" ] && [ "$(printf '%s\n' "$before" "$version" | highest)" = "$before" ]; then
   order=(edge web api-rust api)
 fi
 echo "      $url shows ${before:-no version}, now ${order[*]}"
@@ -97,9 +100,12 @@ done
 deadline=$((SECONDS + WAIT))
 until curl --silent --max-time 30 "$url/config/release.json" | cmp --silent - "$work/release/release.json" &&
   RELEASE_FILES=$work/release scripts/check_site.sh "$url" >"$work/log" 2>&1; do
-  [ "$SECONDS" -lt "$deadline" ] ||
-    broken "after $WAIT s $url does not show v$version, but '$(curl --silent --max-time 30 "$url/config/release.json" | jq --raw-output .version 2>/dev/null || true)'. $(tail -n 3 "$work/log" 2>/dev/null || true)"
+  if [ "$SECONDS" -ge "$deadline" ]; then
+    [ ! -s "$work/log" ] || broken "after $WAIT s $url shows v$version, but does not work: $(tail -n 3 "$work/log")"
+    broken "after $WAIT s $url does not show v$version, but '$(curl --silent --max-time 30 "$url/config/release.json" | jq --raw-output .version 2>/dev/null || true)'"
+  fi
   sleep 5
+  : >"$work/log"
 done
 cat "$work/log"
 scripts/check_public.sh "$url" ${plain:+"$plain"} || broken "$url shows v$version, but is not safe for the internet"

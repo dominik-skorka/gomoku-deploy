@@ -25,7 +25,7 @@ Rules: AGENTS.md sections 1 and 2 (a deployment needs Dominik's explicit consent
 
 ## When it fails
 
-Follow the table "When a deployment fails" in the runbook. The consent covers running the same version again and, if the site does not work, going back to the version that ran before; tell Dominik at once. Anything else needs a new decision. Never change a service on the host by hand, except to take an unsafe site offline when Dominik agrees.
+Follow the table "When a deployment fails" in the runbook. Tell Dominik at once. The consent covers running the same version again. Going back to the version that ran before is another deployment: propose it with the reason, and wait for his consent. Never change a service on the host by hand, except to take an unsafe site offline when Dominik agrees.
 
 ## Output
 
