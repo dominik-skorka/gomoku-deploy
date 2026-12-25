@@ -287,7 +287,7 @@ The scripts need `curl`, `jq` and a free port 8080 (or `HTTP_PORT`); `check_play
 |---|---|---|
 | `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `source`: builds the components from source and checks the site through the edge; `release` (push to `main` only, after all others): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` attached, skips any other commit |
 
-Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact accepted PR head and for the merge commit.
+Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact PR head being merged and for the merge commit.
 
 ## P4. Review checklist (in addition to section 6)
 
