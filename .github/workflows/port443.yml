@@ -1,0 +1,54 @@
+name: port443
+
+# Temporary, for #38; removed before the merge.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  port:
+    name: port ${{ matrix.kind }} ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [compose, browser, hosted]
+        n: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose pull --quiet api api-rust web edge
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: tools/e2e/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: tools/e2e/pnpm-lock.yaml
+      - name: Install the browser
+        if: matrix.kind != 'compose'
+        working-directory: tools/e2e
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - run: scripts/check_hosted.sh
+        if: matrix.kind == 'hosted'
+        env:
+          REVISION: ${{ github.sha }}
+      - name: Who has the port
+        env:
+          COMPOSE_FILE: compose.yaml:compose.https.yaml
+          SITE_ADDRESS: localhost
+        run: |
+          look() { echo "== $1"; sudo ss -ltnup | grep -E ':(80|443)\b' || true; sudo ss -tanp | grep -E ':(80|443)\b' || true; }
+          sysctl net.ipv4.ip_local_port_range net.ipv4.ip_local_reserved_ports net.ipv4.ip_unprivileged_port_start
+          docker version --format '{{.Server.Version}}'
+          look before
+          docker compose up --detach --wait --wait-timeout 120 && status=0 || status=$?
+          look after
+          docker ps -a --format '{{.Names}} {{.Ports}} {{.Status}}'
+          exit $status
