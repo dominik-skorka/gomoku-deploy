@@ -170,7 +170,9 @@ file and add `--build`.  `pnpm dev` expects them there: `/api` at
 ## Configuration
 
 Set these variables in the shell or in a file `.env` next to `compose.yaml`
-(ignored by Git).
+(ignored by Git).  The proxy runs as user 1000, not as root, and has to be able
+to read `deploy/edge/Caddyfile` and `config/`: after a clone with a strict
+`umask`, `chmod -R a+rX deploy config`.
 
 | Variable | Default | Meaning |
 |---|---|---|

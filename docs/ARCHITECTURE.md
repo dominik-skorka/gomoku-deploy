@@ -147,6 +147,9 @@ it for the check.
 | `API_RUST_HOST`, `API_RUST_PORT` | `api-rust`, `8000` | The Rust server |
 | `WEB_HOST`, `WEB_PORT` | `web`, `8080` | The page |
 
+Leave out a variable to get its default: an empty one stays empty, and an empty
+`HSTS_SECONDS` gives a header that browsers ignore.
+
 The Python server needs `UVICORN_ROOT_PATH=/api` only for its interactive docs,
 and the Rust server the addresses of the edge in `GOMOKU_API__TRUSTED_PROXIES`.
 Only the edge may be reachable from outside: the Python server believes any
@@ -157,7 +160,8 @@ sender of `X-Forwarded-For`.
 - **HTTPS only.**  A request that came over HTTP is redirected.  When the proxy
   in front ends TLS, it has to say so in `X-Forwarded-Proto: https`; if it does
   not, the redirect never ends, and no page is served without HTTPS unnoticed.
-  `/healthz` answers over HTTP too, for the health check of the host.
+  Behind such a proxy `/healthz` answers over HTTP too, for the health check of
+  the host; an edge with its own certificate redirects it as well.
 - **HSTS**, over HTTPS only.
 - **Open routes.**  Of both APIs only those that the page uses: `POST /v1/move`,
   `GET /v1/brains`, `GET` and `POST /v1/brains/{name}/settings`.  All others,

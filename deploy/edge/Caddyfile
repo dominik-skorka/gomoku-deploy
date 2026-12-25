@@ -61,7 +61,7 @@
 # On the internet: HTTPS only, and only the API routes that the page uses.
 (public) {
 	# TLS ends here or at the proxy of the host, which then says so.  /healthz
-	# is for the host itself.
+	# is for that host; with a certificate here Caddy redirects it before this.
 	@insecure {
 		not protocol https
 		not header X-Forwarded-Proto https
