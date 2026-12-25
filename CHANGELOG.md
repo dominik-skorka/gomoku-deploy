@@ -2,6 +2,46 @@
 
 What changes on the website, newest version first: first what a player notices, then the versions of the components. A version has a section `## X.Y.Z - YYYY-MM-DD`, written by the pull request that releases it; its text becomes the text of the [GitHub Release](https://github.com/dominik-skorka/gomoku-deploy/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.2.0-beta.1 - 2026-12-25
+
+For trying out 0.2.0: the first version that can be brought to a host on the internet.
+
+**Before you update:**
+
+- Look at `SITE_ADDRESS` in the file `.env`. Remove the line `SITE_ADDRESS=:80`: the proxy now listens on port 8080 inside its container, and with the old line the site does not answer. If it names a domain, start the site with `compose.https.yaml` ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/README.md#on-the-internet)).
+- The proxy no longer runs as root. If your `umask` is strict, such as 077, run `chmod -R a+rX deploy config` in the new directory.
+
+For players:
+
+- The first move of the Python engines after a start is as quick as later ones. Before, a new server could need about 10 seconds for it on many computers.
+- Every engine ends its move near its time limit, which is at most 10 seconds unless the site sets another. `minimax` and `negamax` have a time limit of their own in the level settings; before, they could think far longer. A level of your own that uses one of them with a large depth may therefore play weaker moves.
+- When many players ask at once, each server works on a limited number of moves and lets the others wait. If a player waits too long, the page shows "Too many requests" and asks again by itself after a few seconds.
+- A dialog, such as "About" or the level settings, stays open when it is closed and opened again quickly.
+
+For those who run the site:
+
+- It can run on a host from four images alone, without files of this repository and without the Docker socket, or on one machine with Compose and a certificate of its own. In this public form HTTP redirects to HTTPS, and only the API routes that the page uses are open ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/README.md#on-the-internet)).
+- One command or workflow brings a published version to a host, or goes back to an older one, from this version on ([runbook](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/docs/DEPLOYMENT.md)). Each host needs a small script; so far there is only `runner`, a rehearsal on the machine that runs it.
+- The page has a Content Security Policy. None of the four images runs as root. A weekly check looks for known vulnerabilities in the images and packages.
+
+This version uses development commits of the components:
+
+| Component | Commit | Changes |
+|---|---|---|
+| Page | [gomoku-web b235dad97a13](https://github.com/dominik-skorka/gomoku-web/commit/b235dad97a1328aba9ed424f9664372e4222faf2) | [since 0.1.0](https://github.com/dominik-skorka/gomoku-web/compare/v0.1.0...b235dad97a1328aba9ed424f9664372e4222faf2) |
+| Python server | [gomoku 1918da8836d8](https://github.com/dominik-skorka/gomoku/commit/1918da8836d86571b98aca7cee8ddce7f9f538d2) | [since 0.6.0](https://github.com/dominik-skorka/gomoku/compare/v0.6.0...1918da8836d86571b98aca7cee8ddce7f9f538d2) |
+| Rust server | [gomoku-rs c3a9103d323a](https://github.com/dominik-skorka/gomoku-rs/commit/c3a9103d323a705ab6243c28326d6376ee2ddf2a) | [since 0.1.0](https://github.com/dominik-skorka/gomoku-rs/compare/v0.1.0...c3a9103d323a705ab6243c28326d6376ee2ddf2a) |
+
+To start it (needs Docker with Compose, on `linux/amd64`):
+
+```bash
+git clone --branch v0.2.0-beta.1 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.2.0-beta.1
+cd gomoku-0.2.0-beta.1
+docker compose up -d
+```
+
+Then open <http://localhost:8080>.
+
 ## 0.1.0 - 2026-12-24
 
 The first full release of the website: every component is a released version. A player notices no difference from 0.1.0-beta.1, except for the version numbers.
