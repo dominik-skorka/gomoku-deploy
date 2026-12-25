@@ -1,0 +1,24 @@
+name: Known vulnerabilities
+description: >
+  Looks for known vulnerabilities in lock files or in an image, and fails when
+  there is something to repair.
+
+# Used by this repository, gomoku and gomoku-web, pinned to a commit.  The rule
+# is in known-vulnerabilities.sh, the exceptions in osv-scanner.toml.  Needs no
+# rights and no checkout for an image.
+inputs:
+  lockfiles:
+    description: Lock files in the working directory, separated by spaces
+    default: ""
+  image:
+    description: An image on this runner or in a registry, instead of `lockfiles`
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        LOCKFILES: ${{ inputs.lockfiles }}
+        IMAGE: ${{ inputs.image }}
+      run: '"$GITHUB_ACTION_PATH/known-vulnerabilities.sh"'

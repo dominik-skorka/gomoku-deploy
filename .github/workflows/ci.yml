@@ -51,6 +51,8 @@ jobs:
         run: actions/component-release/test.sh
       - name: The action that keeps the images of the components
         run: actions/component-image/test.sh
+      - name: The action that looks for known vulnerabilities
+        run: actions/known-vulnerabilities/test.sh
 
   site:
     name: site

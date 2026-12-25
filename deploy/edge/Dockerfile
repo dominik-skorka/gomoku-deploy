@@ -9,6 +9,9 @@ ARG REVISION=unknown
 LABEL org.opencontainers.image.title="gomoku-edge" \
       org.opencontainers.image.source="https://github.com/dominik-skorka/gomoku-deploy" \
       org.opencontainers.image.revision="${REVISION}"
+# The updates of the system since the base image, whose newest version is often
+# weeks old (actions/known-vulnerabilities).
+RUN apk upgrade --no-cache
 # The capability to open ports below 1024 is not needed, and a program that
 # asks for one does not start on a host that grants none.
 RUN setcap -r /usr/bin/caddy && chown -R 1000:1000 /data

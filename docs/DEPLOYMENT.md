@@ -98,6 +98,30 @@ invented `X-Forwarded-For`, have to end with status 429, on `/api` and on
 `/api-rust`.  Otherwise `TRUSTED_PROXIES` is wrong.  From a second network the
 site still answers.
 
+## When the weekly check finds a vulnerability
+
+The workflow
+[Vulnerabilities](https://github.com/dominik-skorka/gomoku-deploy/actions/workflows/vulnerabilities.yml)
+looks every Monday for known vulnerabilities in the four images of the website
+and in `tools/e2e`.  GitHub sends an e-mail when it fails.  The page of the run
+lists what it found; "To repair" marks what made it fail: in an image a serious
+vulnerability (CVSS 7 or more) that has a fix.
+
+| Image | What to do |
+|---|---|
+| `edge` | A new build takes the updates of Alpine.  If the package is in Caddy, take a newer Caddy in `compose.yaml` and `deploy/edge/Dockerfile` |
+| `api`, `api-rust`, `web` | The same in the repository of the component, then a release of it and its new pin here |
+
+Then release the website and deploy it: until then the old images run.  If
+there is no newer version to take, or the website does not use the part with
+the fault, add an exception with a reason and a last day to
+`actions/known-vulnerabilities/osv-scanner.toml`.
+
+The run says "the scanner ended with …" when the scan itself did not work; then
+nothing is known, so start it again.  GitHub stops weekly runs when nothing was
+committed for 60 days; the page of the workflow says so and has a button to
+start them again.
+
 ## Replace a key
 
 1. Create a new key at the host.

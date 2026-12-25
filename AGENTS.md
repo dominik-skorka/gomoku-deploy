@@ -80,7 +80,7 @@ Agents act in the roles below. Each skill is a step-by-step procedure in `.agent
 | Tester | `verify-change` | Evidence recorded; PR marked ready after review |
 | Reviewer | `independent-review` (fresh session only) | Review verdict |
 | Integrator | `merge-pr`, `revert-change` | Post-merge checks; revert PR acceptance |
-| Release manager | `prepare-release`, `publish-release` and, where the project has it, `compose-release` | Release PR acceptance |
+| Release manager | `prepare-release`, `publish-release` and, where the project has them, `compose-release`, `deploy-release` | Release PR acceptance; consent to each deployment |
 | DevOps, Security officer | planned; until then follow sections 1 and 4 and ask Dominik | - |
 
 ## 3. Issues and Definition of Ready
@@ -234,6 +234,7 @@ When resuming, re-read the live issue, PR and branch state first; Dominik or ano
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
 | `actions/component-image/` | GitHub action with which the components publish the image of every commit of their default branch, and its tests (need Docker) |
 | `actions/component-release/` | GitHub action with which the components and this repository check and publish their releases, and its tests |
+| `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files, its exceptions and its tests (need Docker) |
 | `docs/ARCHITECTURE.md`, `docs/adr/` | Architecture, operating, decisions |
 
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
@@ -259,6 +260,7 @@ After publishing, check in addition that `release.json` and `config.json` attach
 ## P2. Engineering conventions
 
 - The components pin `actions/component-release` and `actions/component-image` to one commit of `main`. After a change, update that commit in each of them.
+- `gomoku` and `gomoku-web` pin `actions/known-vulnerabilities` in the same way, exceptions included. An exception in its `osv-scanner.toml` says why the vulnerability does not reach the website, and ends after about three months. Dominik accepts each one.
 - Never delete an image from GHCR: a release may need it.
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
 - Change a component only with `scripts/pin.sh COMPONENT COMMIT`, never by hand. Never pin a commit that exists only on a branch of an open PR.
@@ -283,6 +285,7 @@ scripts/test_release.sh
 shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
 actions/component-release/test.sh
 actions/component-image/test.sh
+actions/known-vulnerabilities/test.sh
 docker compose pull
 scripts/check_site.sh
 scripts/check_contract.sh
@@ -300,8 +303,9 @@ The scripts need `curl`, `jq`, `openssl` and a free port 8080 (or `HTTP_PORT`); 
 
 | Workflow | Trigger | Runs |
 |---|---|---|
-| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of both actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `deploy`: two versions brought to a stand-in for a host, and back; `source`: builds the components from source and checks the site through the edge; `publish-image` (push to `main` only, after all others): keeps the checked image of the edge; `release` (after it): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` and `config/config.json` attached and names the image, skips any other commit |
+| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of the actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `deploy`: two versions brought to a stand-in for a host, and back; `source`: builds the components from source and checks the site through the edge; `publish-image` (push to `main` only, after all others): keeps the checked image of the edge; `release` (after it): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` and `config/config.json` attached and names the image, skips any other commit |
 | `deploy.yml` | manual only | Brings a published version to a host, with the environment of that name |
+| `vulnerabilities.yml` | PR, push to `main`, weekly, manual | Known vulnerabilities in `tools/e2e` and in the edge image built from the commit; weekly and by hand also in the published images of the components. Not a required check: a new entry in the database says nothing about the PR |
 
 Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact PR head being merged and for the merge commit.
 
