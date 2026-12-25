@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [compose]
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        kind: [compose, browser, hosted]
+        n: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,12 +47,8 @@ jobs:
           look() { echo "== $1"; sudo ss -ltnup | grep -E ':(80|443)\b' || true; sudo ss -tanp | grep -E ':(80|443)\b' || true; }
           sysctl net.ipv4.ip_local_port_range net.ipv4.ip_local_reserved_ports net.ipv4.ip_unprivileged_port_start
           docker version --format '{{.Server.Version}}'
-          sudo ss -ltnp | grep -q '127.0.0.2:443' && echo 'PROXY yes' || echo 'PROXY no'
-          printf 'services:\n  edge:\n    ports: !override ["127.0.0.1:80:8080", "127.0.0.1:443:8443"]\n' >"$RUNNER_TEMP/ports.yaml"
-          export COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/ports.yaml"
+          look before
           docker compose up --detach --wait --wait-timeout 120 && status=0 || status=$?
-          docker compose cp edge:/data/caddy/pki/authorities/local/root.crt /tmp/root.crt
-          CURL_CA_BUNDLE=/tmp/root.crt scripts/check_site.sh https://localhost
-          curl --silent --head http://localhost/ | grep --ignore-case '^location: https://localhost/'
+          look after
           docker ps -a --format '{{.Names}} {{.Ports}} {{.Status}}'
           exit $status
