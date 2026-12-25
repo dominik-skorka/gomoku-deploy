@@ -1,0 +1,67 @@
+name: Vulnerabilities
+
+# Looks for known vulnerabilities in what runs on a host, and in the packages of
+# the browser check.  What to do when it fails: docs/DEPLOYMENT.md.  New ones
+# are published without any change here, hence the weekly run.  Not a required
+# check, for the same reason.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "37 5 * * 1" # Mondays, 05:37 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulnerabilities-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Third-party actions are pinned to commit SHAs.
+jobs:
+  packages:
+    name: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/known-vulnerabilities
+        with:
+          lockfiles: tools/e2e/pnpm-lock.yaml
+
+  edge:
+    name: image edge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --file deploy/edge/Dockerfile --tag gomoku-edge:local .
+      - uses: ./actions/known-vulnerabilities
+        with:
+          image: gomoku-edge:local
+
+  # Published images: a pull request does not change them.
+  components:
+    name: image ${{ matrix.service }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, api-rust, web]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: image
+        run: echo "name=$(docker compose config --format json | jq --raw-output '.services["${{ matrix.service }}"].image')" >>"$GITHUB_OUTPUT"
+      - uses: ./actions/known-vulnerabilities
+        with:
+          image: ${{ steps.image.outputs.name }}

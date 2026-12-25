@@ -133,7 +133,8 @@ describes the format and the alternatives.
 A host that runs containers may have no mounted files, no Docker socket and
 a proxy of its own that ends TLS.  The site needs four images there: the three
 of the components and `gomoku-edge` (`deploy/edge/Dockerfile`), which is the
-Caddy of `compose.yaml` with the Caddyfile and `config/` inside.  Why:
+Caddy of `compose.yaml` with the Caddyfile, `config/` and the updates of its
+system inside.  Why:
 [ADR 0003](adr/0003-hosted-form.md).  How a version gets to a host:
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -289,6 +290,13 @@ when they run together is checked here, in CI on every pull request:
   components to a stand-in for a host, goes back, and tries versions that cannot
   work: not published, without an edge, with a server that does not start, with
   an edge that shows another version.
+
+Apart from that, a weekly run looks for known vulnerabilities
+(`actions/known-vulnerabilities`, osv-scanner): in the four images, and in the
+packages of the browser check.  An image fails only for a serious one with a
+fix.  Debian leaves some open for months, and a check that is always red would
+soon be ignored; those are listed.  Packages in a lock file fail for every one.
+[What to do when it fails](DEPLOYMENT.md#when-the-weekly-check-finds-a-vulnerability).
 
 ## Operating
 
