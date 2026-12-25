@@ -17,13 +17,13 @@ services:
   api:
     image: gomoku-api:local
     build:
-      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#1918da8836d86571b98aca7cee8ddce7f9f538d2}
+      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#6dd7d48076437ef9716c95f32afbbd94d6eb8abb}
       dockerfile: packages/gomoku-fastapi/Dockerfile
       args:
         # What each server and the page say they were built from: the commit
         # above, or the local checkout's path unless this variable names its
         # commit.
-        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-1918da8836d86571b98aca7cee8ddce7f9f538d2}}
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-6dd7d48076437ef9716c95f32afbbd94d6eb8abb}}
         # Plug-ins to install (brains, search strategies;
         # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
         # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
@@ -35,13 +35,13 @@ services:
   api-rust:
     image: gomoku-api-rust:local
     build:
-      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#c3a9103d323a705ab6243c28326d6376ee2ddf2a}
+      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#1b4cd561fa0c65a8aa1f9dcc365c57becaf8ec42}
       args:
-        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-c3a9103d323a705ab6243c28326d6376ee2ddf2a}}
+        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-1b4cd561fa0c65a8aa1f9dcc365c57becaf8ec42}}
 
   web:
     image: gomoku-web:local
     build:
-      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#b235dad97a1328aba9ed424f9664372e4222faf2}
+      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#c13e6499c43735832c9d275af02ddb04c1d42da3}
       args:
-        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-b235dad97a1328aba9ed424f9664372e4222faf2}}
+        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-c13e6499c43735832c9d275af02ddb04c1d42da3}}
