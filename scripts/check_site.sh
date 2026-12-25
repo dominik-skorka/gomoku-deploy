@@ -8,6 +8,8 @@
 #
 # With a URL it starts nothing and checks what that address shows, against
 # config/release.json; CURL_CA_BUNDLE names the certificate authority of a test.
+# RELEASE_FILES names a directory with the release.json and config.json of
+# another version to compare with.
 #
 # After a build from source (COMPOSE_FILE, see compose.build.yaml) it expects
 # that build and the commits or paths that it was built from.
@@ -22,9 +24,11 @@ fail() {
   exit 1
 }
 
-compose=$(docker compose config --format json)
+files=${RELEASE_FILES:-config}
+compose='{}'
+[ -n "${RELEASE_FILES:-}" ] || compose=$(docker compose config --format json)
 # What a component says in config/release.json, or what its build says.
-pinned() { jq --raw-output ".components[\"$1\"].$2" config/release.json; }
+pinned() { jq --raw-output ".components[\"$1\"].$2" "$files/release.json"; }
 built() { jq --raw-output ".services[\"$1\"] | select(.build) | $2" <<<"$compose"; }
 revision() { # SERVICE COMPONENT
   local built
@@ -87,7 +91,7 @@ while [[ $rest == *"<script>"* ]]; do
 done
 echo "ok    the policy allows the inline scripts of the page"
 
-for file in config/config.json config/release.json; do
-  get "/$file" | cmp --silent - "$file" || fail "the page does not get $file"
-  echo "ok    the page gets $file"
+for file in config.json release.json; do
+  get "/config/$file" | cmp --silent - "$files/$file" || fail "the page does not get $files/$file"
+  echo "ok    the page gets $files/$file"
 done

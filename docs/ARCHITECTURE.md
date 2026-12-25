@@ -134,8 +134,8 @@ A host that runs containers may have no mounted files, no Docker socket and
 a proxy of its own that ends TLS.  The site needs four images there: the three
 of the components and `gomoku-edge` (`deploy/edge/Dockerfile`), which is the
 Caddy of `compose.yaml` with the Caddyfile and `config/` inside.  Why:
-[ADR 0003](adr/0003-hosted-form.md).  The image is not published yet; CI builds
-it for the check.
+[ADR 0003](adr/0003-hosted-form.md).  How a version gets to a host:
+[DEPLOYMENT.md](DEPLOYMENT.md).
 
 | Variable of the edge | Default | Meaning |
 |---|---|---|
@@ -223,9 +223,10 @@ themselves: the last job of their CI calls the action
 - On pull requests the action rejects a changed version under any other title,
   except the revert of a release that was not published.
 - A failed or cancelled job can be run again on the same commit.
-- A release of the website has its manifest attached, `release.json`, the same
-  file as in the tag.  GitHub keeps such a release as a draft until the file is
-  there: an immutable release takes no files afterwards.  A run that was stopped
+- A release of the website has its manifest attached, `release.json`, and its
+  servers and levels, `config.json`, the same files as in the tag; with the
+  images they are all that a deployment needs.  GitHub keeps such a release as
+  a draft until the files are there: an immutable release takes no files afterwards.  A run that was stopped
   leaves the draft, and the next one replaces it.
 - Only here may an ordinary pull request change the version, and only to the
   next `X.Y.Z-dev`, which is never published, or by a revert back from it.
@@ -251,6 +252,12 @@ starts these images.
   run its job again on the same commit, or revert it and release a newer
   version, not the same one.
 - Images are never deleted.  A manifest of the whole may name one.
+
+The image of the edge, `gomoku-edge`, is kept in the same way by the CI of this
+repository: it is the one that the check of the hosted form has run, and a
+release of the website names it by its own version.  The manifest does not name
+it, because the image contains the manifest; the text of the release has its
+digest.
 
 `actions/component-image/test.sh` tries this with a registry in a container.
 
@@ -278,6 +285,10 @@ when they run together is checked here, in CI on every pull request:
   without capabilities, behind a second Caddy that ends TLS.  It checks HTTPS,
   the open and closed routes and the client's address on both servers, then
   plays the same games.
+- **Deployment** (`scripts/test_deploy.sh`): brings two versions with different
+  components to a stand-in for a host, goes back, and tries versions that cannot
+  work: not published, without an edge, with a server that does not start, with
+  an edge that shows another version.
 
 ## Operating
 
@@ -286,6 +297,7 @@ when they run together is checked here, in CI on every pull request:
 | Status of every container | `docker compose ps` |
 | Logs of one component | `docker compose logs -f api` |
 | Put the site on the internet from one machine | `SITE_ADDRESS=gomoku.example.com docker compose -f compose.yaml -f compose.https.yaml up -d` |
+| Bring a version to a host, or go back | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Restart one component | `docker compose restart api` |
 | Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
 | Go back to the version before | `git revert` that change, then `docker compose up -d` |

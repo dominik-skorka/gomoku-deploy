@@ -9,7 +9,8 @@
 # Checks HTTPS, the open and closed routes, the client's address, the rights of
 # the containers and a certificate at the edge, then what check_site.sh checks,
 # and plays in the browser.  Removes its containers at the end.  Needs what
-# check_play.sh needs, and builds the image of the edge.
+# check_play.sh needs, and builds the image of the edge as gomoku-edge:local;
+# REVISION is the commit that it names.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -38,7 +39,7 @@ compose=$(docker compose config --format json)
 image() { jq --raw-output ".services[\"$1\"].image" <<<"$compose"; }
 docker network create "$name" >/dev/null
 trap finish EXIT
-docker build --quiet --file deploy/edge/Dockerfile --tag gomoku-edge:local . >/dev/null
+docker build --quiet --file deploy/edge/Dockerfile --tag gomoku-edge:local --build-arg REVISION="${REVISION:-unknown}" . >/dev/null
 network=$(docker network inspect --format '{{(index .IPAM.Config 0).Subnet}}' "$name")
 
 # start NAME OPTIONS... IMAGE [COMMAND...]: a container that others reach as NAME.
@@ -115,38 +116,21 @@ header() { # NAME CURL-OPTIONS...
 }
 same() { [ "$2" = "$3" ] || fail "$1: '$2', expected '$3'"; }
 
-for server in front edge-tls; do
-  if [ "$server" = front ]; then
-    secure=$front plain=http://localhost:$(port front 80)
-  else
-    secure=$own plain=http://localhost:$(port edge-tls 8080)
-  fi
-  same "$server over HTTPS" "$(status --cacert "$work/$server.crt" "$secure/")" 200
-  same "$server, HSTS over HTTPS" "$(header strict-transport-security --cacert "$work/$server.crt" "$secure/")" max-age=86400
-  same "$server over HTTP" "$(status "$plain/a?b=c")" 308
-  same "$server, target of the redirect" "$(header location "$plain/a?b=c")" 'https://localhost/a?b=c'
-  same "$server, HSTS over HTTP" "$(header strict-transport-security "$plain/")" ""
+CURL_CA_BUNDLE=$work/front.crt scripts/check_public.sh "$front" "http://localhost:$(port front 80)"
+echo "      ... and with a certificate at the edge:"
+CURL_CA_BUNDLE=$work/edge-tls.crt scripts/check_public.sh "$own" "http://localhost:$(port edge-tls 8080)"
+# What the edge itself does, exactly; a host's proxy may do it in another way.
+for http in "$(port front 80)" "$(port edge-tls 8080)"; do
+  same "redirect" "$(status "http://localhost:$http/")" 308
 done
+same "HSTS" "$(header strict-transport-security --cacert "$work/front.crt" "$front/")" max-age=86400
+same "HSTS with a certificate at the edge" "$(header strict-transport-security --cacert "$work/edge-tls.crt" "$own/")" max-age=86400
 same "health of the edge over HTTP" "$(status "$direct/healthz")" 200
 same "health of the edge over HTTP, HSTS" "$(header strict-transport-security "$direct/healthz")" ""
-echo "ok    HTTP redirects to HTTPS and HSTS is sent over HTTPS only, behind a proxy and with a certificate at the edge"
+echo "ok    HSTS is for one day, and the edge answers a health check over HTTP"
 
 move='{"board": {"size": 9}, "side_to_move": 1, "brain": "random"}'
 json=(--header 'Content-Type: application/json')
-https=(--header 'X-Forwarded-Proto: https')
-for api in /api /api-rust; do
-  same "POST $api/v1/move" "$(status "${https[@]}" "${json[@]}" --data "$move" "$direct$api/v1/move")" 200
-  same "POST settings under $api" "$(status "${https[@]}" "${json[@]}" --data '{}' "$direct$api/v1/brains/negamax/settings")" 200
-  for route in /v1/brains /v1/brains/negamax/settings; do
-    same "GET $api$route" "$(status "${https[@]}" "$direct$api$route")" 200
-  done
-  for route in /docs /redoc /openapi.json /versions /healthz /v1/games /v1%2Fgames /v1/brains/../games //v1/games /V1/games /v1/move /; do
-    same "GET $api$route" "$(status "${https[@]}" "$direct$api$route")" 404
-    same "POST $api$route/" "$(status "${https[@]}" "${json[@]}" --data "$move" "$direct$api$route/")" 404
-  done
-done
-echo "ok    only the routes of the page are open"
-
 # asks URL ADDRESSES...: the status of a move for each X-Forwarded-For.
 asks() {
   local url=$1 address
