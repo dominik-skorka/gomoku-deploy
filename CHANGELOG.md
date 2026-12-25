@@ -6,17 +6,22 @@ What changes on the website, newest version first: first what a player notices, 
 
 For trying out 0.2.0: the first version that can be brought to a host on the internet.
 
-**Before you update:** if the file `.env` has the line `SITE_ADDRESS=:80`, remove it. The proxy now listens on port 8080 inside its container, and with the old line the site does not answer.
+**Before you update:**
 
-- The first move of the Python engines comes quickly on every computer. Before, a newly started server could need up to 10 seconds for it.
-- Every engine ends its move near its time limit, which is at most 10 seconds. `minimax` and `negamax` have a time limit of their own in the level settings; before, they could think far longer.
-- When many players ask at once, each server works on a limited number of moves and lets the others wait. If a player waits too long, the page says so and asks again by itself.
+- Look at `SITE_ADDRESS` in the file `.env`. Remove the line `SITE_ADDRESS=:80`: the proxy now listens on port 8080 inside its container, and with the old line the site does not answer. If it names a domain, start the site with `compose.https.yaml` ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/README.md#on-the-internet)).
+- The proxy no longer runs as root. If your `umask` is strict, such as 077, run `chmod -R a+rX deploy config` in the new directory.
+
+For players:
+
+- The first move of the Python engines after a start is as quick as later ones. Before, a new server could need about 10 seconds for it on many computers.
+- Every engine ends its move near its time limit, which is at most 10 seconds unless the site sets another. `minimax` and `negamax` have a time limit of their own in the level settings; before, they could think far longer. A level of your own that uses one of them with a large depth may therefore play weaker moves.
+- When many players ask at once, each server works on a limited number of moves and lets the others wait. If a player waits too long, the page shows "Too many requests" and asks again by itself after a few seconds.
 - A dialog, such as "About" or the level settings, stays open when it is closed and opened again quickly.
 
 For those who run the site:
 
-- It can run from four images alone, without files of this repository and without the Docker socket, behind the proxy of a host or with a certificate of its own. On the internet it answers over HTTPS only and opens only the routes that the page uses ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/README.md#on-the-internet)).
-- A published version is brought to a host, and back, with one command or workflow ([runbook](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/docs/DEPLOYMENT.md)). This is the first version for which that works.
+- It can run on a host from four images alone, without files of this repository and without the Docker socket, or on one machine with Compose and a certificate of its own. In this public form HTTP redirects to HTTPS, and only the API routes that the page uses are open ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/README.md#on-the-internet)).
+- One command or workflow brings a published version to a host, or goes back to an older one, from this version on ([runbook](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.2.0-beta.1/docs/DEPLOYMENT.md)). Each host needs a small script; so far there is only `runner`, a rehearsal on the machine that runs it.
 - The page has a Content Security Policy. None of the four images runs as root. A weekly check looks for known vulnerabilities in the images and packages.
 
 This version uses development commits of the components:
