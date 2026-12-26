@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Looks for known vulnerabilities (https://osv.dev) in lock files or an image.
+# Looks for known vulnerabilities in lock files or an image: in the database OSV
+# (https://osv.dev), and in the advisories that the authors of the packages
+# publish on GitHub (authors.py), because OSV gets those days or weeks later.
 #
 #   LOCKFILES="uv.lock" known-vulnerabilities.sh
 #   IMAGE=gomoku-edge:local known-vulnerabilities.sh
@@ -10,12 +12,13 @@
 # are listed.  Exceptions are in osv-scanner.toml, next to this file.
 #
 # Exits with 1 when something has to be repaired, with 2 when the scan did not
-# work.  Needs Docker and jq.
+# work.  Needs Docker, jq and Python.  GITHUB_TOKEN is optional, see authors.py.
 set -euo pipefail
 
 # v2.8.1
 scanner=${OSV_SCANNER_IMAGE:-ghcr.io/google/osv-scanner@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612}
-exceptions=${EXCEPTIONS:-$(cd "$(dirname "$0")" && pwd)/osv-scanner.toml}
+here=$(cd "$(dirname "$0")" && pwd)
+exceptions=${EXCEPTIONS:-$here/osv-scanner.toml}
 serious=7
 
 broken() {
@@ -27,21 +30,27 @@ broken() {
 [ -z "${LOCKFILES:-}" ] || [ -z "${IMAGE:-}" ] || broken "name LOCKFILES or an IMAGE, not both"
 
 # The scanner would accept an exception for ever, and one for a whole package.
-awk '
-  function check() { if (entry && !(id && day && reason)) { print "entry " entry; bad = 1 } }
+# Prints the exceptions of today, one id in a line.
+excepted=$(awk -v today="$(date -u +%F)" '
+  function check() {
+    if (entry && !(id && day && reason)) { print "entry " entry >"/dev/stderr"; bad = 1 }
+    if (id && day > today) print id
+  }
   /^[ \t]*(#|$)/ { next }
-  /^\[\[IgnoredVulns\]\][ \t]*$/ { check(); entry++; id = day = reason = 0; next }
-  entry && /^id = "[^"]+"[ \t]*$/ { id = 1; next }
-  entry && /^effectiveUntil = [0-9]{4}-[0-9]{2}-[0-9]{2}[ \t]*$/ { day = 1; next }
+  /^\[\[IgnoredVulns\]\][ \t]*$/ { check(); entry++; id = day = reason = ""; next }
+  entry && /^id = "[^"]+"[ \t]*$/ { split($0, part, "\""); id = part[2]; next }
+  entry && /^effectiveUntil = [0-9]{4}-[0-9]{2}-[0-9]{2}[ \t]*$/ { day = $3; next }
   entry && /^reason = "[^"]+"[ \t]*$/ { reason = 1; next }
-  { print "line " NR ": " $0; bad = 1 }
+  { print "line " NR ": " $0 >"/dev/stderr"; bad = 1 }
   END { check(); exit bad }
-' "$exceptions" || broken "$exceptions: an exception has an id, effectiveUntil and a reason, nothing else"
+' "$exceptions") || broken "$exceptions: an exception has an id, effectiveUntil and a reason, nothing else"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/tmp"
-cp "$exceptions" "$work/osv-scanner.toml"
+# The scanner would leave out what is excepted, and the authors' advisories would
+# bring it back under another id.  So the exceptions come after both.
+: >"$work/none.toml"
 
 # scan OPTIONS... -- ARGUMENTS...: runs the scanner without rights or the Docker socket.
 scan() {
@@ -50,7 +59,7 @@ scan() {
   shift
   docker run --rm --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges \
     --env HOME=/work/tmp --env TMPDIR=/work/tmp --volume "$work:/work" "${options[@]}" "$scanner" \
-    scan "$@" --config /work/osv-scanner.toml --all-packages --format json \
+    scan "$@" --config /work/none.toml --all-packages --format json \
     >"$work/result.json" 2>"$work/log" || status=$?
   # 1: it found something.
   if [ "$status" -gt 1 ]; then
@@ -83,28 +92,41 @@ for file in ${LOCKFILES:-}; do
     "$work/result.json" >/dev/null || broken "the scanner found no package in $file"
 done
 
+"$here/authors.py" "$work/result.json" >"$work/authors.json" ||
+  broken "the advisories of the packages' authors cannot be read"
+
 # One entry for each vulnerability; several packages may come from one source.
-jq --arg rule "$rule" --argjson serious "$serious" '
+jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" --slurpfile authors "$work/authors.json" '
   # The database also names the fixes of other releases of Debian or Alpine
   # ("Debian:12"), and of other packages (gcc-13, a later major version in Go).
   # The name of a system package is that of its source, here and there.
   def fixes($package):
     [.affected[]? | select(.package.ecosystem == $package.ecosystem and .package.name == $package.name)
       | .ranges[]?.events[]?.fixed // empty];
-  [.results[].packages[] | .package as $package | .vulnerabilities as $all | .groups[]?
+  ($excepted | split("\n")) as $excepted
+  | [.results[].packages[] | .package as $package | .vulnerabilities as $all | .groups[]?
     | .ids as $ids
-    | {id: $ids[0], package: $package.name, version: $package.version,
-       score: ((.max_severity // "") | tonumber? // null),
-       fixed: ([$all[] | select(.id as $id | $ids | index($id)) | fixes($package)[]] | unique)}]
+    | {id: $ids[0], aliases: ($ids + (.aliases // [])), package: $package.name, version: $package.version,
+       score: ((.max_severity // "") | tonumber? // null), severity: null,
+       fixed: ([$all[] | select(.id as $id | $ids | index($id)) | fixes($package)[]] | unique),
+       source: "OSV", url: "https://osv.dev/vulnerability/\($ids[0])"}]
+  | . + $authors[0].findings
   | group_by(.id)
-  | map({id: .[0].id, packages: (map("\(.package) \(.version)") | unique | join(", ")),
+  | map({id: .[0].id, source: .[0].source, url: .[0].url, severity: .[0].severity,
+         aliases: ([.[].id, .[].aliases[]] | unique),
+         packages: (map("\(.package) \(.version)") | unique | join(", ")),
          score: (map(.score) | max), fixed: (map(.fixed[]) | unique)})
-  | map(. + {fails: ($rule == "lockfiles" or ((.score // 0) >= $serious and .fixed != []))})
-  | sort_by([.fails, .score // 0]) | reverse
+  | map(select(.aliases - $excepted == .aliases))
+  # An author may give a word instead of a score.
+  | map(.serious = (if .score then .score >= $serious else (.severity == "high" or .severity == "critical") end)
+        | .score = (.score // .severity // "none"))
+  | map(. + {fails: ($rule == "lockfiles" or (.serious and .fixed != []))})
+  | sort_by([.fails, .serious, (.score | numbers) // 0]) | reverse
 ' "$work/result.json" >"$work/findings.json" || broken "the result of the scanner cannot be read"
 
 count() { jq "[.[] | select($1)] | length" "$work/findings.json"; }
 failing=$(count .fails)
+unchecked=$(jq '.unchecked | length' "$work/authors.json")
 status="ok"
 [ "$failing" = 0 ] || status="FAILED"
 line="$status: $target: $packages packages, $(count true) known vulnerabilities, $failing to repair"
@@ -112,14 +134,19 @@ line="$status: $target: $packages packages, $(count true) known vulnerabilities,
 {
   echo "### $line"
   if [ "$(count true)" != 0 ]; then
-    printf '\n| To repair | Vulnerability | Score | Package | Fixed in |\n|---|---|---|---|---|\n'
-    jq --raw-output '.[] | "| \(if .fails then "**yes**" else "" end) | [\(.id)](https://osv.dev/vulnerability/\(.id)) | \(.score // "none") | \(.packages) | \(.fixed | join(", ")) |"' \
+    printf '\n| To repair | Vulnerability | Source | Score | Package | Fixed in |\n|---|---|---|---|---|---|\n'
+    jq --raw-output '.[] | "| \(if .fails then "**yes**" else "" end) | [\(.id)](\(.url)) | \(.source) | \(.score) | \(.packages) | \(.fixed | join(", ")) |"' \
       "$work/findings.json"
+  fi
+  if [ "$unchecked" != 0 ]; then
+    printf '\nLooked up only in OSV, because no repository on GitHub is known (%s): %s\n' "$unchecked" \
+      "$(jq --raw-output '.unchecked | join(", ")' "$work/authors.json")"
   fi
   echo
 } >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
 
-jq --raw-output '.[] | [if .fails then "repair" else "listed" end, .id, .score // "none", .packages, "fixed in: " + (if .fixed == [] then "-" else .fixed | join(", ") end)] | join("  ")' \
+jq --raw-output '.[] | [if .fails then "repair" else "listed" end, .id, .score, .packages, "source: \(.source)", "fixed in: " + (if .fixed == [] then "-" else .fixed | join(", ") end)] | join("  ")' \
   "$work/findings.json"
+[ "$unchecked" = 0 ] || jq --raw-output '"only in OSV: " + (.unchecked | join(", "))' "$work/authors.json"
 echo "$line"
 [ "$failing" = 0 ]

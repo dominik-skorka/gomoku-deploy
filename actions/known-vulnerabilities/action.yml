@@ -5,7 +5,7 @@ description: >
 
 # Used by this repository, gomoku and gomoku-web, pinned to a commit.  The rule
 # is in known-vulnerabilities.sh, the exceptions in osv-scanner.toml.  Needs no
-# rights and no checkout for an image.
+# rights and no checkout for an image; the token only reads public advisories.
 inputs:
   lockfiles:
     description: Lock files in the working directory, separated by spaces
@@ -21,4 +21,6 @@ runs:
       env:
         LOCKFILES: ${{ inputs.lockfiles }}
         IMAGE: ${{ inputs.image }}
+        # Reads public advisories; without it GitHub allows only 60 requests an hour.
+        GITHUB_TOKEN: ${{ github.token }}
       run: '"$GITHUB_ACTION_PATH/known-vulnerabilities.sh"'

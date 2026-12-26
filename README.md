@@ -88,7 +88,7 @@ the published images (`linux/amd64`), without a login.
 | `deploy/hosts/`, `scripts/deploy.sh` | [Deployment](docs/DEPLOYMENT.md) of a published version to a host |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
 | `actions/component-image/` | GitHub action that keeps the checked image of every commit of the components |
-| `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files |
+| `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files, in OSV and in the advisories of the packages' authors |
 | `actions/component-release/` | GitHub action that publishes the releases of the components and of the website |
 
 ## Start an earlier version

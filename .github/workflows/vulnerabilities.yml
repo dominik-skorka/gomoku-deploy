@@ -2,14 +2,14 @@ name: Vulnerabilities
 
 # Looks for known vulnerabilities in what runs on a host, and in the packages of
 # the browser check.  What to do when it fails: docs/DEPLOYMENT.md.  New ones
-# are published without any change here, hence the weekly run.  Not a required
+# are published without any change here, hence the daily run.  Not a required
 # check, for the same reason.
 on:
   push:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "37 5 * * 1" # Mondays, 05:37 UTC
+    - cron: "37 5 * * *" # Daily, 05:37 UTC
   workflow_dispatch:
 
 permissions:
