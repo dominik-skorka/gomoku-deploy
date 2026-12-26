@@ -52,6 +52,8 @@ jobs:
       - name: The action that keeps the images of the components
         run: actions/component-image/test.sh
       - name: The action that looks for known vulnerabilities
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: actions/known-vulnerabilities/test.sh
 
   site:

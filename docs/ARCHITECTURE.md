@@ -291,12 +291,19 @@ when they run together is checked here, in CI on every pull request:
   work: not published, without an edge, with a server that does not start, with
   an edge that shows another version.
 
-Apart from that, a weekly run looks for known vulnerabilities
-(`actions/known-vulnerabilities`, osv-scanner): in the four images, and in the
-packages of the browser check.  An image fails only for a serious one with a
+Apart from that, a daily run looks for known vulnerabilities
+(`actions/known-vulnerabilities`): in the four images, and in the packages of the
+browser check.  It has two sources.  osv-scanner asks the database
+[OSV](https://osv.dev); but in 2026 an advisory reached it a median of 11.5 days
+after its author published it (32 advisories of 9 projects).  So the action also
+reads the advisories in the repositories of the packages on GitHub, for PyPI, npm,
+crates.io and Go modules on `github.com`.  Where OSV knows an advisory for a
+package, OSV decides: its version ranges are data, those of the authors free
+text.  Packages of Debian and Alpine, and those without a known repository, are
+looked up only in OSV.  An image fails only for a serious one with a
 fix.  Debian leaves some open for months, and a check that is always red would
 soon be ignored; those are listed.  Packages in a lock file fail for every one.
-[What to do when it fails](DEPLOYMENT.md#when-the-weekly-check-finds-a-vulnerability).
+[What to do when it fails](DEPLOYMENT.md#when-the-daily-check-finds-a-vulnerability).
 
 ## Operating
 

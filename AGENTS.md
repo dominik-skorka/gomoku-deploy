@@ -234,7 +234,7 @@ When resuming, re-read the live issue, PR and branch state first; Dominik or ano
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
 | `actions/component-image/` | GitHub action with which the components publish the image of every commit of their default branch, and its tests (need Docker) |
 | `actions/component-release/` | GitHub action with which the components and this repository check and publish their releases, and its tests |
-| `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files, its exceptions and its tests (need Docker) |
+| `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files (osv-scanner, and `authors.py` for the advisories of the packages' authors), its exceptions and its tests (need Docker and network) |
 | `README.md`, `docs/` | Entrance to the whole project: map of all repositories and of their documentation; architecture, operating, decisions |
 
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
@@ -306,7 +306,7 @@ The scripts need `curl`, `jq`, `openssl` and a free port 8080 (or `HTTP_PORT`); 
 |---|---|---|
 | `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of the actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `deploy`: two versions brought to a stand-in for a host, and back; `source`: builds the components from source and checks the site through the edge; `publish-image` (push to `main` only, after all others): keeps the checked image of the edge; `release` (after it): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` and `config/config.json` attached and names the image, skips any other commit |
 | `deploy.yml` | manual only | Brings a published version to a host, with the environment of that name |
-| `vulnerabilities.yml` | PR, push to `main`, weekly, manual | Known vulnerabilities in `tools/e2e` and in the edge image built from the commit; weekly and by hand also in the published images of the components. Not a required check: a new entry in the database says nothing about the PR |
+| `vulnerabilities.yml` | PR, push to `main`, daily, manual | Known vulnerabilities in `tools/e2e` and in the edge image built from the commit; daily and by hand also in the published images of the components. Not a required check: a new entry in the database says nothing about the PR |
 
 Required checks: read them from the live ruleset (`gh api repos/{owner}/{repo}/rulesets`) and `.github/workflows/`; verify them for the exact PR head being merged and for the merge commit.
 

@@ -103,15 +103,21 @@ invented `X-Forwarded-For`, have to end with status 429, on `/api` and on
 `/api-rust`.  Otherwise `TRUSTED_PROXIES` is wrong.  From a second network the
 site still answers.
 
-## When the weekly check finds a vulnerability
+<!-- The other repositories still link to the old heading. -->
+<a name="when-the-weekly-check-finds-a-vulnerability"></a>
+
+## When the daily check finds a vulnerability
 
 The workflow
 [Vulnerabilities](https://github.com/dominik-skorka/gomoku-deploy/actions/workflows/vulnerabilities.yml)
-looks every Monday for known vulnerabilities in the four images of the website
-and in `tools/e2e`.  GitHub sends an e-mail when it fails.  The page of the run
+looks every day for known vulnerabilities in the four images of the website
+and in `tools/e2e`.  GitHub sends an e-mail each time it fails, so every day until
+the vulnerability is repaired or has an exception.  The page of the run
 lists what it found; "To repair" marks what made it fail: in an image a serious
 vulnerability (CVSS 7 or more) that has a fix, in the packages of `tools/e2e`
-every one.
+every one.  "Source" says who published it: the database OSV, or only the author of
+the package so far.  Packages without a known repository on GitHub are named
+below the table; for them only OSV was asked.
 
 | Where | What to do |
 |---|---|
@@ -122,10 +128,14 @@ every one.
 After a change of an image release the website and deploy it: until then the old images run.  If
 there is no newer version to take, or the website does not use the part with
 the fault, add an exception with a reason and a last day to
-`actions/known-vulnerabilities/osv-scanner.toml`.
+`actions/known-vulnerabilities/osv-scanner.toml`.  Any number of the
+vulnerability will do (GHSA, CVE, GO …), whichever source found it.  An author's
+advisory whose package or version range cannot be read counts as found: look at
+it, and add an exception if our version is not affected.
 
-The run says "the scanner ended with …" when the scan itself did not work; then
-nothing is known, so start it again.  GitHub stops weekly runs when nothing was
+The run says "the scanner ended with …" or "the advisories of the packages'
+authors cannot be read" when the scan itself did not work; then nothing is known,
+so start it again.  GitHub stops scheduled runs when nothing was
 committed for 60 days; the page of the workflow says so and has a button to
 start them again.
 
