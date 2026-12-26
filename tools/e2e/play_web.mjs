@@ -308,7 +308,8 @@ async function checkAbout(page, servers) {
   }
   assert.deepEqual(rows.map(([, name]) => name).sort(), Object.keys(manifest.components).sort());
 
-  await page.getByRole("contentinfo").getByRole("button").click();
+  // The first: a newer page has more buttons there.
+  await page.getByRole("contentinfo").getByRole("button").first().click();
   const dialog = page.getByRole("dialog", { name: "About" });
   await expect(dialog.getByTestId("about-site")).toContainText(`Gomoku ${manifest.version}`);
   const others = [];

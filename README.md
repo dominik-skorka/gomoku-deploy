@@ -5,7 +5,9 @@ terminal, or engine against engine.  The project is spread over five
 repositories, and **this one is its entrance**: it has the map and the
 documentation of the whole, and it runs the website.
 
-To play in the browser: [Run it](#run-it).
+To play in the browser: [Run it](#run-it).  Something does not work?
+[Report a problem](https://github.com/dominik-skorka/gomoku-deploy/issues/new?template=problem.yml),
+also if you do not know which repository it belongs to.
 
 ## Repositories
 
