@@ -8,8 +8,8 @@ days or weeks after its author publishes it, so this asks the repository of each
 package on GitHub.  Prints JSON: `findings`, which the scanner did not report,
 and `unchecked`, the packages without a repository that can be asked.
 
-Version ranges in advisories are free text.  One that cannot be read counts as a
-match, unless our version has every fix.  Where OSV knows the advisory and the
+Names and version ranges in advisories are free text.  One that cannot be read
+counts as a match, a range only if our version lacks a fix.  Where OSV knows the advisory and the
 package, OSV decides.
 
 Ends with an error when a service does not answer: then nothing is known.
@@ -172,10 +172,20 @@ def affected(version, text, fixed):
 # --- Packages and their repositories ----------------------------------------
 
 
+def readable_name(ecosystem, text):
+    """The package that an author named; None if this is no name of a package.
+
+    Real ones: "https://github.com/smallstep/certificates ( Go )".
+    """
+    text = re.sub(r"\(.*\)$|^https?://", "", (text or "").strip()).strip(" /")
+    pattern = r"[\w-]+(\.[\w-]+)+/[\w./~-]+" if ecosystem == "Go" else r"(@[\w.~-]+/)?[\w.~-]+"
+    return text if re.fullmatch(pattern, text) else None
+
+
 def same_name(ecosystem, ours, theirs):
     if ecosystem == "PyPI" or ecosystem == "crates.io":
         ours, theirs = (re.sub(r"[-_.]+", "-", name) for name in (ours, theirs))
-    ours, theirs = ours.lower(), theirs.strip().lower()
+    ours, theirs = ours.lower(), theirs.lower()
     if ecosystem != "Go":
         return ours == theirs
     # An advisory may name a package in the module, or leave out its major version.
@@ -245,13 +255,14 @@ def matches(package, advisory):
     """The fixed versions if the advisory concerns the package, else None."""
     ecosystem, name, version = package
     hit, fixed = False, set()
-    # Without a product or its name, the advisory is about the whole repository.
+    # Without a product or a readable name, the advisory is about the whole repository.
     for entry in advisory.get("vulnerabilities") or [{}]:
         product = entry.get("package") or {}
         theirs = (product.get("ecosystem") or "other").lower()
         if theirs != "other" and ECOSYSTEMS.get(theirs) != ecosystem:
             continue
-        if product.get("name") and not same_name(ecosystem, name, product["name"]):
+        named = readable_name(ecosystem, product.get("name"))
+        if named and not same_name(ecosystem, name, named):
             continue
         patched = fixes(entry.get("patched_versions"))
         if affected(version, entry.get("vulnerable_version_range"), patched):

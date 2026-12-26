@@ -6,3 +6,23 @@
 id = "GO-2026-6865"
 effectiveUntil = 2027-03-31
 reason = "compress in Caddy 2.11.9: a crafted zstd input stops the program that reads it. Caddy only writes zstd, for its answers."
+
+[[IgnoredVulns]]
+id = "GHSA-7hr8-6hv6-mvhw"
+effectiveUntil = 2027-03-31
+reason = "smallstep/certificates in Caddy 2.11.9: a client of an ACME server gets a certificate for another device (device-attest-01). Caddy has an ACME server only with acme_server, which our Caddyfiles do not use."
+
+[[IgnoredVulns]]
+id = "GHSA-cvxh-5228-pcvh"
+effectiveUntil = 2027-03-31
+reason = "smallstep/certificates in Caddy 2.11.9: a client of an ACME server gets a certificate for a key that no device attested. Caddy has an ACME server only with acme_server, which our Caddyfiles do not use."
+
+[[IgnoredVulns]]
+id = "GHSA-w789-wj6h-rww4"
+effectiveUntil = 2027-03-31
+reason = "smallstep/certificates in Caddy 2.11.9: a client of an ACME server makes it run out of memory or call other hosts (http-01). Caddy has an ACME server only with acme_server, which our Caddyfiles do not use."
+
+[[IgnoredVulns]]
+id = "GHSA-9x8w-xc4r-m9w3"
+effectiveUntil = 2027-03-31
+reason = "smallstep/certificates in Caddy 2.11.9: a SCEP server decrypts for strangers. Caddy has no SCEP server: it sets up only ACME."

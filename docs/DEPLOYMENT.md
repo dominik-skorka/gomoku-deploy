@@ -130,8 +130,8 @@ there is no newer version to take, or the website does not use the part with
 the fault, add an exception with a reason and a last day to
 `actions/known-vulnerabilities/osv-scanner.toml`.  Any number of the
 vulnerability will do (GHSA, CVE, GO …), whichever source found it.  An author's
-advisory whose version range cannot be read counts as found: look at it, and add
-an exception if our version is not affected.
+advisory whose package or version range cannot be read counts as found: look at
+it, and add an exception if our version is not affected.
 
 The run says "the scanner ended with …" or "the advisories of the packages'
 authors cannot be read" when the scan itself did not work; then nothing is known,

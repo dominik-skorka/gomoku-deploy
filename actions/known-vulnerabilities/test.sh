@@ -144,7 +144,7 @@ import sys
 
 sys.path.insert(0, sys.argv[1])
 sys.dont_write_bytecode = True
-from authors import affected, fixes, github, same_name
+from authors import affected, fixes, github, readable_name, same_name
 
 for version, text, patched, expected in [
     ("2.8.0", ">=1.26.0, <2.8.1", "2.8.1", True),
@@ -203,6 +203,18 @@ for ecosystem, ours, theirs, expected in [
 ]:
     if same_name(ecosystem, ours, theirs) != expected:
         sys.exit(f"FAILED: the names {ours} and {theirs}")
+for ecosystem, text, expected in [
+    ("Go", "https://github.com/smallstep/certificates ( Go )", "github.com/smallstep/certificates"),
+    ("Go", "https://github.com/smallstep/certificates", "github.com/smallstep/certificates"),
+    ("Go", "certificates", None),
+    ("npm", "@vitejs/plugin-react", "@vitejs/plugin-react"),
+    ("npm", "vite (npm)", "vite"),
+    ("PyPI", "urllib3 and others", None),
+    ("PyPI", "", None),
+    ("PyPI", None, None),
+]:
+    if readable_name(ecosystem, text) != expected:
+        sys.exit(f"FAILED: the name {text!r}: {readable_name(ecosystem, text)}")
 for address, expected in [
     ("git+https://github.com/Some/Thing.git", "some/thing"),
     ("git@github.com:some/thing.js.git", "some/thing.js"),
@@ -255,6 +267,8 @@ advisory GHSA-rhw4-jf8v-p749 urllib3 "<2.8.1" 2.8.1 | jq --slurp '.[0].vulnerabi
 expect 1 "GHSA-rhw4-jf8v-p749" "authors: an advisory that names no package"
 advisory GHSA-rhw4-jf8v-p749 urllib3 "<2.8.1" 2.8.1 | jq --slurp '.[0].vulnerabilities = []' >$list
 expect 1 "GHSA-rhw4-jf8v-p749" "authors: an advisory without details"
+advisory GHSA-rhw4-jf8v-p749 "urllib3, all parts" "<2.8.1" 2.8.1 | jq --slurp . >$list
+expect 1 "GHSA-rhw4-jf8v-p749" "authors: an unreadable name"
 advisory GHSA-rhw4-jf8v-p749 urllib3 "see the text" "" | jq --slurp . >$list
 expect 1 "GHSA-rhw4-jf8v-p749" "authors: an unreadable range"
 advisory GHSA-rhw4-jf8v-p749 urllib3 "<2.8.1" 2.8.1 | jq --slurp '.[0].withdrawn_at = "2026-12-20T00:00:00Z"' >$list
