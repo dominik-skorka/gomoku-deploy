@@ -2,6 +2,38 @@
 
 What changes on the website, newest version first: first what a player notices, then the versions of the components. A version has a section `## X.Y.Z - YYYY-MM-DD`, written by the pull request that releases it; its text becomes the text of the [GitHub Release](https://github.com/dominik-skorka/gomoku-deploy/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.3.0 - 2026-12-26
+
+Update if you run 0.2.0: the Python server had known vulnerabilities in the packages that it uses. The levels and the way the engines play did not change.
+
+For players:
+
+- "Report a problem" in the footer opens "About" at a button to a form on GitHub. The versions of the website and your browser are already filled in, and the page itself sends nothing. Reports are public and need a GitHub account.
+- The footer and "About" name the author, with a link to the LinkedIn profile. The version is no longer in the footer; it is in "About".
+
+For those who run the site:
+
+- The Python server has fixed versions of its packages, and Python 3.14.11. One of the faults let a crafted upload to `/v1/analyze` keep the server busy for over a second. The public form of the site does not open that route; the default form on your own computer does.
+- A vulnerability can be reported [privately](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.3.0/SECURITY.md).
+- The check for known vulnerabilities in the images and packages runs every day instead of every week, and also reads what the authors of the packages publish themselves.
+- "Report a problem" and the author lead to the original project, also on a site of your own.
+
+| Component | Version |
+|---|---|
+| Page | [gomoku-web 0.2.0](https://github.com/dominik-skorka/gomoku-web/releases/tag/v0.2.0) |
+| Python server | [gomoku 0.7.1](https://github.com/dominik-skorka/gomoku/releases/tag/v0.7.1) |
+| Rust server | [gomoku-rs 0.2.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.2.0) |
+
+To start it (needs Docker with Compose, on `linux/amd64`):
+
+```bash
+git clone --branch v0.3.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.3.0
+cd gomoku-0.3.0
+docker compose up -d
+```
+
+Then open <http://localhost:8080>.
+
 ## 0.2.0 - 2026-12-25
 
 The first full release that can be brought to a host on the internet. Since 0.2.0-beta.1 only the version numbers of the components changed.
