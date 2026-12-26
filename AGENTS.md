@@ -260,7 +260,7 @@ After publishing, check in addition that `release.json` and `config.json` attach
 ## P2. Engineering conventions
 
 - The components pin `actions/component-release` and `actions/component-image` to one commit of `main`. After a change, update that commit in each of them.
-- `gomoku` and `gomoku-web` pin `actions/known-vulnerabilities` in the same way, exceptions included. An exception in its `osv-scanner.toml` says why the vulnerability does not reach the website, and ends after about three months. Dominik accepts each one.
+- `gomoku` and `gomoku-web` pin `actions/known-vulnerabilities` in the same way, exceptions included. An exception in its `osv-scanner.toml` says why the vulnerability does not reach the website, or where it does, and ends after about three months. Dominik accepts each one.
 - Never delete an image from GHCR: a release may need it.
 - Documentation about more than one component belongs in `docs/` here, about one component in its repository. When a repository, or a document that the README lists, is added, moved or removed, update the map in the README.
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
