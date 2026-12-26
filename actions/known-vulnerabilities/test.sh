@@ -203,6 +203,7 @@ for version, text, patched, expected in [
     ("1.5.0", "1.0.0-rc1-latest", "", True),
     ("1.5", "1.0-dev-and-later", "", True),
     ("1.5.0", "1.0.0-beta.1-v2", "", True),
+    ("1.5.0", "1.0.0-beta" + "1" * 40 + "x", "", True),  # Must not take minutes.
     ("1.0.0", "1.0.0-rc.1, 1.0.0-beta-2, 1.0.0b3", "", False),
     ("unknown", "< 1.0", "1.0", True),
     ("6.2.8", "?", ">=6.2.7, <6.3.0", False),

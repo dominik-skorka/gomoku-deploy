@@ -108,7 +108,7 @@ SEPARATOR = re.compile(r"[\s,]*")
 # versions.  The second form is that of a Go version without a tag.
 WORD = r"(?:a|alpha|b|beta|c|rc|pre|preview|dev|post|canary|next|nightly|experimental|insiders|snapshot)(?![a-z])"
 LABEL = re.compile(
-    rf"(?!.*-\d+\.\d)[-_.]?{WORD}(?:[-_.]?(?:\d+(?![a-z])|{WORD}|[0-9a-f]{{7,40}}(?![0-9a-z])))*"
+    rf"(?!.*-\d+\.\d)[-_.]?{WORD}(?:[-_.]?(?:\d+(?![0-9a-z])|{WORD}|[0-9a-f]{{7,40}}(?![0-9a-z])))*"
     r"|-(?:[\w.]+\.)?\d{14}-[0-9a-f]{12}"
 )
 
