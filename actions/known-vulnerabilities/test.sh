@@ -182,7 +182,7 @@ for version, text, patched, expected in [
     ("2.1", "< 2.0, >= 1.0", "2.0", False),
     ("0.1.5", "0.1.0-0.2.0, 0.3.0 - 0.4.0", "", True),
     ("0.2.5", "0.1.0-0.2.0, 0.3.0 - 0.4.0", "", False),
-    ("8.4.0-canary-abc-20260101", "< 8.4.0-next.1", "", True),
+    ("8.4.0-canary-1a2b3c4d-20260101", "< 8.4.0-next.1", "", True),
     ("0.0.0-20240102030405-abcdef012345", "= 0.0.0-20240102030405-abcdef012345", "", True),
     # Unreadable: a match, unless ours has every fix.
     ("1.5", "all versions before the rewrite", "", True),
@@ -199,6 +199,11 @@ for version, text, patched, expected in [
     ("1.5", "1.0-latest", "", True),
     ("2.0.0", "1.0.0-onwards", "", True),
     ("1.0.5", "< 1.0.0-1.1.0", "", True),
+    ("1.5.0", "1.0.0-beta-onwards", "", True),
+    ("1.5.0", "1.0.0-rc1-latest", "", True),
+    ("1.5", "1.0-dev-and-later", "", True),
+    ("1.5.0", "1.0.0-beta.1-v2", "", True),
+    ("1.0.0", "1.0.0-rc.1, 1.0.0-beta-2, 1.0.0b3", "", False),
     ("unknown", "< 1.0", "1.0", True),
     ("6.2.8", "?", ">=6.2.7, <6.3.0", False),
 ]:
@@ -221,7 +226,9 @@ for module, version, fix, expected in [
     ("github.com/a/b/v3", "3.0.5", "3.0.6", True),
     ("github.com/a/b", "0.9.0", "1.0.0", True),
     ("github.com/a/b", "1.9.0", "2.0.0", False),
-    ("github.com/a/b", "4.1.0+incompatible", "4.1.1", True),
+    ("github.com/docker/docker", "25.0.0+incompatible", "26.1.5", True),
+    ("github.com/a/b", "(devel)", "2.0.0", True),
+    ("github.com/a/b/v3", "(devel)", "4.0.0", False),
 ]:
     if same_major(module, version, fix) != expected:
         sys.exit(f"FAILED: {module} {version} fixed in {fix}")
@@ -399,6 +406,15 @@ exception 'id = "GHSA-rhw4-jf8v-p749"' "$day" "$reason"; expect 0 "0 known vulne
 exception 'id = "CVE-2026-141412"' "$day" "$reason"; expect 0 "0 known vulnerabilities" "authors: an exception for the second number"
 exception 'id = "GHSA-rhw4-jf8v-p749"' "effectiveUntil = $(date -u +%F)" "$reason"
 expect 1 "GHSA-rhw4-jf8v-p749" "authors: an exception whose last day has come"
+# OSV has two of the author under one number, for another package.
+clean 2.8.0
+echo 1 >code
+change '.results[0].packages += [{package: {name: "other", version: "1.0", ecosystem: "PyPI"},
+  groups: [{ids: ["PYSEC-1"], aliases: ["CVE-1", "CVE-2"], max_severity: "5.0"}], vulnerabilities: [{id: "PYSEC-1", affected: []}]}]'
+real_one none | jq '[.[0] | (.ghsa_id = "GHSA-1" | .cve_id = "CVE-1"), (.ghsa_id = "GHSA-2" | .cve_id = "CVE-2")]' >$list
+exception 'id = "GHSA-1"' "$day" "$reason"
+expect 1 "other 1.0, urllib3 2.8.0" "both sources: an exception for one of two vulnerabilities"
+LOCKFILES='' IMAGE=some-image expect 1 "repair  PYSEC-1  5.0" "both sources: serious for one of two packages"
 result PyPI 3.1 ""
 change '.results[0].packages[0].groups[0].aliases = ["ALIAS-1"]'
 exception 'id = "ALIAS-1"' "$day" "$reason"; expect 0 "0 known vulnerabilities" "OSV: an exception for the second number"

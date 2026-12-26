@@ -106,9 +106,10 @@ SPAN = re.compile(r"v?(\d+(?:\.\d+)+)\s*-\s*v?(\d+(?:\.\d+)+)(?=[\s,]|$)", re.IG
 SEPARATOR = re.compile(r"[\s,]*")
 # "1.0-latest" and "1.0.0-beta.1-1.1.0" are ranges in the words of somebody, not
 # versions.  The second form is that of a Go version without a tag.
+WORD = r"(?:a|alpha|b|beta|c|rc|pre|preview|dev|post|canary|next|nightly|experimental|insiders|snapshot)(?![a-z])"
 LABEL = re.compile(
-    r"[-_.]?(a|alpha|b|beta|c|rc|pre|preview|dev|post|canary|next|nightly|experimental|insiders|snapshot)(?![a-z])"
-    r"(?!.*-v?\d+\.\d).*|-(?:[\w.]+\.)?\d{14}-[0-9a-f]{12}"
+    rf"(?!.*-\d+\.\d)[-_.]?{WORD}(?:[-_.]?(?:\d+(?![a-z])|{WORD}|[0-9a-f]{{7,40}}(?![0-9a-z])))*"
+    r"|-(?:[\w.]+\.)?\d{14}-[0-9a-f]{12}"
 )
 
 
@@ -297,10 +298,16 @@ def matches(package, advisory):
 
 
 def same_major(module, version, fix):
-    """Whether a Go module can take the fix: another major version is another module."""
-    ours, theirs = (int(re.match(r"v?(\d+)", text)[1]) for text in (version, fix))
+    """Whether a Go module can take the fix: "…/v3" and "…/v4" are two modules.
+
+    Without "/v3" in its path a module has the versions 0 and 1, or all later
+    ones as "+incompatible".  A program built from its source has "(devel)".
+    """
+    ours, theirs = re.match(r"v?(\d+)", version), int(re.match(r"v?(\d+)", fix)[1])
     path = re.search(r"/v(\d+)$", module)
-    return theirs == int(path[1]) if path else max(theirs, 1) == max(ours, 1)
+    if path:
+        return theirs == int(path[1])
+    return not ours or (theirs > 1) == (int(ours[1]) > 1)
 
 
 def osv_decides(package, advisory):

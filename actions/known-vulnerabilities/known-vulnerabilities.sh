@@ -111,6 +111,10 @@ jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" --
        fixed: ([$all[] | select(.id as $id | $ids | index($id)) | fixes($package)[]] | unique),
        source: "OSV", url: "https://osv.dev/vulnerability/\($ids[0])"}]
   | . + $authors[0].findings
+  # Before joining: one entry of OSV may tie two vulnerabilities together.
+  | map(select([.id, .aliases[]] - $excepted == [.id, .aliases[]]))
+  # An author may give a word instead of a score.
+  | map(.serious = (if .score then .score >= $serious else (.severity == "high" or .severity == "critical") end))
   # Together what shares a number; the ones of OSV come first.
   | reduce .[] as $finding ([];
       ([$finding.id, $finding.aliases[]] | unique) as $numbers
@@ -118,13 +122,10 @@ jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" --
       | . - $same + [($same | add // []) + [$finding]])
   | map({id: .[0].id, source: (map(.source) | unique | join(", ")), url: .[0].url,
          severity: (map(.severity // empty) | first // null),
-         aliases: ([.[].id, .[].aliases[]] | unique),
+         serious: any(.[]; .serious),
          packages: (map("\(.package) \(.version)") | unique | join(", ")),
          score: (map(.score) | max), fixed: (map(.fixed[]) | unique)})
-  | map(select(.aliases - $excepted == .aliases))
-  # An author may give a word instead of a score.
-  | map(.serious = (if .score then .score >= $serious else (.severity == "high" or .severity == "critical") end)
-        | .score = (.score // .severity // "none"))
+  | map(.score = (.score // .severity // "none"))
   | map(. + {fails: ($rule == "lockfiles" or (.serious and .fixed != []))})
   | sort_by([.fails, .serious, (.score | numbers) // 0]) | reverse
 ' "$work/result.json" >"$work/findings.json" || broken "the result of the scanner cannot be read"
