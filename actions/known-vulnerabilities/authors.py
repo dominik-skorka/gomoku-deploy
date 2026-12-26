@@ -363,7 +363,9 @@ def main(path):
         for advisory in found:
             if known[package] & {advisory["ghsa_id"], advisory.get("cve_id")}:
                 if advisory.get("severity"):
-                    ratings[advisory["ghsa_id"]] = {"score": score(advisory), "severity": advisory["severity"]}
+                    entry = {"score": score(advisory), "severity": advisory["severity"]}
+                    for number in filter(None, (advisory["ghsa_id"], advisory.get("cve_id"))):
+                        ratings.setdefault(number, []).append(entry)
                 continue
             fixed = matches(package, advisory)
             if fixed is None or osv_decides(package, advisory):

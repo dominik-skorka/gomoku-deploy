@@ -26,7 +26,7 @@ WORDS = {"low": 1, "medium": 4, "high": 7, "critical": 9}
 
 def rating(numbers, authors):
     """The highest rating of a vulnerability under all its numbers; {} if there is none."""
-    found = [authors[number] for number in numbers if number in authors]
+    found = [entry for number in numbers for entry in authors.get(number, [])]
     for number in numbers:
         name = {"CVE": "cve_id", "GHSA": "ghsa_id"}.get(number.split("-")[0])
         # Without the type GitHub answers only with what it has reviewed.

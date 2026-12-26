@@ -78,7 +78,10 @@ jobs:
         with:
           persist-credentials: false
       - id: component
-        run: echo "revision=$(jq --exit-status --raw-output '.components["gomoku-rs"].revision' config/release.json)" >>"$GITHUB_OUTPUT"
+        # In a line of its own, so that a failure ends the step.
+        run: |
+          revision=$(jq --exit-status --raw-output '.components["gomoku-rs"].revision' config/release.json)
+          echo "revision=$revision" >>"$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: dominik-skorka/gomoku-rs

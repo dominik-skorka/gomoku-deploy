@@ -405,6 +405,15 @@ jq '.results[0].packages[0] += {groups: [{ids: ["PYSEC-1"], aliases: ["CVE-2026-
 expect 1 ", 1 known vulnerabilities, 1 to repair" "both sources: reported once"
 [[ $output == *"PYSEC-1  8.2  urllib3 2.8.0  source: OSV"* ]] || { echo "FAILED: the source: $output" >&2 && exit 1; }
 
+# OSV has it without a score and only under the CVE number: the author's rating counts.
+echo 1 >code
+change '.results[0].packages[0].groups = [{ids: ["PYSEC-1"], aliases: ["CVE-2026-141412"]}]
+  | .results[0].packages[0].vulnerabilities[0].affected = [{package: {name: "urllib3", ecosystem: "PyPI"},
+    ranges: [{events: [{introduced: "0"}, {fixed: "2.8.1"}]}]}]'
+rated CVE-2026-141412 2.0 low
+LOCKFILES='' IMAGE=some-image expect 1 "repair  PYSEC-1  8.2" "both sources: the author rates it higher than GitHub"
+rm answers/github_advisories*
+
 # OSV has it only for another package, which has no fix.
 clean 2.8.0
 echo 1 >code
