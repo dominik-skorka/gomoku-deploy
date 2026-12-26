@@ -26,3 +26,33 @@ reason = "smallstep/certificates in Caddy 2.11.9: a client of an ACME server mak
 id = "GHSA-9x8w-xc4r-m9w3"
 effectiveUntil = 2027-03-31
 reason = "smallstep/certificates in Caddy 2.11.9: a SCEP server decrypts for strangers. Caddy has no SCEP server: it sets up only ACME."
+
+[[IgnoredVulns]]
+id = "GO-2026-7051"
+effectiveUntil = 2027-03-31
+reason = "Go 1.27.3 in Caddy 2.11.9: a long host name with other than ASCII characters takes much computing time when a request is passed on. Caddy answers 400 to every such host before it passes anything on, over HTTP/1 and HTTP/2; tried with our Caddyfile."
+
+[[IgnoredVulns]]
+id = "GO-2026-7052"
+effectiveUntil = 2027-03-31
+reason = "Go 1.27.3 in Caddy 2.11.9: a server behind the proxy that sends very many trailers takes much computing time. The servers behind it are our own, and they send none."
+
+[[IgnoredVulns]]
+id = "GO-2026-7037"
+effectiveUntil = 2027-03-31
+reason = "Go 1.27.3 in Caddy 2.11.9: a crafted Content-Type or Content-Disposition takes much memory. Caddy reads no forms, and of the headers only the Content-Type of answers from the servers behind it, which are our own."
+
+[[IgnoredVulns]]
+id = "GO-2026-7038"
+effectiveUntil = 2027-03-31
+reason = "Go 1.27.3 in Caddy 2.11.9: crafted JSON takes much memory. Caddy reads JSON only from its configuration, its storage and the certificate authority, never from a visitor; its admin interface listens only inside the container."
+
+[[IgnoredVulns]]
+id = "GO-2026-6860"
+effectiveUntil = 2027-03-31
+reason = "golang.org/x/net in Caddy 2.11.9: crafted HTML takes much computing time. Only the help texts of the command line of a library (smallstep/cli-utils) use the HTML parser."
+
+[[IgnoredVulns]]
+id = "GO-2026-5932"
+effectiveUntil = 2027-03-31
+reason = "golang.org/x/crypto in Caddy 2.11.9: the package openpgp is no longer maintained. It is not in the program; the scanner sees only the module that it belongs to."

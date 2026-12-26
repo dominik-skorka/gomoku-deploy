@@ -110,19 +110,23 @@ site still answers.
 
 The workflow
 [Vulnerabilities](https://github.com/dominik-skorka/gomoku-deploy/actions/workflows/vulnerabilities.yml)
-looks every day for known vulnerabilities in the four images of the website
-and in `tools/e2e`.  GitHub sends an e-mail each time it fails, so every day until
-the vulnerability is repaired or has an exception.  The page of the run
+looks every day for known vulnerabilities in the four images of the website, in
+the crates of the Rust server and in `tools/e2e`.  GitHub sends an e-mail each time
+it fails, so every day until the vulnerability is repaired or has an exception.  The page of the run
 lists what it found; "To repair" marks what made it fail: in an image a serious
-vulnerability (CVSS 7 or more) that has a fix, in the packages of `tools/e2e`
-every one.  "Source" says who published it: the database OSV, or only the author of
+vulnerability (CVSS 7 or more) that has a fix, in the crates and in the packages of
+`tools/e2e` every one.  "No score" means that nobody has rated it: neither OSV, nor
+its author, nor GitHub.  With a fix it counts as serious, until somebody has read it.
+"Source" says who published it: the database OSV, or only the author of
 the package so far.  Packages without a known repository on GitHub are named
 below the table; for them only OSV was asked.
 
 | Where | What to do |
 |---|---|
-| `edge` | A new build takes the updates of Alpine.  If the package is in Caddy, take a newer Caddy in `compose.yaml` and `deploy/edge/Dockerfile` |
+| `edge` | A new build takes the updates of Alpine.  If the package is in Caddy, take a newer Caddy in `compose.yaml` and `deploy/edge/Dockerfile`.  If the newest is built with the same Go, or the same faulty module: an exception, or our own build of Caddy |
 | `api`, `api-rust`, `web` | The same in the repository of the component, then a release of it and its new pin here |
+| `python` in `api` | A newer Python comes with a newer `uv` in the Dockerfile of `gomoku`; then as above |
+| `crates` | A newer crate in `Cargo.lock` of `gomoku-rs`; then as above |
 | `tools/e2e` | Take a newer version of the package in `package.json` and `pnpm-lock.yaml`.  It is not on a host, so nothing has to be released |
 
 After a change of an image release the website and deploy it: until then the old images run.  If
@@ -133,9 +137,10 @@ vulnerability will do (GHSA, CVE, GO …), whichever source found it.  An author
 advisory whose package or version range cannot be read counts as found: look at
 it, and add an exception if our version is not affected.
 
-The run says "the scanner ended with …" or "the advisories of the packages'
-authors cannot be read" when the scan itself did not work; then nothing is known,
-so start it again.  GitHub stops scheduled runs when nothing was
+The run says "the scanner ended with …" or that something "cannot be read" when the
+scan itself did not work; then nothing is known, so start it again.  "Has no such
+release" means that the Python in the image has no tag in `python/cpython`.  GitHub
+stops scheduled runs when nothing was
 committed for 60 days; the page of the workflow says so and has a button to
 start them again.
 

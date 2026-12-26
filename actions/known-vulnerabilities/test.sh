@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests known-vulnerabilities.sh and authors.py: the rule with made-up results,
+# Tests known-vulnerabilities.sh, authors.py and gaps.py: the rule with made-up results,
 # the authors' advisories with saved answers, then the real scanner with a lock
 # file that names an old package, and the real services.
 #
@@ -29,11 +29,13 @@ expect() {
   echo "ok    $3"
 }
 
-# In place of Docker: `run` answers with result.json and the status in `code`.
+# In place of Docker: `run` answers with result.json and the status in `code`, for
+# the interpreter of an image with the version in `python`, if there is one.
 cat >bin/docker <<'FAKE'
 #!/bin/sh
 case $1 in
-  run) cat "$WORK/result.json"; exit "$(cat "$WORK/code")" ;;
+  run) case " $* " in *" --entrypoint python "*) exec cat "$WORK/python" ;; esac
+    cat "$WORK/result.json"; exit "$(cat "$WORK/code")" ;;
   image) [ "$3" != missing ] ;;
   pull) exit 1 ;;
 esac
@@ -61,12 +63,20 @@ result() {
 # In place of the registries, GitHub and OSV: answers with the file named by the
 # path (with "/" as "_"), otherwise 404.  A file of the same name and ".status"
 # has another status; ".next" names the next page.  `requests` lists the paths.
+# For a question to OSV the version in it belongs to the path.
 cat >server.py <<'SERVER'
-import http.server, os
+import http.server, json, os
 
 class Answers(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        path = self.path.split("?per_page")[0].strip("/").replace("/", "_")
+        self.answer(self.path.split("?per_page")[0])
+
+    def do_POST(self):
+        question = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.answer("/".join([self.path, question["version"], question.get("page_token", "")]))
+
+    def answer(self, path):
+        path = path.strip("/").replace("/", "_")
         with open("requests", "a") as file:
             print(path, self.headers.get("Authorization"), file=file)
         def read(end):
@@ -94,18 +104,52 @@ for _ in $(seq 50); do [ -s port ] && break; sleep 0.1; done
 url=http://127.0.0.1:$(<port)
 export GITHUB_API_URL=$url/github OSV_URL=$url/osv PYPI_URL=$url NPM_URL=$url/npm CRATES_URL=$url/crates RETRY_PAUSE=0
 
+# interpreter VERSION TAG...: the Python in the image, and the releases of its line.
+# release TAG [ID...]: what OSV knows about a release; the entries are in `known`.
+known=answers/known
+interpreter() {
+  echo "$1" >python
+  printf '%s\n' "${@:2}" | jq --raw-input '{ref: "refs/tags/v\(.)"}' | jq --slurp . \
+    >"answers/github_repos_python_cpython_git_matching-refs_tags_v${1%.*}."
+}
+release() {
+  jq '{vulns: [.[] | select(.id | IN($ARGS.positional[]))]}' $known --args "${@:2}" >"answers/osv_v1_query_v$1"
+}
+# rated CVE SCORE SEVERITY: GitHub's entry for it, which nobody there has reviewed.
+rated() {
+  echo '[]' >"answers/github_advisories?cve_id=$1&type=reviewed"
+  jq --null-input --argjson score "$2" --arg severity "$3" '[{severity: $severity, withdrawn_at: null,
+    cvss_severities: {cvss_v3: {score: null}, cvss_v4: {score: $score}}}]' >"answers/github_advisories?cve_id=$1&type=unreviewed"
+}
+# One without known vulnerabilities, for the tests of other things.
+echo '[]' >$known
+interpreter 3.99.0 3.99.0; release 3.99.0
+
 export IMAGE=some-image
 result Debian:13 7.0 "Debian:13=1.1"; expect 1 "1 to repair" "an image: serious, with a fix"
 [[ $(<summary.md) == *'**yes**'*TEST-1*thing\ 1.0*1.1* ]] || { echo "FAILED: the summary: $(<summary.md)" >&2 && exit 1; }
 result Debian:13 9.8 ""; expect 0 "listed  TEST-1  9.8" "an image: serious, without a fix"
 result Debian:13 9.8 "Debian:12=1.1"; expect 0 "fixed in: -" "an image: fixed only in another release of the system"
 result Debian:13 6.9 "Debian:13=1.1"; expect 0 "listed  TEST-1  6.9" "an image: not serious"
-result Go "" "Go=1.1"; expect 0 "listed  TEST-1  none" "an image: without a score"
+result Go "" "Go=1.1"; expect 1 "repair  TEST-1  no score" "an image: nobody has rated it"
+result Go "" ""; expect 0 "listed  TEST-1  no score" "an image: nobody has rated it, without a fix"
 result Go 7.5 "Go=1.1"; expect 1 "1 to repair" "an image: a module of a program"
 result Go 7.5 "Go=4.1=thing/v4"; expect 0 "fixed in: -" "an image: fixed only in a later major version, another module"
 result Debian:13 7.5 "Debian:13=1.1=thing-13"; expect 0 "fixed in: -" "an image: only another package of the system is fixed"
 # change FILTER: changes the made-up result.
 change() { jq "$1" result.json >changed.json && mv changed.json result.json; }
+unrated() { result Go "" "Go=1.1" && change '.results[0].packages[0].groups[0].aliases = ["CVE-1", "GHSA-1"]'; }
+unrated
+rated CVE-1 7.5 high; expect 1 "repair  TEST-1  7.5" "an image: GitHub rates it as serious"
+rated CVE-1 6.1 medium; expect 0 "listed  TEST-1  6.1" "an image: GitHub rates it as not serious"
+rated CVE-1 null medium; expect 0 "listed  TEST-1  medium" "an image: GitHub has a word instead of a score"
+rated CVE-1 null unknown; expect 1 "repair  TEST-1  no score" "an image: GitHub knows it without a rating"
+echo '{"severity": "critical"}' >answers/github_advisories_GHSA-1
+rated CVE-1 6.1 medium; expect 1 "repair  TEST-1  critical" "an image: the highest of two ratings"
+rm answers/github_advisories_GHSA-1
+echo 500 >"answers/github_advisories?cve_id=CVE-1&type=unreviewed.status"
+expect 2 "ratings or the vulnerabilities of Python cannot be read" "an image: GitHub fails"
+rm answers/github_advisories*
 result Go 7.5 "Go=1.1"
 change '.results[0].packages[0] |= (.groups[0].ids = ["ALIAS-1", "TEST-1"]
   | .vulnerabilities = [{id: "ALIAS-1", affected: []}] + .vulnerabilities)'
@@ -122,6 +166,41 @@ echo '{"results": []}' >result.json; expect 2 "found no package" "no packages"
 : >result.json; expect 2 "found no package" "no result"
 echo 'not JSON' >result.json; expect 2 "found no package" "an unreadable result"
 IMAGE=missing expect 2 "there is no image" "an image that does not exist"
+
+# The Python of an image: five of the entries of the Python Software Foundation in
+# OSV on 2026-12-26, with the ratings of GitHub.
+jq --null-input '[["PSF-2026-29", "CVE-2026-0864"], ["PSF-2026-43", "CVE-2026-19445"], ["PSF-2026-47", "CVE-2026-103995"],
+  ["PSF-2026-54", "CVE-2026-147483"], ["PSF-2026-56", "CVE-2026-19552"]] | map({id: .[0], aliases: [.[1]]})' >$known
+rated CVE-2026-0864 4.1 medium
+rated CVE-2026-19445 9.2 critical
+rated CVE-2026-103995 2 low
+rated CVE-2026-147483 6.9 medium
+rated CVE-2026-19552 0 low
+open=(PSF-2026-54 PSF-2026-56)
+release 3.14.6 PSF-2026-29 PSF-2026-43 PSF-2026-47 "${open[@]}"
+release 3.14.7 PSF-2026-43 PSF-2026-47 "${open[@]}"
+for patch in 8 9 10; do release 3.14.$patch PSF-2026-47 "${open[@]}"; done
+release 3.14.11 "${open[@]}"
+releases=(3.14.0 3.14.0rc1 3.14.10 3.14.11 3.14.6 3.14.7 3.14.8 3.14.9)
+echo 0 >code
+echo '{"results": [{"packages": [{"package": {"name": "alone", "version": "1.0", "ecosystem": "PyPI"}}]}]}' >result.json
+interpreter 3.14.6 "${releases[@]}"
+expect 1 "repair  PSF-2026-43  9.2  python 3.14.6  source: OSV  fixed in: 3.14.8" "Python 3.14.6: serious, with a fix"
+[[ $output == *"PSF-2026-47  2  python 3.14.6  source: OSV  fixed in: 3.14.11"*"5 known vulnerabilities, 1 to repair"* ]] ||
+  { echo "FAILED: the others: $output" >&2 && exit 1; }
+[[ $(<summary.md) == *"Python in the image: 3.14.6"* ]] || { echo "FAILED: the summary: $(<summary.md)" >&2 && exit 1; }
+interpreter 3.14.11 "${releases[@]}"
+expect 0 "2 known vulnerabilities, 0 to repair" "Python 3.14.11: two, without a fix"
+echo '{"vulns": [], "next_page_token": "more"}' >answers/osv_v1_query_v3.14.11
+jq '{vulns: [.[1]]}' $known >answers/osv_v1_query_v3.14.11_more
+expect 0 "listed  PSF-2026-43  9.2  python 3.14.11" "Python: on the second page"
+interpreter 3.14.12 "${releases[@]}"; expect 2 "has no such release" "Python: a version without a release"
+interpreter 3.14.6; expect 2 "has no such release" "Python: a line without releases"
+echo 'Python 3' >python; expect 2 "the version of Python in some-image cannot be read" "Python: an unreadable version"
+rm python; expect 2 "the version of Python in some-image cannot be read" "Python: the interpreter does not start"
+interpreter 3.14.6 "${releases[@]}"; rm answers/osv_v1_query_v3.14.6
+expect 2 "vulnerabilities of Python cannot be read" "Python: OSV does not answer"
+interpreter 3.99.0 3.99.0
 
 unset IMAGE
 expect 2 "name LOCKFILES or an IMAGE" "nothing to scan"
@@ -204,6 +283,7 @@ for version, text, patched, expected in [
     ("1.5", "1.0-dev-and-later", "", True),
     ("1.5.0", "1.0.0-beta.1-v2", "", True),
     ("1.5.0", "1.0.0-beta" + "1" * 40 + "x", "", True),  # Must not take minutes.
+    ("1.5.0", "1.0.0-beta" + "-20260101" * 40 + "x", "", True),  # The same.
     ("1.0.0", "1.0.0-rc.1, 1.0.0-beta-2, 1.0.0b3", "", False),
     ("unknown", "< 1.0", "1.0", True),
     ("6.2.8", "?", ">=6.2.7, <6.3.0", False),
@@ -428,6 +508,7 @@ import sys
 sys.path.insert(0, sys.argv[1])
 sys.dont_write_bytecode = True
 from authors import advisories, matches, osv_decides, repository
+from gaps import python, rating, vulnerabilities
 
 for package, expected in [
     (("PyPI", "urllib3", "2.8.0"), "urllib3/urllib3"),
@@ -443,6 +524,12 @@ if matches(package, found["GHSA-rhw4-jf8v-p749"]) != ["2.8.1"]:
 if advisories("encode/starlette") is None:  # Moved to another owner.
     sys.exit("FAILED: a repository that moved")
 old = ("PyPI", "jinja2", "2.4.1")
+if not vulnerabilities("v3.14.6").get("PSF-2026-43") or "PSF-2026-43" in vulnerabilities("v3.14.8"):
+    sys.exit("FAILED: the real OSV for Python")
+if not any(finding["fixed"] for finding in python("3.14.6", {})):
+    sys.exit("FAILED: the real releases of Python")
+if rating(["CVE-2026-19445"], {}).get("severity") != "critical":
+    sys.exit("FAILED: the real rating of GitHub")
 if not osv_decides(old, {"ghsa_id": "GHSA-8r7q-cvjq-x353"}) or osv_decides(old, {"ghsa_id": "GHSA-0000-0000-0000"}):
     sys.exit("FAILED: the real OSV")
 SERVICES

@@ -2,14 +2,16 @@
 # Looks for known vulnerabilities in lock files or an image: in the database OSV
 # (https://osv.dev), and in the advisories that the authors of the packages
 # publish on GitHub (authors.py), because OSV gets those days or weeks later.
+# gaps.py adds the ratings that OSV lacks, and the Python in an image.
 #
 #   LOCKFILES="uv.lock" known-vulnerabilities.sh
 #   IMAGE=gomoku-edge:local known-vulnerabilities.sh
 #
 # Lock files fail for every vulnerability.  An image fails only for a serious
 # one (CVSS 7 or more) with a fix for its release of the system: many have no
-# fix for months, and a check that is always red is soon ignored.  The others
-# are listed.  Exceptions are in osv-scanner.toml, next to this file.
+# fix for months, and a check that is always red is soon ignored.  One with a fix
+# that nobody has rated fails too: somebody has to look at it.  The others are
+# listed.  Exceptions are in osv-scanner.toml, next to this file.
 #
 # Exits with 1 when something has to be repaired, with 2 when the scan did not
 # work.  Needs Docker, jq and Python.  GITHUB_TOKEN is optional, see authors.py.
@@ -20,6 +22,7 @@ scanner=${OSV_SCANNER_IMAGE:-ghcr.io/google/osv-scanner@sha256:d643fe87a1690564a
 here=$(cd "$(dirname "$0")" && pwd)
 exceptions=${EXCEPTIONS:-$here/osv-scanner.toml}
 serious=7
+export PYTHONDONTWRITEBYTECODE=1
 
 broken() {
   echo "FAILED: $1" >&2
@@ -95,8 +98,20 @@ done
 "$here/authors.py" "$work/result.json" >"$work/authors.json" ||
   broken "the advisories of the packages' authors cannot be read"
 
+# An image with packages of Python has an interpreter, and only it knows its version.
+python=
+if [ "$rule" = image ] && jq --exit-status 'any(.results[].packages[]; .package.ecosystem == "PyPI")' "$work/result.json" >/dev/null; then
+  python=$(timeout 60 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --entrypoint python "$IMAGE" -I -c 'import platform; print(platform.python_version())') ||
+    broken "the version of Python in $target cannot be read"
+  [[ $python =~ ^[0-9]+\.[0-9]+\.[0-9a-z]+$ ]] || broken "the version of Python in $target cannot be read: $python"
+fi
+"$here/gaps.py" "$work/result.json" "$work/authors.json" ${python:+"$python"} >"$work/gaps.json" ||
+  broken "the ratings or the vulnerabilities of Python cannot be read"
+
 # One entry for each vulnerability; several packages may come from one source.
-jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" --slurpfile authors "$work/authors.json" '
+jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" \
+  --slurpfile authors "$work/authors.json" --slurpfile gaps "$work/gaps.json" '
   # The database also names the fixes of other releases of Debian or Alpine
   # ("Debian:12"), and of other packages (gcc-13, a later major version in Go).
   # The name of a system package is that of its source, here and there.
@@ -108,13 +123,15 @@ jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" --
     | .ids as $ids
     | {id: $ids[0], aliases: ($ids + (.aliases // [])), package: $package.name, version: $package.version,
        score: ((.max_severity // "") | tonumber? // null), severity: null,
+       rating: ($gaps[0].ratings[$ids[0]] // {}),
        fixed: ([$all[] | select(.id as $id | $ids | index($id)) | fixes($package)[]] | unique),
-       source: "OSV", url: "https://osv.dev/vulnerability/\($ids[0])"}]
-  | . + $authors[0].findings
+       source: "OSV", url: "https://osv.dev/vulnerability/\($ids[0])"}
+    | .score //= .rating.score | .severity = .rating.severity]
+  | . + $authors[0].findings + $gaps[0].findings
   # Before joining: one entry of OSV may tie two vulnerabilities together.
   | map(select([.id, .aliases[]] - $excepted == [.id, .aliases[]]))
-  # An author may give a word instead of a score.
-  | map(.serious = (if .score then .score >= $serious else (.severity == "high" or .severity == "critical") end))
+  # There may be a word instead of a score, or nothing.
+  | map(.serious = (if .score then .score >= $serious else (.severity | IN("low", "medium") | not) end))
   # Together what shares a number; the ones of OSV come first.
   | reduce .[] as $finding ([];
       ([$finding.id, $finding.aliases[]] | unique) as $numbers
@@ -125,7 +142,7 @@ jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" --
          serious: any(.[]; .serious),
          packages: (map("\(.package) \(.version)") | unique | join(", ")),
          score: (map(.score) | max), fixed: (map(.fixed[]) | unique)})
-  | map(.score = (.score // .severity // "none"))
+  | map(.score = (.score // .severity // "no score"))
   | map(. + {fails: ($rule == "lockfiles" or (.serious and .fixed != []))})
   | sort_by([.fails, .serious, (.score | numbers) // 0]) | reverse
 ' "$work/result.json" >"$work/findings.json" || broken "the result of the scanner cannot be read"
@@ -144,6 +161,7 @@ line="$status: $target: $packages packages, $(count true) known vulnerabilities,
     jq --raw-output '.[] | "| \(if .fails then "**yes**" else "" end) | [\(.id)](\(.url)) | \(.source) | \(.score) | \(.packages) | \(.fixed | join(", ")) |"' \
       "$work/findings.json"
   fi
+  [ -z "$python" ] || printf '\nPython in the image: %s\n' "$python"
   if [ "$unchecked" != 0 ]; then
     printf '\nLooked up only in OSV, because no repository on GitHub is known (%s): %s\n' "$unchecked" \
       "$(jq --raw-output '.unchecked | join(", ")' "$work/authors.json")"
@@ -153,6 +171,7 @@ line="$status: $target: $packages packages, $(count true) known vulnerabilities,
 
 jq --raw-output '.[] | [if .fails then "repair" else "listed" end, .id, .score, .packages, "source: \(.source)", "fixed in: " + (if .fixed == [] then "-" else .fixed | join(", ") end)] | join("  ")' \
   "$work/findings.json"
+[ -z "$python" ] || echo "Python in the image: $python"
 [ "$unchecked" = 0 ] || jq --raw-output '"only in OSV: " + (.unchecked | join(", "))' "$work/authors.json"
 echo "$line"
 [ "$failing" = 0 ]
