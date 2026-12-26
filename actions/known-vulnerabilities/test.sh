@@ -30,7 +30,7 @@ expect() {
 }
 
 # In place of Docker: `run` answers with result.json and the status in `code`, for
-# the interpreter of an image with the version in `python`, if there is one.
+# the interpreter of an image with the versions in `python`, if there is one.
 cat >bin/docker <<'FAKE'
 #!/bin/sh
 case $1 in
@@ -63,7 +63,7 @@ result() {
 # In place of the registries, GitHub and OSV: answers with the file named by the
 # path (with "/" as "_"), otherwise 404.  A file of the same name and ".status"
 # has another status; ".next" names the next page.  `requests` lists the paths.
-# For a question to OSV the version in it belongs to the path.
+# For a question to OSV the version in it, if any, belongs to the path.
 cat >server.py <<'SERVER'
 import http.server, json, os
 
@@ -73,7 +73,7 @@ class Answers(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         question = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.answer("/".join([self.path, question["version"], question.get("page_token", "")]))
+        self.answer("/".join([self.path, question.get("version", ""), question.get("page_token", "")]))
 
     def answer(self, path):
         path = path.strip("/").replace("/", "_")
@@ -104,16 +104,20 @@ for _ in $(seq 50); do [ -s port ] && break; sleep 0.1; done
 url=http://127.0.0.1:$(<port)
 export GITHUB_API_URL=$url/github OSV_URL=$url/osv PYPI_URL=$url NPM_URL=$url/npm CRATES_URL=$url/crates RETRY_PAUSE=0
 
+# tags REPOSITORY START LINE VERSION...: the releases of a program that begin with LINE.
+tags() {
+  printf "refs/tags/$2%s\n" "${@:4}" | jq --raw-input '{ref: .}' | jq --slurp . \
+    >"answers/github_repos_${1/\//_}_git_matching-refs_tags_$2$3"
+}
 # interpreter VERSION TAG...: the Python in the image, and the releases of its line.
 # release TAG [ID...]: what OSV knows about a release; the entries are in `known`.
 known=answers/known
 interpreter() {
-  echo "$1" >python
-  printf '%s\n' "${@:2}" | jq --raw-input '{ref: "refs/tags/v\(.)"}' | jq --slurp . \
-    >"answers/github_repos_python_cpython_git_matching-refs_tags_v${1%.*}."
+  printf 'Python %s\nOpenSSL 3.5.99\nSQLite 3.99.0\n' "$1" >python
+  tags python/cpython v "${1%.*}." "${@:2}"
 }
 release() {
-  jq '{vulns: [.[] | select(.id | IN($ARGS.positional[]))]}' $known --args "${@:2}" >"answers/osv_v1_query_v$1"
+  jq '{vulns: [.[] | select(.id | IN($ARGS.positional[]))]}' $known --args "${@:2}" >"answers/osv_v1_query_$1"
 }
 # rated NUMBER SCORE SEVERITY: GitHub's entry for it, which nobody there has reviewed.
 rated() {
@@ -125,7 +129,10 @@ rated() {
 }
 # One without known vulnerabilities, for the tests of other things.
 echo '[]' >$known
-interpreter 3.99.0 3.99.0; release 3.99.0
+tags openssl/openssl openssl- 3.5. 3.5.99; release openssl-3.5.99
+tags sqlite/sqlite version- 3. 3.99.0
+echo '{"vulns": [{"id": "OLD", "affected": [{"versions": ["version-3.6.0"]}]}]}' >answers/osv_v1_query
+interpreter 3.99.0 3.99.0; release v3.99.0
 
 export IMAGE=some-image
 result Debian:13 7.0 "Debian:13=1.1"; expect 1 "1 to repair" "an image: serious, with a fix"
@@ -151,7 +158,7 @@ rated GHSA-1 null critical
 rated CVE-1 6.1 medium; expect 1 "repair  TEST-1  critical" "an image: the highest of two ratings"
 rated GHSA-1 null unknown
 echo 500 >"answers/github_advisories?cve_id=CVE-1&type=unreviewed.status"
-expect 2 "ratings or the vulnerabilities of Python cannot be read" "an image: GitHub fails"
+expect 2 "ratings or the vulnerabilities of Python and its libraries cannot be read" "an image: GitHub fails"
 rm answers/github_advisories*
 result Go 7.5 "Go=1.1"
 change '.results[0].packages[0] |= (.groups[0].ids = ["ALIAS-1", "TEST-1"]
@@ -180,10 +187,10 @@ rated CVE-2026-103995 2 low
 rated CVE-2026-147483 6.9 medium
 rated CVE-2026-19552 0 low
 open=(PSF-2026-54 PSF-2026-56)
-release 3.14.6 PSF-2026-29 PSF-2026-43 PSF-2026-47 "${open[@]}"
-release 3.14.7 PSF-2026-43 PSF-2026-47 "${open[@]}"
-for patch in 8 9 10; do release 3.14.$patch PSF-2026-47 "${open[@]}"; done
-release 3.14.11 "${open[@]}"
+release v3.14.6 PSF-2026-29 PSF-2026-43 PSF-2026-47 "${open[@]}"
+release v3.14.7 PSF-2026-43 PSF-2026-47 "${open[@]}"
+for patch in 8 9 10; do release v3.14.$patch PSF-2026-47 "${open[@]}"; done
+release v3.14.11 "${open[@]}"
 releases=(3.14.0 3.14.0rc1 3.14.10 3.14.11 3.14.6 3.14.7 3.14.8 3.14.9)
 echo 0 >code
 echo '{"results": [{"packages": [{"package": {"name": "alone", "version": "1.0", "ecosystem": "PyPI"}}]}]}' >result.json
@@ -191,7 +198,7 @@ interpreter 3.14.6 "${releases[@]}"
 expect 1 "repair  PSF-2026-43  9.2  python 3.14.6  source: OSV  fixed in: 3.14.8" "Python 3.14.6: serious, with a fix"
 [[ $output == *"PSF-2026-47  2  python 3.14.6  source: OSV  fixed in: 3.14.11"*"5 known vulnerabilities, 1 to repair"* ]] ||
   { echo "FAILED: the others: $output" >&2 && exit 1; }
-[[ $(<summary.md) == *"Python in the image: 3.14.6"* ]] || { echo "FAILED: the summary: $(<summary.md)" >&2 && exit 1; }
+[[ $(<summary.md) == *"Python in the image: 3.14.6, with OpenSSL 3.5.99 and SQLite 3.99.0"* ]] || { echo "FAILED: the summary: $(<summary.md)" >&2 && exit 1; }
 interpreter 3.14.11 "${releases[@]}"
 expect 0 "2 known vulnerabilities, 0 to repair" "Python 3.14.11: two, without a fix"
 echo '{"vulns": [], "next_page_token": "more"}' >answers/osv_v1_query_v3.14.11
@@ -199,11 +206,82 @@ jq '{vulns: [.[1]]}' $known >answers/osv_v1_query_v3.14.11_more
 expect 0 "listed  PSF-2026-43  9.2  python 3.14.11" "Python: on the second page"
 interpreter 3.14.12 "${releases[@]}"; expect 2 "has no such release" "Python: a version without a release"
 interpreter 3.14.6; expect 2 "has no such release" "Python: a line without releases"
-echo 'Python 3' >python; expect 2 "the version of Python in some-image cannot be read" "Python: an unreadable version"
-rm python; expect 2 "the version of Python in some-image cannot be read" "Python: the interpreter does not start"
+release v3.15.0rc1 PSF-2026-43; release v3.15.0 PSF-2026-43; release v3.15.1rc1; release v3.15.1
+interpreter 3.15.0rc1 3.15.0 3.15.0rc1 3.15.1 3.15.1rc1
+expect 1 "python 3.15.0rc1  source: OSV  fixed in: 3.15.1" "Python: a version before a release"
+[[ $output != *3.15.1rc1* ]] || { echo "FAILED: a version before a release as the fix: $output" >&2 && exit 1; }
+unreadable="the versions of Python and its libraries in some-image cannot be read"
+echo 'Python 3' >python; expect 2 "$unreadable: Python 3" "Python: an unreadable version"
+rm python; expect 2 "$unreadable" "Python: the interpreter does not start"
 interpreter 3.14.6 "${releases[@]}"; rm answers/osv_v1_query_v3.14.6
-expect 2 "vulnerabilities of Python cannot be read" "Python: OSV does not answer"
+expect 2 "vulnerabilities of Python and its libraries cannot be read" "Python: OSV does not answer"
+
+# The libraries inside the Python: entries of OSV on 2026-12-26.
+echo '[{"id": "CVE-2026-63073"}]' >$known
+rated CVE-2026-63073 9.8 critical
+rated CVE-2026-154739 8.5 high
 interpreter 3.99.0 3.99.0
+# libraries OPENSSL SQLITE: their versions in the image.
+libraries() { printf '%s\n' "Python 3.99.0" "$1" "$2" >python; }
+tags openssl/openssl openssl- 3.5. 3.5.0-beta1 3.5.0 3.5.10 3.5.6 3.5.7 3.5.8 3.5.99
+release openssl-3.5.6 CVE-2026-63073; release openssl-3.5.7 CVE-2026-63073; release openssl-3.5.8
+libraries "OpenSSL 3.5.6" "SQLite 3.99.0"
+expect 1 "repair  CVE-2026-63073  9.8  python/openssl 3.5.6  source: OSV  fixed in: 3.5.8" "OpenSSL: serious, with a fix"
+# SQLite: the ranges of five entries.  OSV names only the tags on the trunk.
+jq --null-input '
+  def entry($id; $versions; $events): {id: $id, affected: [{versions: ($versions | map("version-\(.)")),
+    ranges: [{type: "GIT", repo: "https://github.com/sqlite/sqlite", events: [], database_specific: {extracted_events: $events}}]}]};
+  def commit: {range: [{fixed: "2f98790dd224128726c92a5771334d50fbab5f3a"}], source: "REFERENCES_COMMIT"};
+  {vulns: [
+    entry("CVE-2026-154739"; ["3.54.0", "3.55.0"]; [{range: [{introduced: "0"}, {last_affected: "3.55.0"}]}, commit]),
+    entry("CVE-2025-6965"; ["3.49.0", "3.50.0"]; [{range: [{introduced: "0"}, {fixed: "3.50.2"}]}]),
+    entry("CVE-2026-156331"; []; [{range: [{introduced: "3.53.7"}, {fixed: "3.55.0"}]}, commit]),
+    entry("CVE-2026-50812"; ["3.6.0", "3.8.11.1", "3.53.0"]; [commit]),
+    entry("CVE-2026-51296"; []; [{introduced: "3.41.0"}, {last_affected: "3.41.0"}])]}' >answers/osv_v1_query
+rated CVE-2025-6965 7.2 high
+rated CVE-2026-156331 4.8 medium
+rated CVE-2026-50812 5.5 medium
+rated CVE-2026-51296 7.5 high
+tags sqlite/sqlite version- 3. 3.4.0 3.41.0 3.49.1 3.50.0 3.50.2 3.53.0 3.53.4 3.53.7 3.54.0 3.55.0 3.55.1 3.99.0
+# sqlite VERSION NUMBER...: the entries that are found for it, in the order of the log.
+sqlite() {
+  libraries "OpenSSL 3.5.99" "SQLite $1"
+  local version=$1 status=0
+  output=$("$script" 2>&1) || status=$?
+  found=$(sed -nE 's/^(listed|repair)  (CVE-[^ ]+) .*fixed in: (.*)/\2=\3/p' <<<"$output" | sort | paste -sd ' ')
+  [ "$found" = "${*:2}" ] || { echo "FAILED: SQLite $version: expected '${*:2}', got $status: $output" >&2 && exit 1; }
+  passed=$((passed + 1))
+  echo "ok    SQLite $version"
+}
+sqlite 3.49.1 CVE-2025-6965=3.50.2 CVE-2026-154739=3.99.0 CVE-2026-50812=3.54.0
+sqlite 3.50.2 CVE-2026-154739=3.99.0 CVE-2026-50812=3.54.0
+sqlite 3.53.4 CVE-2026-154739=3.99.0 CVE-2026-50812=3.54.0
+sqlite 3.53.7 CVE-2026-154739=3.99.0 CVE-2026-156331=3.55.0 CVE-2026-50812=3.54.0
+sqlite 3.41.0 CVE-2025-6965=3.50.2 CVE-2026-154739=3.99.0 CVE-2026-50812=3.54.0 CVE-2026-51296=3.49.1
+sqlite 3.99.0
+libraries "OpenSSL 3.5.99" "SQLite 3.49.1"
+expect 1 "repair  CVE-2025-6965  7.2  python/sqlite 3.49.1  source: OSV  fixed in: 3.50.2" "SQLite: serious, with a fix"
+tags sqlite/sqlite version- 3. 3.55.0 3.55.1
+libraries "OpenSSL 3.5.99" "SQLite 3.55.0"
+expect 0 "listed  CVE-2026-154739  8.5  python/sqlite 3.55.0  source: OSV  fixed in: -" "SQLite: a later release that may not have the fix"
+[[ $output == *"Python in the image: 3.99.0, with OpenSSL 3.5.99 and SQLite 3.55.0"* ]] ||
+  { echo "FAILED: the versions in the log: $output" >&2 && exit 1; }
+sqlite 3.55.1 CVE-2026-154739=-
+echo '{}' >answers/osv_v1_query; expect 2 "nothing about sqlite" "SQLite: OSV knows nothing at all"
+echo '{"vulns": [{"id": "CVE-2026-50812"}]}' >answers/osv_v1_query
+sqlite 3.55.1 CVE-2026-50812=-
+tags sqlite/sqlite version- 3. 3.99.0
+echo '{"vulns": [{"id": "OLD", "affected": [{"versions": ["version-3.6.0"]}]}]}' >answers/osv_v1_query
+libraries "OpenSSL 3.5.100" "SQLite 3.99.0"; expect 2 "openssl/openssl has no such release" "OpenSSL: a version without a release"
+libraries "OpenSSL 3.5.99" "SQLite 3.98.0"; expect 2 "sqlite/sqlite has no such release" "SQLite: a version without a release"
+libraries "LibreSSL 4.2.0" "SQLite 3.99.0"; expect 2 "$unreadable" "OpenSSL: another library in its place"
+libraries "OpenSSL 3" "SQLite 3.99.0"; expect 2 "$unreadable" "OpenSSL: an unreadable version"
+libraries "OpenSSL 3.5.99" "SQLite "; expect 2 "$unreadable" "SQLite: an unreadable version"
+# GitHub may answer in pages.
+mv answers/github_repos_openssl_openssl_git_matching-refs_tags_openssl-3.5. answers/github_second
+echo '[]' >answers/github_repos_openssl_openssl_git_matching-refs_tags_openssl-3.5.
+echo github/second >answers/github_repos_openssl_openssl_git_matching-refs_tags_openssl-3.5..next
+libraries "OpenSSL 3.5.99" "SQLite 3.99.0"; expect 0 "0 to repair" "OpenSSL: the release is on the second page"
 
 unset IMAGE
 expect 2 "name LOCKFILES or an IMAGE" "nothing to scan"
@@ -520,7 +598,7 @@ import sys
 sys.path.insert(0, sys.argv[1])
 sys.dont_write_bytecode = True
 from authors import advisories, matches, osv_decides, repository
-from gaps import python, rating, vulnerabilities
+from gaps import findings, rating, vulnerabilities
 
 for package, expected in [
     (("PyPI", "urllib3", "2.8.0"), "urllib3/urllib3"),
@@ -536,10 +614,19 @@ if matches(package, found["GHSA-rhw4-jf8v-p749"]) != ["2.8.1"]:
 if advisories("encode/starlette") is None:  # Moved to another owner.
     sys.exit("FAILED: a repository that moved")
 old = ("PyPI", "jinja2", "2.4.1")
-if not vulnerabilities("v3.14.6").get("PSF-2026-43") or "PSF-2026-43" in vulnerabilities("v3.14.8"):
-    sys.exit("FAILED: the real OSV for Python")
-if not any(finding["fixed"] for finding in python("3.14.6", {})):
+for program, number, version, repaired in [
+    ("python", "PSF-2026-43", "3.14.6", "3.14.8"),
+    ("openssl", "CVE-2026-63073", "3.5.7", "3.5.8"),
+]:
+    if number not in vulnerabilities(program, version) or number in vulnerabilities(program, repaired):
+        sys.exit(f"FAILED: the real OSV for {program}")
+if ["3.14.8"] not in [finding["fixed"] for finding in findings("python", "3.14.6", {})]:
     sys.exit("FAILED: the real releases of Python")
+if ["3.5.10"] not in [finding["fixed"] for finding in findings("openssl", "3.5.9", {})]:
+    sys.exit("FAILED: the real releases of OpenSSL")
+# OSV does not name this release for it.
+if ["3.50.2"] not in [finding["fixed"] for finding in findings("sqlite", "3.49.1", {}) if finding["id"] == "CVE-2025-6965"]:
+    sys.exit("FAILED: the real releases or ranges of SQLite")
 if rating(["CVE-2026-19445"], {}).get("severity") != "critical":
     sys.exit("FAILED: the real rating of GitHub")
 if rating(["GHSA-8r7q-cvjq-x353"], {}).get("severity") is None or rating(["GHSA-rqrp-8cg2-5958"], {}):  # One that GitHub does not have.
