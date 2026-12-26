@@ -1,0 +1,36 @@
+# The page of gomoku-web opens this form with `versions` and `browser` in the
+# address: do not rename the file or those two ids without changing the page.
+name: Problem z grą / Problem with the game
+description: Coś na stronie Gomoku nie działa. / Something on the Gomoku website does not work.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Zgłoszenie jest publiczne: nie podawaj danych osobowych. Pisz po polsku lub po angielsku.
+
+        The report is public: leave out personal data. Write in Polish or English.
+  - type: textarea
+    id: what
+    attributes:
+      label: Co się stało, a co powinno? / What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Jak to powtórzyć? / How can it be repeated?
+      description: >-
+        Jeśli chodzi o ruch lub partię, dołącz plik z przycisku „Zapisz partię”. /
+        If it is about a move or a game, attach the file from "Save game".
+  - type: textarea
+    id: versions
+    attributes:
+      label: Wersje / Versions
+      description: >-
+        Strona wpisuje je sama; są też w oknie „O stronie”. /
+        The page fills them in; they are also in "About".
+  - type: input
+    id: browser
+    attributes:
+      label: Przeglądarka i urządzenie / Browser and device
