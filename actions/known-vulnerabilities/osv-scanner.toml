@@ -1,5 +1,6 @@
-# Known vulnerabilities that do not reach the website.  Each entry needs an id,
-# a reason and a last day; from that day on the check fails again.  Look at the
+# Known vulnerabilities that do not reach the website, or that Dominik accepted
+# for a time; then the reason says where it does.  Each entry needs an id, a
+# reason and a last day; from that day on the check fails again.  Look at the
 # reason anew before you move the day.
 
 [[IgnoredVulns]]
@@ -55,4 +56,4 @@ reason = "golang.org/x/crypto in Caddy 2.11.9: the package openpgp is no longer 
 [[IgnoredVulns]]
 id = "GO-2026-7051"
 effectiveUntil = 2027-01-31
-reason = "Go 1.27.3 in Caddy 2.11.9: a long server name in a TLS handshake takes seconds of computing time. It does reach an edge that ends TLS itself (compose.https.yaml), so do not put that on the internet. Behind a proxy that ends TLS, and in gomoku-web, Caddy refuses such a name. The website is not public yet; waits for an official Caddy with Go 1.27.5 (gomoku-deploy#55)."
+reason = "golang.org/x/net 0.60.0 and Go 1.27.3 in Caddy 2.11.9: a long server name in a TLS handshake takes seconds of computing time. It does reach an edge that ends TLS itself (compose.https.yaml), so do not put that on the internet. Behind a proxy that ends TLS, and in gomoku-web, Caddy refuses such a name. The website is not public yet; waits for an official Caddy with x/net 0.64.0 and Go 1.27.5 or newer (gomoku-deploy#55)."

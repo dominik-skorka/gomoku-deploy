@@ -162,6 +162,13 @@ by the container's user 1000.
 
 ## On the internet
 
+> [!WARNING]
+> Not yet with `compose.https.yaml`: a stranger can keep its Caddy busy with a few
+> connections ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)).  An official
+> Caddy with the fix does not exist yet
+> ([#55](https://github.com/dominik-skorka/gomoku-deploy/issues/55)).  Behind a
+> proxy that ends TLS the site is not affected.
+
 From one machine with a domain that leads to it, and ports 80 and 443 open:
 
 ```bash
