@@ -102,7 +102,20 @@ def order(version):
 
 
 COMPARATOR = re.compile(rf"(<=|>=|==|<|>|=)?\s*v?({VERSION})(?:\s*(>=|>)(?=\s*,))?(?=[\s,]|$)", re.IGNORECASE)
-SPAN = re.compile(r"v?(\d+(?:\.\d+)+)\s*-\s*v?(\d+(?:\.\d+)+)", re.IGNORECASE)
+SPAN = re.compile(r"v?(\d+(?:\.\d+)+)\s*-\s*v?(\d+(?:\.\d+)+)(?=[\s,]|$)", re.IGNORECASE)
+SEPARATOR = re.compile(r"[\s,]*")
+# "1.0-latest" and "1.0.0-beta.1-1.1.0" are ranges in the words of somebody, not
+# versions.  The second form is that of a Go version without a tag.
+LABEL = re.compile(
+    r"[-_.]?(a|alpha|b|beta|c|rc|pre|preview|dev|post|canary|next|nightly|experimental|insiders|snapshot)(?![a-z])"
+    r"(?!.*-v?\d+\.\d).*|-(?:[\w.]+\.)?\d{14}-[0-9a-f]{12}"
+)
+
+
+def order_in_text(version):
+    """The key of a version that somebody wrote in a range; None if it may be something else."""
+    suffix = re.sub(r"^v?\d+(\.\d+)*", "", version.lower().split("+")[0])
+    return order(version) if not suffix or LABEL.fullmatch(suffix) else None
 
 
 def ranges(text):
@@ -113,22 +126,24 @@ def ranges(text):
     found = []
     for part in re.split(r"\|\||;", text or ""):
         part = part.strip()
-        span = SPAN.fullmatch(part)
-        if span:
-            part = f">= {span[1]}, <= {span[2]}"
         comparators, position = [], 0
         while position < len(part):
-            match = COMPARATOR.match(part, position)
-            if not match or (match[1] and match[3]):
-                return None
-            comparators.append((match[1] or match[3] or "=", order(match[2])))
-            position = re.compile(r"[\s,]*").match(part, match.end()).end()
-        if not comparators:
+            match = SPAN.match(part, position)
+            if match:
+                comparators += [(">=", order(match[1])), ("<=", order(match[2]))]
+            else:
+                match = COMPARATOR.match(part, position)
+                if not match or (match[1] and match[3]):
+                    return None
+                comparators.append((match[1] or match[3] or "=", order_in_text(match[2])))
+            position = SEPARATOR.match(part, match.end()).end()
+        if not comparators or any(key is None for _, key in comparators):
             return None
+        # "< 2.0, >= 1.0"
+        if [operator[0] for operator, _ in comparators] == ["<", ">"] and comparators[1][1] < comparators[0][1]:
+            comparators.reverse()
         lower = None
         for operator, key in comparators:
-            if key is None:
-                return None
             if operator in (">", ">="):
                 if lower:
                     found.append([lower])
@@ -207,6 +222,12 @@ def github(*addresses):
     return None
 
 
+def alike(name, home):
+    """Whether a repository is named after the package."""
+    package, project = (re.sub(r"[^a-z0-9]", "", text.lower()) for text in (name, (home or "/").split("/")[1]))
+    return bool(project) and (package in project or project in package)
+
+
 crates_lock = threading.Lock()
 
 
@@ -217,8 +238,12 @@ def repository(package):
     if ecosystem == "PyPI":
         info = ((get(f"{PYPI}/pypi/{name}/{version}/json")[0] or {}).get("info")) or {}
         links = {key.lower(): url for key, url in (info.get("project_urls") or {}).items()}
-        first = [url for key, url in links.items() if re.search(r"source|repo|code|github", key)]
-        return github(*first, info.get("home_page"), *links.values())
+        # "Code of Conduct" may lead elsewhere, "Theme" to the repository of others.
+        source = r"(the )?(source( ?code)?|code|(git|github|source|code)? ?(repository|repo)|github|git)"
+        first = [url for key, url in links.items() if re.fullmatch(source, key)]
+        home = [info.get("home_page"), *(url for key, url in links.items() if re.fullmatch(r"home ?-?page|home", key))]
+        others = [url for url in links.values() if alike(name, github(url))]
+        return github(*first, *home, *others)
     if ecosystem == "npm":
         data = get(f"{NPM}/{name}/{version}")[0] or {}
         source = data.get("repository")
@@ -267,17 +292,32 @@ def matches(package, advisory):
         patched = fixes(entry.get("patched_versions"))
         if affected(version, entry.get("vulnerable_version_range"), patched):
             hit = True
-            fixed.update(patched)
+            fixed.update(fix for fix in patched if ecosystem != "Go" or same_major(name, version, fix))
     return sorted(fixed) if hit else None
 
 
+def same_major(module, version, fix):
+    """Whether a Go module can take the fix: another major version is another module."""
+    ours, theirs = (int(re.match(r"v?(\d+)", text)[1]) for text in (version, fix))
+    path = re.search(r"/v(\d+)$", module)
+    return theirs == int(path[1]) if path else max(theirs, 1) == max(ours, 1)
+
+
 def osv_decides(package, advisory):
-    """Whether OSV knows the advisory for this package.  The scanner did not report it."""
-    for name in (advisory["ghsa_id"], advisory.get("cve_id")):
-        record = get(f"{OSV}/v1/vulns/{name}")[0] if name else None
+    """Whether OSV knows the versions of this package.  The scanner did not report them.
+
+    Only under the exact name, as the scanner compares it: a Go module "…/v2" is
+    not found under the name without "/v2".
+    """
+    ecosystem, name, _ = package
+    exact = (lambda text: re.sub(r"[-_.]+", "-", text).lower()) if ecosystem == "PyPI" else str
+    for number in (advisory["ghsa_id"], advisory.get("cve_id")):
+        record = get(f"{OSV}/v1/vulns/{number}")[0] if number else None
         for entry in (record or {}).get("affected") or []:
             product = entry.get("package") or {}
-            if product.get("ecosystem") == package[0] and same_name(package[0], package[1], product["name"]):
+            if product.get("ecosystem") != ecosystem or exact(product["name"]) != exact(name):
+                continue
+            if entry.get("versions") or entry.get("ranges"):
                 return True
     return False
 
@@ -285,19 +325,15 @@ def osv_decides(package, advisory):
 def main(path):
     with open(path, encoding="utf-8") as file:
         scanned = [package for result in json.load(file)["results"] for package in result["packages"]]
-    known = {
-        name
-        for package in scanned
-        for group in package.get("groups") or []
-        for name in [*group["ids"], *(group.get("aliases") or [])]
-    }
-    packages = sorted(
-        {
-            (package["package"]["ecosystem"], package["package"]["name"], package["package"]["version"])
-            for package in scanned
-            if package["package"]["ecosystem"] in ECOSYSTEMS.values()
-        }
-    )
+    # What the scanner reported, for each package: it may know an advisory for one of two.
+    known = {}
+    for entry in scanned:
+        package = tuple(entry["package"][key] for key in ("ecosystem", "name", "version"))
+        if package[0] in ECOSYSTEMS.values():
+            numbers = known.setdefault(package, set())
+            for group in entry.get("groups") or []:
+                numbers.update(group["ids"], group.get("aliases") or [])
+    packages = sorted(known)
     with ThreadPoolExecutor(8) as pool:
         homes = dict(zip(packages, pool.map(repository, packages)))
         names = sorted({name for name in homes.values() if name})
@@ -310,7 +346,7 @@ def main(path):
             unchecked.append(f"{package[1]} {package[2]}")
             continue
         for advisory in found:
-            if known & {advisory["ghsa_id"], advisory.get("cve_id")}:
+            if known[package] & {advisory["ghsa_id"], advisory.get("cve_id")}:
                 continue
             fixed = matches(package, advisory)
             if fixed is None or osv_decides(package, advisory):

@@ -111,8 +111,13 @@ jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" --
        fixed: ([$all[] | select(.id as $id | $ids | index($id)) | fixes($package)[]] | unique),
        source: "OSV", url: "https://osv.dev/vulnerability/\($ids[0])"}]
   | . + $authors[0].findings
-  | group_by(.id)
-  | map({id: .[0].id, source: .[0].source, url: .[0].url, severity: .[0].severity,
+  # Together what shares a number; the ones of OSV come first.
+  | reduce .[] as $finding ([];
+      ([$finding.id, $finding.aliases[]] | unique) as $numbers
+      | map(select(any(.[]; [.id, .aliases[]] - $numbers != [.id, .aliases[]]))) as $same
+      | . - $same + [($same | add // []) + [$finding]])
+  | map({id: .[0].id, source: (map(.source) | unique | join(", ")), url: .[0].url,
+         severity: (map(.severity // empty) | first // null),
          aliases: ([.[].id, .[].aliases[]] | unique),
          packages: (map("\(.package) \(.version)") | unique | join(", ")),
          score: (map(.score) | max), fixed: (map(.fixed[]) | unique)})

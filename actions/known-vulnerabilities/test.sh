@@ -73,6 +73,8 @@ class Answers(http.server.BaseHTTPRequestHandler):
             return open("answers/" + path + end, "rb").read() if os.path.exists("answers/" + path + end) else None
         body = read("")
         self.send_response(int(read(".status") or (404 if body is None else 200)))
+        if read(".status") == b"403\n":
+            self.send_header("X-RateLimit-Remaining", "0")
         if read(".next"):
             self.send_header("Link", f'<http://127.0.0.1:{self.server.server_port}/{read(".next").decode().strip()}>; rel="next"')
         self.end_headers()
@@ -144,7 +146,7 @@ import sys
 
 sys.path.insert(0, sys.argv[1])
 sys.dont_write_bytecode = True
-from authors import affected, fixes, github, readable_name, same_name
+from authors import affected, fixes, github, readable_name, same_major, same_name
 
 for version, text, patched, expected in [
     ("2.8.0", ">=1.26.0, <2.8.1", "2.8.1", True),
@@ -176,6 +178,12 @@ for version, text, patched, expected in [
     ("1.0", "< 1.2 || >= 2.0, < 2.3", "2.3", True),
     ("1.5", "< 1.2 || >= 2.0, < 2.3", "2.3", False),
     ("9.0", ">= 2.0", "", True),
+    ("1.5", "< 2.0, >= 1.0", "2.0", True),
+    ("2.1", "< 2.0, >= 1.0", "2.0", False),
+    ("0.1.5", "0.1.0-0.2.0, 0.3.0 - 0.4.0", "", True),
+    ("0.2.5", "0.1.0-0.2.0, 0.3.0 - 0.4.0", "", False),
+    ("8.4.0-canary-abc-20260101", "< 8.4.0-next.1", "", True),
+    ("0.0.0-20240102030405-abcdef012345", "= 0.0.0-20240102030405-abcdef012345", "", True),
     # Unreadable: a match, unless ours has every fix.
     ("1.5", "all versions before the rewrite", "", True),
     ("1.5", "1.x", "2.0", True),
@@ -186,6 +194,11 @@ for version, text, patched, expected in [
     ("1.5", "", "1.6", True),
     ("1.5", ">= 2, < 1", "", True),
     ("1.5", "!= 1.6", "", True),
+    ("1.0.5", "1.0.0-beta.1-1.1.0", "", True),
+    ("1.5", "1-2", "", True),
+    ("1.5", "1.0-latest", "", True),
+    ("2.0.0", "1.0.0-onwards", "", True),
+    ("1.0.5", "< 1.0.0-1.1.0", "", True),
     ("unknown", "< 1.0", "1.0", True),
     ("6.2.8", "?", ">=6.2.7, <6.3.0", False),
 ]:
@@ -203,6 +216,15 @@ for ecosystem, ours, theirs, expected in [
 ]:
     if same_name(ecosystem, ours, theirs) != expected:
         sys.exit(f"FAILED: the names {ours} and {theirs}")
+for module, version, fix, expected in [
+    ("github.com/a/b/v3", "3.0.5", "4.1.7", False),
+    ("github.com/a/b/v3", "3.0.5", "3.0.6", True),
+    ("github.com/a/b", "0.9.0", "1.0.0", True),
+    ("github.com/a/b", "1.9.0", "2.0.0", False),
+    ("github.com/a/b", "4.1.0+incompatible", "4.1.1", True),
+]:
+    if same_major(module, version, fix) != expected:
+        sys.exit(f"FAILED: {module} {version} fixed in {fix}")
 for ecosystem, text, expected in [
     ("Go", "https://github.com/smallstep/certificates ( Go )", "github.com/smallstep/certificates"),
     ("Go", "https://github.com/smallstep/certificates", "github.com/smallstep/certificates"),
@@ -279,16 +301,28 @@ rm $list.next; real_one >$list
 
 # Both sources.
 osv=answers/osv_v1_vulns_GHSA-rhw4-jf8v-p749
-echo '{"affected": [{"package": {"ecosystem": "PyPI", "name": "urllib3"}}]}' >$osv
+echo '{"affected": [{"package": {"ecosystem": "PyPI", "name": "urllib3"}, "versions": ["2.7.0"]}]}' >$osv
 expect 0 "0 known vulnerabilities" "authors: OSV knows it, and that this version is not affected"
-echo '{"affected": [{"package": {"ecosystem": "PyPI", "name": "other"}}]}' >$osv
+echo '{"affected": [{"package": {"ecosystem": "PyPI", "name": "other"}, "versions": ["2.7.0"]}]}' >$osv
 expect 1 "GHSA-rhw4-jf8v-p749" "authors: OSV knows it only for another package"
+echo '{"affected": [{"package": {"ecosystem": "PyPI", "name": "urllib3"}}]}' >$osv
+expect 1 "GHSA-rhw4-jf8v-p749" "authors: OSV knows it without versions"
 rm $osv
 echo 1 >code
 jq '.results[0].packages[0] += {groups: [{ids: ["PYSEC-1"], aliases: ["CVE-2026-141412"], max_severity: "8.2"}],
   vulnerabilities: [{id: "PYSEC-1", affected: []}]}' result.json >changed.json && mv changed.json result.json
 expect 1 ", 1 known vulnerabilities, 1 to repair" "both sources: reported once"
 [[ $output == *"PYSEC-1  8.2  urllib3 2.8.0  source: OSV"* ]] || { echo "FAILED: the source: $output" >&2 && exit 1; }
+
+# OSV has it only for another package, which has no fix.
+clean 2.8.0
+echo 1 >code
+jq '.results[0].packages += [{package: {name: "other", version: "1.0", ecosystem: "PyPI"},
+  groups: [{ids: ["PYSEC-1"], aliases: ["CVE-2026-141412"], max_severity: "8.2"}],
+  vulnerabilities: [{id: "PYSEC-1", affected: []}]}]' result.json >changed.json && mv changed.json result.json
+LOCKFILES='' IMAGE=some-image expect 1 \
+  "repair  PYSEC-1  8.2  other 1.0, urllib3 2.8.0  source: OSV, author  fixed in: 2.8.1" "both sources: two packages, one known to OSV"
+[[ $output == *", 1 known vulnerabilities, 1 to repair"* ]] || { echo "FAILED: reported twice: $output" >&2 && exit 1; }
 
 # The rule for images.
 unset LOCKFILES
@@ -311,7 +345,7 @@ echo '{"repository": {"url": "git+https://github.com/some/part.git"}}' >"answers
 echo '{"repository": "gone/gone"}' >answers/npm_gone_1.0.0
 echo '{"crate": {"repository": "https://github.com/some/thing"}}' >answers/crates_api_v1_crates_thing
 echo '{"info": {"project_urls": null, "home_page": "https://example.com"}}' >answers/pypi_alone_1.0_json
-named() { advisory "$1" "$2" "$3" 9.0.0 | jq --slurp --arg ecosystem "$4" '.[0].vulnerabilities[0].package.ecosystem = $ecosystem'; }
+named() { advisory "$1" "$2" "$3" 9.0.0 | jq --slurp --arg ecosystem "$4" '.[0].cve_id = null | .[0].vulnerabilities[0].package.ecosystem = $ecosystem'; }
 named GHSA-1 @some/part "< 9.0.0" npm >answers/github_repos_some_part_security-advisories
 named GHSA-2 thing "< 9.0.0" rust >answers/github_repos_some_thing_security-advisories
 named GHSA-3 github.com/some/tool/v2 "< 9.0.0" go >answers/github_repos_some_tool_security-advisories
@@ -319,9 +353,26 @@ expect 1 "7 packages, 3 known vulnerabilities, 3 to repair" "authors: npm, crate
 [[ $output == *"only in OSV: golang.org/x/net 0.1.0, alone 1.0, gone 1.0.0"* ]] || { echo "FAILED: not listed: $output" >&2 && exit 1; }
 [[ $(tail -3 summary.md) == *"(3): golang.org/x/net 0.1.0, alone 1.0, gone 1.0.0"* ]] || { echo "FAILED: the summary: $(<summary.md)" >&2 && exit 1; }
 
+# OSV has it only under the name without the major version; the scanner misses that.
+echo '{"affected": [{"package": {"ecosystem": "Go", "name": "github.com/some/tool"}, "versions": ["2.0.0"]}]}' \
+  >answers/osv_v1_vulns_GHSA-3
+named GHSA-3 github.com/some/tool "< 9.0.0" go >answers/github_repos_some_tool_security-advisories
+expect 1 "repair  GHSA-3  8.2  github.com/some/tool/v2 2.0.0  source: author  fixed in: -" "authors: a Go module that OSV names otherwise"
+
+# Links of a package that lead to other repositories.
+clean 2.8.0; real_one >$list
+links() { jq --null-input "{info: {project_urls: $1}}" >answers/pypi_urllib3_2.8.0_json; }
+links '{"Code of Conduct": "https://github.com/some/.github", "Source": "https://github.com/urllib3/urllib3"}'
+expect 1 "GHSA-rhw4-jf8v-p749" "authors: the link to the source, not to the code of conduct"
+links '{"Theme": "https://github.com/some/thing", "Issues": "https://github.com/urllib3/urllib3/issues"}'
+expect 1 "GHSA-rhw4-jf8v-p749" "authors: a link to the issues of a repository named after the package"
+links '{"Theme": "https://github.com/some/thing"}'
+expect 0 "only in OSV: urllib3 2.8.0" "authors: only a link to something else"
+
 # A service that does not answer.
 clean 2.8.0; real_one >$list
-for status in 403 429 500; do
+echo 403 >$list.status; expect 2 "status 403, the limit of requests is used up" "GitHub: the limit is used up"
+for status in 401 429 500; do
   echo $status >$list.status; expect 2 "authors cannot be read" "GitHub answers with $status"
 done
 rm $list.status
