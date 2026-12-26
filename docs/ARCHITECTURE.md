@@ -1,14 +1,14 @@
 # Architecture
 
 How the Gomoku website is put together and operated.  Each component has its
-own repository, with the Dockerfile of its image:
-[gomoku](https://github.com/dominik-skorka/gomoku) (engines and REST API in Python),
-[gomoku-rs](https://github.com/dominik-skorka/gomoku-rs) (the same in Rust) and
-[gomoku-web](https://github.com/dominik-skorka/gomoku-web) (the page).  This repository says which versions of
+own repository, with the Dockerfile of its image; the
+[README](../README.md#repositories) has the map of all of them and of their
+documentation.  This repository says which versions of
 them run together, and holds what belongs to none of them: Compose, the edge
-proxy, and the servers and levels of the website.  Why:
-[ADR 0001](adr/0001-separate-repositories.md).  How to run it:
-[README.md](../README.md).
+proxy, the servers and levels of the website, and the documentation of the
+whole.  Why: [ADR 0001](adr/0001-separate-repositories.md) and
+[ADR 0004](adr/0004-entrance-to-the-project.md).  How to run it:
+[README](../README.md#run-it).
 
 ## Goals
 

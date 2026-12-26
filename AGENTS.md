@@ -235,7 +235,7 @@ When resuming, re-read the live issue, PR and branch state first; Dominik or ano
 | `actions/component-image/` | GitHub action with which the components publish the image of every commit of their default branch, and its tests (need Docker) |
 | `actions/component-release/` | GitHub action with which the components and this repository check and publish their releases, and its tests |
 | `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files, its exceptions and its tests (need Docker) |
-| `docs/ARCHITECTURE.md`, `docs/adr/` | Architecture, operating, decisions |
+| `README.md`, `docs/` | Entrance to the whole project: map of all repositories and of their documentation; architecture, operating, decisions |
 
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
 
@@ -262,6 +262,7 @@ After publishing, check in addition that `release.json` and `config.json` attach
 - The components pin `actions/component-release` and `actions/component-image` to one commit of `main`. After a change, update that commit in each of them.
 - `gomoku` and `gomoku-web` pin `actions/known-vulnerabilities` in the same way, exceptions included. An exception in its `osv-scanner.toml` says why the vulnerability does not reach the website, and ends after about three months. Dominik accepts each one.
 - Never delete an image from GHCR: a release may need it.
+- Documentation about more than one component belongs in `docs/` here, about one component in its repository. When a repository, or a document that the README lists, is added, moved or removed, update the map in the README.
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
 - Change a component only with `scripts/pin.sh COMPONENT COMMIT`, never by hand. Never pin a commit that exists only on a branch of an open PR.
 - After a release, the first PR that changes Compose, `config/` or `deploy/` also sets the next `X.Y.Z-dev` with `date` null in `config/release.json`.
