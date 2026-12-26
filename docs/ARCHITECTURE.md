@@ -292,17 +292,24 @@ when they run together is checked here, in CI on every pull request:
   an edge that shows another version.
 
 Apart from that, a daily run looks for known vulnerabilities
-(`actions/known-vulnerabilities`): in the four images, and in the packages of the
-browser check.  It has two sources.  osv-scanner asks the database
-[OSV](https://osv.dev); but in 2026 an advisory reached it a median of 11.5 days
+(`actions/known-vulnerabilities`): in the four images, in the crates of the Rust
+server (its program does not name them, so from `Cargo.lock` of the commit in
+`config/release.json`), and in the packages of the browser check.  It has two
+sources.  osv-scanner asks the database [OSV](https://osv.dev); but in 2026 an advisory reached it a median of 11.5 days
 after its author published it (32 advisories of 9 projects).  So the action also
 reads the advisories in the repositories of the packages on GitHub, for PyPI, npm,
 crates.io and Go modules on `github.com`.  Where OSV knows an advisory for a
 package, OSV decides: its version ranges are data, those of the authors free
 text.  Packages of Debian and Alpine, and those without a known repository, are
-looked up only in OSV.  An image fails only for a serious one with a
-fix.  Debian leaves some open for months, and a check that is always red would
-soon be ignored; those are listed.  Packages in a lock file fail for every one.
+looked up only in OSV.  The Python in an image belongs to no package, so the
+action starts it, reads its version and asks OSV for that release of
+`python/cpython`; the libraries inside it, such as OpenSSL, are not checked.
+
+An image fails only for a serious one with a fix.  OSV has no score for Go and
+Python themselves; then the highest rating by the author or in
+[GitHub's database](https://github.com/advisories) counts, and one that nobody has
+rated is treated as serious.  Debian leaves some open for months, and a check that
+is always red would soon be ignored; those are listed.  Packages in a lock file fail for every one.
 [What to do when it fails](DEPLOYMENT.md#when-the-daily-check-finds-a-vulnerability).
 
 ## Operating

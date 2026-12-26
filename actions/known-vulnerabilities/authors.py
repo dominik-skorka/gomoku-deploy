@@ -6,11 +6,12 @@
 RESULT is the JSON of osv-scanner, with all packages.  OSV gets an advisory
 days or weeks after its author publishes it, so this asks the repository of each
 package on GitHub.  Prints JSON: `findings`, which the scanner did not report,
-and `unchecked`, the packages without a repository that can be asked.
+`ratings`, what the authors say about those it did report, and `unchecked`, the
+packages without a repository that can be asked.
 
 Names and version ranges in advisories are free text.  One that cannot be read
-counts as a match, a range only if our version lacks a fix.  Where OSV knows the advisory and the
-package, OSV decides.
+counts as a match, a range only if our version lacks a fix.  Where OSV knows the
+advisory and the package, OSV decides.
 
 Ends with an error when a service does not answer: then nothing is known.
 Needs only Python itself.  GITHUB_TOKEN raises GitHub's limit from 60 to at least
@@ -44,16 +45,23 @@ class Broken(Exception):
     """The scan did not work."""
 
 
-def get(url):
-    """The JSON at `url` and the address of the next page; (None, None) if there is none."""
+def get(url, question=None):
+    """The JSON at `url` and the address of the next page; (None, None) if there is none.
+
+    With a `question` it is sent as JSON.
+    """
     headers = {"User-Agent": "known-vulnerabilities", "Accept": "application/json"}
     if TOKEN and url.startswith(GITHUB + "/"):
         headers["Authorization"] = f"Bearer {TOKEN}"
+    body = None
+    if question is not None:
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(question).encode()
     for attempt in range(3):
         if attempt:
             time.sleep(PAUSE * attempt)
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as answer:
+            with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=20) as answer:
                 following = re.search(r'<([^>]+)>;\s*rel="next"', answer.headers.get("Link") or "")
                 return json.load(answer), following and following[1]
         except urllib.error.HTTPError as error:
@@ -108,7 +116,7 @@ SEPARATOR = re.compile(r"[\s,]*")
 # versions.  The second form is that of a Go version without a tag.
 WORD = r"(?:a|alpha|b|beta|c|rc|pre|preview|dev|post|canary|next|nightly|experimental|insiders|snapshot)(?![a-z])"
 LABEL = re.compile(
-    rf"(?!.*-\d+\.\d)[-_.]?{WORD}(?:[-_.]?(?:\d+(?![0-9a-z])|{WORD}|[0-9a-f]{{7,40}}(?![0-9a-z])))*"
+    rf"(?!.*-\d+\.\d)[-_.]?{WORD}(?:[-_.]?(?:\d+(?![0-9a-z])|{WORD}|(?=\d*[a-f])[0-9a-f]{{7,40}}(?![0-9a-z])))*"
     r"|-(?:[\w.]+\.)?\d{14}-[0-9a-f]{12}"
 )
 
@@ -346,7 +354,7 @@ def main(path):
         names = sorted({name for name in homes.values() if name})
         published = dict(zip(names, pool.map(advisories, names)))
 
-    findings, unchecked = [], []
+    findings, unchecked, ratings = [], [], {}
     for package in packages:
         found = published.get(homes[package])
         if found is None:
@@ -354,6 +362,10 @@ def main(path):
             continue
         for advisory in found:
             if known[package] & {advisory["ghsa_id"], advisory.get("cve_id")}:
+                if advisory.get("severity"):
+                    entry = {"score": score(advisory), "severity": advisory["severity"]}
+                    for number in filter(None, (advisory["ghsa_id"], advisory.get("cve_id"))):
+                        ratings.setdefault(number, []).append(entry)
                 continue
             fixed = matches(package, advisory)
             if fixed is None or osv_decides(package, advisory):
@@ -371,7 +383,7 @@ def main(path):
                     "url": f"https://github.com/{homes[package]}/security/advisories/{advisory['ghsa_id']}",
                 }
             )
-    json.dump({"findings": findings, "unchecked": unchecked, "repositories": len(names)}, sys.stdout)
+    json.dump({"findings": findings, "ratings": ratings, "unchecked": unchecked}, sys.stdout)
 
 
 if __name__ == "__main__":
