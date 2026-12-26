@@ -57,3 +57,28 @@ reason = "golang.org/x/crypto in Caddy 2.11.9: the package openpgp is no longer 
 id = "GO-2026-7051"
 effectiveUntil = 2027-01-31
 reason = "golang.org/x/net 0.60.0 and Go 1.27.3 in Caddy 2.11.9: a long server name in a TLS handshake takes seconds of computing time. It does reach an edge that ends TLS itself (compose.https.yaml), so do not put that on the internet. Behind a proxy that ends TLS, and in gomoku-web, Caddy refuses such a name. The website is not public yet; waits for an official Caddy with x/net 0.64.0 and Go 1.27.5 or newer (gomoku-deploy#55)."
+
+[[IgnoredVulns]]
+id = "GHSA-5h7v-3586-wm8c"
+effectiveUntil = 2027-03-31
+reason = "smallvec 1.16 in gomoku-rs: unsound SmallVec::leak. Version 1 has no such function; by its author it was only in the branch of 2.0."
+
+[[IgnoredVulns]]
+id = "GHSA-3752-7rr2-r6rm"
+effectiveUntil = 2027-03-31
+reason = "smallvec 1.16 in gomoku-rs: unsound SmallVec::leak with an allocator of one's own. Version 1 has neither."
+
+[[IgnoredVulns]]
+id = "GHSA-rpjf-r47f-8jh3"
+effectiveUntil = 2027-03-31
+reason = "smallvec 1.16 in gomoku-rs: memory freed by the wrong allocator. Version 1 has no choice of the allocator."
+
+[[IgnoredVulns]]
+id = "GHSA-95wf-3g22-8397"
+effectiveUntil = 2027-03-31
+reason = "smallvec 1.16 in gomoku-rs: the feature zeroize leaves old bytes. Version 1 has no such feature."
+
+[[IgnoredVulns]]
+id = "GHSA-jqjp-p5r9-w9gv"
+effectiveUntil = 2027-03-31
+reason = "smallvec 1.16 in gomoku-rs: the feature borsh reads a crafted length. Version 1 has no such feature."
