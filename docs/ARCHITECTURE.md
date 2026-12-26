@@ -179,7 +179,7 @@ inline script, `scripts/check_site.sh` fails and names the new hash.
 | Component | Version source | Where to see it |
 |---|---|---|
 | Website | `version` in `config/release.json`; between releases the next one with `-dev` | "About", `GET /config/release.json` |
-| Web | `package.json` of gomoku-web + commit | Page footer, "About", `GET /version.json` |
+| Web | `package.json` of gomoku-web + commit | "About", `GET /version.json` |
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
 | Engines | The commit each server was built from | "About", `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
@@ -204,7 +204,7 @@ with exactly this content: a later change needs the next version with `-dev`.
 
 ### "About"
 
-The version in the footer of the page opens "About".  It asks each server
+The first item in the footer of the page opens "About".  It asks each server
 which commit it runs, compares it with `config/release.json`, and names every
 component that differs or does not answer.  So a player can tell which version
 runs, and the version leads to its release, from which the same website can be
