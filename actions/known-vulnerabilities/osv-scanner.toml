@@ -51,3 +51,8 @@ reason = "golang.org/x/net in Caddy 2.11.9: crafted HTML takes much computing ti
 id = "GO-2026-5932"
 effectiveUntil = 2027-03-31
 reason = "golang.org/x/crypto in Caddy 2.11.9: the package openpgp is no longer maintained. It is not in the program; the scanner sees only the module that it belongs to."
+
+[[IgnoredVulns]]
+id = "GO-2026-7051"
+effectiveUntil = 2027-01-31
+reason = "Go 1.27.3 in Caddy 2.11.9: a long server name in a TLS handshake takes seconds of computing time. It does reach an edge that ends TLS itself (compose.https.yaml), so do not put that on the internet. Behind a proxy that ends TLS, and in gomoku-web, Caddy refuses such a name. The website is not public yet; waits for an official Caddy with Go 1.27.5 (gomoku-deploy#55)."
