@@ -51,13 +51,13 @@ between them is in the [changelog](CHANGELOG.md).
 | How is it released, and how does a version get to a host? | [Releases](docs/ARCHITECTURE.md#releases), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | Why is the whole built this way? | [docs/adr/](docs/adr/) |
 | How do I play in the terminal, or let engines play each other? | README of [gomoku](https://github.com/dominik-skorka/gomoku#cli-commands) or [gomoku-rs](https://github.com/dominik-skorka/gomoku-rs#usage) |
-| How does an engine choose its move? | gomoku: [the brains](https://github.com/dominik-skorka/gomoku/blob/master/docs/ARCHITECTURE.md#ai-brains), [threats](https://github.com/dominik-skorka/gomoku/blob/master/docs/THREATS.md) and its [other documents](https://github.com/dominik-skorka/gomoku#documentation) |
+| How does an engine choose its move? | gomoku: [the brains](https://github.com/dominik-skorka/gomoku#ai-brains), [threats](https://github.com/dominik-skorka/gomoku/blob/master/docs/THREATS.md) and its [other documents](https://github.com/dominik-skorka/gomoku#documentation) |
 | How do I write an engine? | [WRITING_A_BRAIN.md](https://github.com/dominik-skorka/gomoku/blob/master/docs/WRITING_A_BRAIN.md) of gomoku |
 | How is the Rust port built, and where may it differ from Python? | [ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/ARCHITECTURE.md) and [PARITY.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/PARITY.md) of gomoku-rs |
-| What does the REST API look like? | [HTTP API](https://github.com/dominik-skorka/gomoku/blob/master/docs/ARCHITECTURE.md#http-api) in gomoku, the reference; its [OpenAPI document](https://github.com/dominik-skorka/gomoku-web/blob/main/openapi/v1.json) as the page uses it |
+| What does the REST API look like? | [Endpoints](https://github.com/dominik-skorka/gomoku/blob/master/packages/gomoku-fastapi/README.md#endpoints) in gomoku, the reference; its [OpenAPI document](https://github.com/dominik-skorka/gomoku-web/blob/main/openapi/v1.json) as the page uses it |
 | How does the page work? | [WEB_ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md) of gomoku-web |
 | What is in a saved game? | [RECORDING.md](https://github.com/dominik-skorka/gomoku/blob/master/packages/gomoku/docs/RECORDING.md) of gomoku |
-| How do we work with coding agents? | `AGENTS.md` of each repository; its general part comes from [agents-config](https://github.com/dominik-skorka/agents-config) |
+| How do we work with coding agents? | `AGENTS.md` of this repository and of each component; its general part comes from [agents-config](https://github.com/dominik-skorka/agents-config) |
 
 Where a new document belongs: about one component, in the repository of that
 component; about more than one, or about the website as a whole, here in

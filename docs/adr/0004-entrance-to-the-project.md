@@ -37,7 +37,8 @@ Option A.
 - The map has to be updated when a repository or a listed document is added,
   moved or removed; the project part of `AGENTS.md` says so.  No check in CI
   finds a dead link.
-- A component still does not depend on the deployment: it only links to it.
+- At run time a component still does not depend on the deployment.  Its README
+  links here, and its CI already uses the actions of this repository.
 
 ## Validation
 
