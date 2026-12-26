@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Fills two gaps that osv-scanner leaves in its result.
 
-    gaps.py RESULT AUTHORS [PYTHON]
+    gaps.py RESULT AUTHORS [PROGRAM=VERSION...]
 
-RESULT is the JSON of osv-scanner, AUTHORS that of authors.py, PYTHON the version
-of the interpreter in an image.  Prints JSON:
+RESULT is the JSON of osv-scanner, AUTHORS that of authors.py, PROGRAM one of
+`PROGRAMS`: the interpreter in an image and the libraries inside it.  Prints JSON:
 
 - `ratings`: for each vulnerability without a score, the highest one that its
   author or GitHub's advisory database gives.  OSV has none for Go.
-- `findings`: the vulnerabilities of PYTHON itself, which the scanner does not
-  look at when the interpreter is no package of the system.
+- `findings`: the vulnerabilities of each PROGRAM, which the scanner does not see
+  when the interpreter is no package of the system.
 
 Ends with an error when a service does not answer: then nothing is known.
 """
@@ -20,14 +20,20 @@ import sys
 
 from authors import GITHUB, OSV, Broken, get, score
 
-CPYTHON = "https://github.com/python/cpython"
+# Repository on GitHub, start of the tag of a release, and how many numbers of the
+# version name the line in which a fix has to appear.  SQLite has only one line.
+PROGRAMS = {
+    "python": ("python/cpython", "v", 2),
+    "openssl": ("openssl/openssl", "openssl-", 2),
+    "sqlite": ("sqlite/sqlite", "version-", 1),
+}
 WORDS = {"low": 1, "medium": 4, "high": 7, "critical": 9}
 
 
-def rating(numbers, authors):
-    """The highest rating of a vulnerability under all its numbers; {} if there is none."""
-    found = [entry for number in numbers for entry in authors.get(number, [])]
-    for number in numbers:
+def rating(ids, authors):
+    """The highest rating of a vulnerability under all its ids; {} if there is none."""
+    found = [entry for number in ids for entry in authors.get(number, [])]
+    for number in ids:
         name = {"CVE": "cve_id", "GHSA": "ghsa_id"}.get(number.split("-")[0])
         # Without the type GitHub answers only with what it has reviewed.
         for kind in ("reviewed", "unreviewed") if name else ():
@@ -43,41 +49,52 @@ def rating(numbers, authors):
     return max(rated, key=lambda entry: entry["score"] or WORDS[entry["severity"]], default={})
 
 
-def vulnerabilities(tag):
-    """What OSV knows about a release of CPython, by id."""
+def vulnerabilities(program, version):
+    """What OSV knows about a release of a program, by id."""
+    repository, start, _ = PROGRAMS[program]
     found, page = {}, ""
     while page is not None:
-        query = {"package": {"name": CPYTHON, "ecosystem": "GIT"}, "version": tag}
+        query = {"package": {"name": f"https://github.com/{repository}", "ecosystem": "GIT"}, "version": start + version}
         answer = get(f"{OSV}/v1/query", {**query, "page_token": page} if page else query)[0]
         if not isinstance(answer, dict):
-            raise Broken(f"{OSV}/v1/query: no answer for {tag}")
+            raise Broken(f"{OSV}/v1/query: no answer for {start}{version}")
         found.update({entry["id"]: entry for entry in answer.get("vulns") or [] if not entry.get("withdrawn")})
         page = answer.get("next_page_token")
     return found
 
 
-def python(version, authors):
-    """The findings for the interpreter, in the form of authors.py."""
-    line = re.match(r"\d+\.\d+\.", version)
-    if not line:
-        raise Broken(f"Python {version}: an unknown form of version")
-    refs = get(f"{GITHUB}/repos/python/cpython/git/matching-refs/tags/v{line[0]}")[0] or []
-    tags = {ref["ref"].removeprefix("refs/tags/v") for ref in refs}
-    # OSV answers "nothing" for a version that it does not know.
-    if version not in tags:
-        raise Broken(f"Python {version}: {CPYTHON} has no such release")
-    releases = sorted((tag for tag in tags if re.fullmatch(r"[\d.]+", tag)), key=lambda tag: int(tag.split(".")[2]))
-    ours = int(re.match(r"\d+", version[line.end() :])[0])
-    final = re.fullmatch(r"[\d.]+", version)
-    later = [tag for tag in releases if int(tag.split(".")[2]) >= ours + bool(final)]
+def releases(program, line):
+    """The versions of a program that begin with `line`, those before a release included."""
+    repository, start, _ = PROGRAMS[program]
+    found, url = set(), f"{GITHUB}/repos/{repository}/git/matching-refs/tags/{start}{line}"
+    while url:
+        refs, url = get(url)
+        found |= {ref["ref"].removeprefix(f"refs/tags/{start}") for ref in refs or []}
+    return found
 
-    findings = {}
-    for number, entry in vulnerabilities(f"v{version}").items():
+
+def numbers(version):
+    return [int(number) for number in re.match(r"[\d.]*\d", version)[0].split(".")]
+
+
+def findings(program, version, authors):
+    """The findings for a program, in the form of authors.py."""
+    if not re.match(r"\d+\.\d+\.\d", version):
+        raise Broken(f"{program} {version}: an unknown form of version")
+    known = releases(program, "".join(f"{number}." for number in numbers(version)[: PROGRAMS[program][2]]))
+    # OSV answers "nothing" for a version that it does not know.
+    if version not in known:
+        raise Broken(f"{program} {version}: https://github.com/{PROGRAMS[program][0]} has no such release")
+    final = {release for release in known if re.fullmatch(r"[\d.]*\d", release)}
+    later = sorted((release for release in final - {version} if numbers(release) >= numbers(version)), key=numbers)
+
+    found = {}
+    for number, entry in vulnerabilities(program, version).items():
         aliases = entry.get("aliases") or []
-        findings[number] = {
+        found[number] = {
             "id": number,
             "aliases": aliases,
-            "package": "python",
+            "package": program,
             "version": version,
             "score": None,
             "severity": None,
@@ -86,15 +103,17 @@ def python(version, authors):
             "source": "OSV",
             "url": f"https://osv.dev/vulnerability/{number}",
         }
-    for tag in later:
-        still = vulnerabilities(f"v{tag}") if any(not finding["fixed"] for finding in findings.values()) else {}
-        for number, finding in findings.items():
+    for release in later:
+        if all(finding["fixed"] for finding in found.values()):
+            break
+        still = vulnerabilities(program, release)
+        for number, finding in found.items():
             if not finding["fixed"] and number not in still:
-                finding["fixed"] = [tag]
-    return list(findings.values())
+                finding["fixed"] = [release]
+    return list(found.values())
 
 
-def main(result, authors, version=None):
+def main(result, authors, *programs):
     with open(result, encoding="utf-8") as file:
         packages = [package for source in json.load(file)["results"] for package in source["packages"]]
     with open(authors, encoding="utf-8") as file:
@@ -105,9 +124,9 @@ def main(result, authors, version=None):
         for group in package.get("groups") or []
         if not group.get("max_severity")
     }
-    ratings = {number: rating(numbers, rated) for number, numbers in open_ones.items()}
-    findings = python(version, rated) if version else []
-    json.dump({"ratings": ratings, "findings": findings}, sys.stdout)
+    ratings = {number: rating(ids, rated) for number, ids in open_ones.items()}
+    found = [finding for program in programs for finding in findings(*program.split("="), rated)]
+    json.dump({"ratings": ratings, "findings": found}, sys.stdout)
 
 
 if __name__ == "__main__":

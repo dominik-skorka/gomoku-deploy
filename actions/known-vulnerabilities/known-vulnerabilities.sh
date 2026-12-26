@@ -2,7 +2,8 @@
 # Looks for known vulnerabilities in lock files or an image: in the database OSV
 # (https://osv.dev), and in the advisories that the authors of the packages
 # publish on GitHub (authors.py), because OSV gets those days or weeks later.
-# gaps.py adds the ratings that OSV lacks, and the Python in an image.
+# gaps.py adds the ratings that OSV lacks, and the Python in an image with its
+# OpenSSL and SQLite.
 #
 #   LOCKFILES="uv.lock" known-vulnerabilities.sh
 #   IMAGE=gomoku-edge:local known-vulnerabilities.sh
@@ -98,16 +99,25 @@ done
 "$here/authors.py" "$work/result.json" >"$work/authors.json" ||
   broken "the advisories of the packages' authors cannot be read"
 
-# An image with packages of Python has an interpreter, and only it knows its version.
-python=
+# An image with packages of Python has an interpreter.  Only it knows its version
+# and those of the libraries inside it.
+programs=()
 if [ "$rule" = image ] && jq --exit-status 'any(.results[].packages[]; .package.ecosystem == "PyPI")' "$work/result.json" >/dev/null; then
-  python=$(timeout 60 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --entrypoint python "$IMAGE" -I -c 'import platform; print(platform.python_version())') ||
-    broken "the version of Python in $target cannot be read"
-  [[ $python =~ ^[0-9]+\.[0-9]+\.[0-9a-z]+$ ]] || broken "the version of Python in $target cannot be read: $python"
+  versions=$(timeout 60 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --entrypoint python "$IMAGE" -I -c '
+import platform, sqlite3, ssl
+print("Python", platform.python_version())
+print(*ssl.OPENSSL_VERSION.split()[:2])
+print("SQLite", sqlite3.sqlite_version)') ||
+    broken "the versions of Python and its libraries in $target cannot be read"
+  number='([0-9]+\.[0-9]+\.[0-9a-z]+)'
+  [[ ${versions//$'\n'/ } =~ ^Python\ $number\ OpenSSL\ $number\ SQLite\ $number$ ]] ||
+    broken "the versions of Python and its libraries in $target cannot be read: $versions"
+  programs=("python=${BASH_REMATCH[1]}" "openssl=${BASH_REMATCH[2]}" "sqlite=${BASH_REMATCH[3]}")
+  versions="Python in the image: ${BASH_REMATCH[1]}, with OpenSSL ${BASH_REMATCH[2]} and SQLite ${BASH_REMATCH[3]}"
 fi
-"$here/gaps.py" "$work/result.json" "$work/authors.json" ${python:+"$python"} >"$work/gaps.json" ||
-  broken "the ratings or the vulnerabilities of Python cannot be read"
+"$here/gaps.py" "$work/result.json" "$work/authors.json" "${programs[@]}" >"$work/gaps.json" ||
+  broken "the ratings or the vulnerabilities of Python and its libraries cannot be read"
 
 # One entry for each vulnerability; several packages may come from one source.
 jq --arg rule "$rule" --argjson serious "$serious" --arg excepted "$excepted" \
@@ -161,7 +171,7 @@ line="$status: $target: $packages packages, $(count true) known vulnerabilities,
     jq --raw-output '.[] | "| \(if .fails then "**yes**" else "" end) | [\(.id)](\(.url)) | \(.source) | \(.score) | \(.packages) | \(.fixed | join(", ")) |"' \
       "$work/findings.json"
   fi
-  [ -z "$python" ] || printf '\nPython in the image: %s\n' "$python"
+  [ "${#programs[@]}" = 0 ] || printf '\n%s\n' "$versions"
   if [ "$unchecked" != 0 ]; then
     printf '\nLooked up only in OSV, because no repository on GitHub is known (%s): %s\n' "$unchecked" \
       "$(jq --raw-output '.unchecked | join(", ")' "$work/authors.json")"
@@ -171,7 +181,7 @@ line="$status: $target: $packages packages, $(count true) known vulnerabilities,
 
 jq --raw-output '.[] | [if .fails then "repair" else "listed" end, .id, .score, .packages, "source: \(.source)", "fixed in: " + (if .fixed == [] then "-" else .fixed | join(", ") end)] | join("  ")' \
   "$work/findings.json"
-[ -z "$python" ] || echo "Python in the image: $python"
+[ "${#programs[@]}" = 0 ] || echo "$versions"
 [ "$unchecked" = 0 ] || jq --raw-output '"only in OSV: " + (.unchecked | join(", "))' "$work/authors.json"
 echo "$line"
 [ "$failing" = 0 ]

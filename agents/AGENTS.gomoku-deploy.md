@@ -17,7 +17,7 @@
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
 | `actions/component-image/` | GitHub action with which the components publish the image of every commit of their default branch, and its tests (need Docker) |
 | `actions/component-release/` | GitHub action with which the components and this repository check and publish their releases, and its tests |
-| `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files (osv-scanner, `authors.py` for the advisories of the packages' authors, `gaps.py` for missing ratings and the Python in an image), its exceptions and its tests (need Docker and network) |
+| `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files (osv-scanner, `authors.py` for the advisories of the packages' authors, `gaps.py` for missing ratings and the Python in an image with its OpenSSL and SQLite), its exceptions and its tests (need Docker and network) |
 | `README.md`, `docs/` | Entrance to the whole project: map of all repositories and of their documentation; architecture, operating, decisions |
 
 Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
