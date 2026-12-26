@@ -135,7 +135,9 @@ the fault, add an exception with a reason and a last day to
 `actions/known-vulnerabilities/osv-scanner.toml`.  Any number of the
 vulnerability will do (GHSA, CVE, GO …), whichever source found it.  An author's
 advisory whose package or version range cannot be read counts as found: look at
-it, and add an exception if our version is not affected.
+it, and add an exception if our version is not affected.  The daily checks of
+`gomoku`, `gomoku-rs` and `gomoku-web` read the same file, but at the commit that
+their `vulnerabilities.yml` names: a new exception needs a newer commit there.
 
 The run says "the scanner ended with …" or that something "cannot be read" when the
 scan itself did not work; then nothing is known, so start it again.  "Has no such

@@ -82,3 +82,8 @@ reason = "smallvec 1.16 in gomoku-rs: the feature zeroize leaves old bytes. Vers
 id = "GHSA-jqjp-p5r9-w9gv"
 effectiveUntil = 2027-03-31
 reason = "smallvec 1.16 in gomoku-rs: the feature borsh reads a crafted length. Version 1 has no such feature."
+
+[[IgnoredVulns]]
+id = "GHSA-g36m-r6gw-cj73"
+effectiveUntil = 2027-03-31
+reason = "anyio 4.16.0 in gomoku: run_process and open_process give a command that is a single Path to a shell. Neither gomoku nor the packages in uv.lock that use anyio (fastapi, httpx2, starlette, watchfiles) call them. There is no fixed version yet."
