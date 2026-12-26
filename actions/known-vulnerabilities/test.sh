@@ -206,9 +206,10 @@ jq '{vulns: [.[1]]}' $known >answers/osv_v1_query_v3.14.11_more
 expect 0 "listed  PSF-2026-43  9.2  python 3.14.11" "Python: on the second page"
 interpreter 3.14.12 "${releases[@]}"; expect 2 "has no such release" "Python: a version without a release"
 interpreter 3.14.6; expect 2 "has no such release" "Python: a line without releases"
-release v3.15.0rc1 PSF-2026-43; release v3.15.0rc2; release v3.15.0
-interpreter 3.15.0rc1 3.15.0 3.15.0rc1 3.15.0rc2
-expect 1 "python 3.15.0rc1  source: OSV  fixed in: 3.15.0" "Python: a release repairs one before it, not another of those"
+release v3.15.0rc1 PSF-2026-43; release v3.15.0 PSF-2026-43; release v3.15.1rc1; release v3.15.1
+interpreter 3.15.0rc1 3.15.0 3.15.0rc1 3.15.1 3.15.1rc1
+expect 1 "python 3.15.0rc1  source: OSV  fixed in: 3.15.1" "Python: a version before a release"
+[[ $output != *3.15.1rc1* ]] || { echo "FAILED: a version before a release as the fix: $output" >&2 && exit 1; }
 unreadable="the versions of Python and its libraries in some-image cannot be read"
 echo 'Python 3' >python; expect 2 "$unreadable: Python 3" "Python: an unreadable version"
 rm python; expect 2 "$unreadable" "Python: the interpreter does not start"
@@ -236,7 +237,7 @@ jq --null-input '
     entry("CVE-2025-6965"; ["3.49.0", "3.50.0"]; [{range: [{introduced: "0"}, {fixed: "3.50.2"}]}]),
     entry("CVE-2026-156331"; []; [{range: [{introduced: "3.53.7"}, {fixed: "3.55.0"}]}, commit]),
     entry("CVE-2026-50812"; ["3.6.0", "3.8.11.1", "3.53.0"]; [commit]),
-    entry("CVE-2026-51296"; ["3.41.0"]; [{introduced: "3.41.0"}, {last_affected: "3.41.0"}])]}' >answers/osv_v1_query
+    entry("CVE-2026-51296"; []; [{introduced: "3.41.0"}, {last_affected: "3.41.0"}])]}' >answers/osv_v1_query
 rated CVE-2025-6965 7.2 high
 rated CVE-2026-156331 4.8 medium
 rated CVE-2026-50812 5.5 medium

@@ -59,7 +59,7 @@ def vulnerabilities(program, version=None):
             query["version"] = start + version
         answer = get(f"{OSV}/v1/query", {**query, "page_token": page} if page else query)[0]
         if not isinstance(answer, dict):
-            raise Broken(f"{OSV}/v1/query: no answer for {program} {version or ""}")
+            raise Broken(f"{OSV}/v1/query: no answer for {program} {version or 'at all'}")
         found.update({entry["id"]: entry for entry in answer.get("vulns") or [] if not entry.get("withdrawn")})
         page = answer.get("next_page_token")
     return found
