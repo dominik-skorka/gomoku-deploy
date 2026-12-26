@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Luka bezpieczeństwa / Security vulnerability
+    url: https://github.com/dominik-skorka/gomoku-deploy/security/advisories/new
+    about: Zgłoś ją prywatnie, nie w publicznym formularzu. / Report it privately, not in a public form.

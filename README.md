@@ -8,6 +8,7 @@ documentation of the whole, and it runs the website.
 To play in the browser: [Run it](#run-it).  Something does not work?
 [Report a problem](https://github.com/dominik-skorka/gomoku-deploy/issues/new?template=problem.yml),
 also if you do not know which repository it belongs to.
+A vulnerability is reported [privately](SECURITY.md).
 
 ## Repositories
 
