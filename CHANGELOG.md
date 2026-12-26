@@ -16,7 +16,7 @@ For those who run the site:
 - The Python server has fixed versions of its packages, and Python 3.14.11. One of the faults let a crafted upload to `/v1/analyze` keep the server busy for over a second. The public form of the site does not open that route; the default form on your own computer does.
 - A vulnerability can be reported [privately](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.3.0/SECURITY.md).
 - If Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can still cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). There is no Caddy image with the fix yet. 0.2.0 has the same fault; a site behind a proxy that ends TLS is not affected.
-- The check for known vulnerabilities runs every day instead of every week. It also reads what the authors of the packages publish themselves, and covers Python in the image and the crates of the Rust server.
+- The check for known vulnerabilities runs every day instead of every week. It also reads what the authors of the packages publish themselves, and covers Python in the image and the crates of the Rust server. In those it names faults of `rustix` and `smallvec`, as in 0.2.0; the fixes need a new version of gomoku-rs.
 - "Report a problem" and the author lead to the original project, also on a site of your own.
 
 | Component | Version |
