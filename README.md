@@ -1,16 +1,67 @@
-# gomoku-deploy
+# Gomoku
 
-Runs the Gomoku website: which versions of its components run together, the
-proxy in front of them, and the levels the website offers.
+Gomoku, or Five in a Row, against engines of our own: in the browser, in the
+terminal, or engine against engine.  The project is spread over five
+repositories, and **this one is its entrance**: it has the map and the
+documentation of the whole, and it runs the website.
 
-| Component | Repository | Service |
+To play in the browser: [Run it](#run-it).
+
+## Repositories
+
+| Repository | What it holds | Service of the website |
 |---|---|---|
-| Page | [gomoku-web](https://github.com/dominik-skorka/gomoku-web) | `web` |
-| Python engines and REST API | [gomoku](https://github.com/dominik-skorka/gomoku) | `api` |
-| Rust engines, the same API | [gomoku-rs](https://github.com/dominik-skorka/gomoku-rs) | `api-rust` |
-| Proxy (Caddy) and restarts of unhealthy containers | here | `edge`, `autoheal` |
+| **gomoku-deploy** (here) | The whole: which versions run together, the proxy (Caddy), the servers and levels of the website, releases, documentation about more than one component | `edge`, and `autoheal`, which restarts unhealthy containers |
+| [gomoku](https://github.com/dominik-skorka/gomoku) | The engines in Python, the command line and the REST API: the reference for the other two | `api` |
+| [gomoku-rs](https://github.com/dominik-skorka/gomoku-rs) | The port of the engines to Rust, with its own command line and the same REST API | `api-rust` |
+| [gomoku-web](https://github.com/dominik-skorka/gomoku-web) | The page: board, rules, texts, level settings | `web` |
+| [agents-config](https://github.com/dominik-skorka/agents-config) | Rules and skills for coding agents, shared with other projects | none |
 
-Architecture, decisions and operating: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+```mermaid
+flowchart LR
+  subgraph components["Components"]
+    PY["gomoku<br/>Python engines and API"]
+    RS["gomoku-rs<br/>Rust engines, same API"]
+    WEB["gomoku-web<br/>the page"]
+  end
+  DEPLOY["gomoku-deploy<br/>the whole: manifest, proxy,<br/>levels, documentation"]
+  SITE(["Gomoku website"])
+  AGENTS["agents-config<br/>rules for coding agents"]
+
+  PY -- "reference moves" --> RS
+  PY -- "API contract" --> WEB
+  PY -- "image" --> DEPLOY
+  RS -- "image" --> DEPLOY
+  WEB -- "image" --> DEPLOY
+  DEPLOY -- "runs" --> SITE
+  AGENTS -. "AGENTS.md and skills" .-> components
+  AGENTS -. "AGENTS.md and skills" .-> DEPLOY
+```
+
+A change of a component reaches the website when its version is
+[changed here](#take-a-newer-version-of-a-component).  Which versions belong
+together now is in [`config/release.json`](config/release.json); what changed
+between them is in the [changelog](CHANGELOG.md).
+
+## Documentation
+
+| Question | Document |
+|---|---|
+| How is the website put together and operated? | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| How is it released, and how does a version get to a host? | [Releases](docs/ARCHITECTURE.md#releases), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Why is the whole built this way? | [docs/adr/](docs/adr/) |
+| How do I play in the terminal, or let engines play each other? | README of [gomoku](https://github.com/dominik-skorka/gomoku#cli-commands) or [gomoku-rs](https://github.com/dominik-skorka/gomoku-rs#usage) |
+| How does an engine choose its move? | gomoku: [the brains](https://github.com/dominik-skorka/gomoku/blob/master/docs/ARCHITECTURE.md#ai-brains), [threats](https://github.com/dominik-skorka/gomoku/blob/master/docs/THREATS.md) and its [other documents](https://github.com/dominik-skorka/gomoku#documentation) |
+| How do I write an engine? | [WRITING_A_BRAIN.md](https://github.com/dominik-skorka/gomoku/blob/master/docs/WRITING_A_BRAIN.md) of gomoku |
+| How is the Rust port built, and where may it differ from Python? | [ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/ARCHITECTURE.md) and [PARITY.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/PARITY.md) of gomoku-rs |
+| What does the REST API look like? | [HTTP API](https://github.com/dominik-skorka/gomoku/blob/master/docs/ARCHITECTURE.md#http-api) in gomoku, the reference; its [OpenAPI document](https://github.com/dominik-skorka/gomoku-web/blob/main/openapi/v1.json) as the page uses it |
+| How does the page work? | [WEB_ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md) of gomoku-web |
+| What is in a saved game? | [RECORDING.md](https://github.com/dominik-skorka/gomoku/blob/master/packages/gomoku/docs/RECORDING.md) of gomoku |
+| How do we work with coding agents? | `AGENTS.md` of each repository; its general part comes from [agents-config](https://github.com/dominik-skorka/agents-config) |
+
+Where a new document belongs: about one component, in the repository of that
+component; about more than one, or about the website as a whole, here in
+`docs/`.
 
 ## Run it
 
