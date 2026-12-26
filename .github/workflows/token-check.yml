@@ -1,0 +1,28 @@
+name: Token check
+
+# Temporary: may the token of a workflow read the advisories of another public repository?
+on:
+  push:
+    branches: [claude/project-thread-hi9xsc]
+
+permissions:
+  contents: read
+
+jobs:
+  token:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 --version
+          for repo in urllib3/urllib3 encode/starlette vitejs/vite klauspost/compress python/cpython; do
+            curl -sSL -D head -o body -w "$repo %{http_code}\n" -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$repo/security-advisories?per_page=2"
+            jq -c 'if type == "array" then map([.ghsa_id, .published_at, .state]) else . end' body
+            grep -iE '^(x-ratelimit-(limit|remaining)|link|location)' head || true
+          done
+          curl -sS -o /dev/null -w "osv %{http_code}\n" https://api.osv.dev/v1/vulns/GHSA-rhw4-jf8v-p749
+          curl -sS https://api.osv.dev/v1/vulns/GHSA-rhw4-jf8v-p749; echo
+          printf 'version = 1\nrequires-python = ">=3.14"\n[[package]]\nname = "jinja2"\nversion = "2.4.1"\nsource = { registry = "https://pypi.org/simple" }\n' >uv.lock
+          docker run --rm -v "$PWD:/s" ghcr.io/google/osv-scanner@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612 scan source --lockfile /s/uv.lock --all-packages --format json 2>/dev/null | jq -c '.results[].packages[]|[.package,(.groups[:3])], (.vulnerabilities[0]|keys)'
