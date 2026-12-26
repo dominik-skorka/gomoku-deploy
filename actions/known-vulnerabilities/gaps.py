@@ -49,18 +49,58 @@ def rating(ids, authors):
     return max(rated, key=lambda entry: entry["score"] or WORDS[entry["severity"]], default={})
 
 
-def vulnerabilities(program, version):
-    """What OSV knows about a release of a program, by id."""
+def vulnerabilities(program, version=None):
+    """What OSV knows about a program, or about one release of it, by id."""
     repository, start, _ = PROGRAMS[program]
     found, page = {}, ""
     while page is not None:
-        query = {"package": {"name": f"https://github.com/{repository}", "ecosystem": "GIT"}, "version": start + version}
+        query = {"package": {"name": f"https://github.com/{repository}", "ecosystem": "GIT"}}
+        if version:
+            query["version"] = start + version
         answer = get(f"{OSV}/v1/query", {**query, "page_token": page} if page else query)[0]
         if not isinstance(answer, dict):
-            raise Broken(f"{OSV}/v1/query: no answer for {start}{version}")
+            raise Broken(f"{OSV}/v1/query: no answer for {program} {version or ""}")
         found.update({entry["id"]: entry for entry in answer.get("vulns") or [] if not entry.get("withdrawn")})
         page = answer.get("next_page_token")
     return found
+
+
+def ranges(entry, repository):
+    """The ranges of versions in an entry of OSV: first one, last one, whether the last has the fix."""
+    for affected in entry.get("affected") or []:
+        for item in affected.get("ranges") or []:
+            if item.get("repo", "").lower() != f"https://github.com/{repository}":
+                continue
+            events = (item.get("database_specific") or {}).get("extracted_events") or []
+            # A list of ranges, or the events of a single one.
+            for part in [event["range"] for event in events if "range" in event] or [events]:
+                first = None
+                for event in part:
+                    (kind, version), *_ = event.items()
+                    if not re.fullmatch(r"\d+(\.\d+)*", version):  # A commit.
+                        first = None
+                    elif kind == "introduced":
+                        first = numbers(version)
+                    elif first is not None and kind in ("fixed", "last_affected"):
+                        yield first, numbers(version), kind == "fixed"
+
+
+def in_ranges(program, entry, version):
+    """Whether an entry of OSV covers a version, going by numbers.
+
+    OSV finds the affected releases in the history of the repository.  SQLite tags
+    most x.y.z on a branch and repairs on the trunk, so OSV does not name those.
+    Where the entry does not say which release has the fix, the later ones of the
+    last affected line count as affected.
+    """
+    repository, start, _ = PROGRAMS[program]
+    ours = numbers(version)
+    found = list(ranges(entry, repository))
+    if not found:
+        tags = [tag for affected in entry.get("affected") or [] for tag in affected.get("versions") or []]
+        named = [numbers(tag.removeprefix(start)) for tag in tags if re.match(re.escape(start) + r"\d", tag)]
+        found = [(min(named), max(named), False)] if named else [([0], [sys.maxsize], False)]
+    return any(first <= ours and (ours < last if fixed else ours[:2] <= last[:2]) for first, last, fixed in found)
 
 
 def releases(program, line):
@@ -88,13 +128,22 @@ def findings(program, version, authors):
     final = {release for release in known if re.fullmatch(r"[\d.]*\d", release)}
     later = sorted((release for release in final - {version} if numbers(release) >= numbers(version)), key=numbers)
 
+    entries = vulnerabilities(program) if program == "sqlite" else None
+    if entries == {}:
+        raise Broken(f"{OSV}/v1/query: nothing about {program}")
+
+    def affecting(release):
+        if entries is None:
+            return vulnerabilities(program, release)
+        return {number: entry for number, entry in entries.items() if in_ranges(program, entry, release)}
+
     found = {}
-    for number, entry in vulnerabilities(program, version).items():
+    for number, entry in affecting(version).items():
         aliases = entry.get("aliases") or []
         found[number] = {
             "id": number,
             "aliases": aliases,
-            "package": program,
+            "package": program if program == "python" else f"python/{program}",
             "version": version,
             "score": None,
             "severity": None,
@@ -106,7 +155,7 @@ def findings(program, version, authors):
     for release in later:
         if all(finding["fixed"] for finding in found.values()):
             break
-        still = vulnerabilities(program, release)
+        still = affecting(release)
         for number, finding in found.items():
             if not finding["fixed"] and number not in still:
                 finding["fixed"] = [release]

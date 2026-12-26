@@ -304,8 +304,11 @@ text.  Packages of Debian and Alpine, and those without a known repository, are
 looked up only in OSV.  The Python in an image belongs to no package, so the
 action starts it, reads its version and those of the OpenSSL and SQLite inside it,
 and asks OSV for these releases of `python/cpython`, `openssl/openssl` and
-`sqlite/sqlite`.  Two gaps remain.  OSV may know a vulnerability but not its versions,
-and then does not name it: on 2026-12-26 that was so for 2 of the 72 that
+`sqlite/sqlite`.  For SQLite it compares the version ranges in the entries itself: most
+`3.x.y` are tagged on a branch, and OSV does not name those.  A repair that SQLite
+took over into such a branch is not in the ranges, so it may be reported although it
+is repaired.  Two gaps remain.  OSV may know a vulnerability but not its versions,
+and then does not name it: for OpenSSL on 2026-12-26 that was so for 2 of the 72 that
 [OpenSSL lists](https://openssl-library.org/news/vulnerabilities/) for 3.5.4, both of
 low severity.  And the other libraries inside this Python are not checked, such as
 Expat, zlib, Zstandard, xz, bzip2 and libffi, nor is what wheels bring along, such as

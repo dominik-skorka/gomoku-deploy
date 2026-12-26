@@ -125,7 +125,7 @@ below the table; for them only OSV was asked.
 |---|---|
 | `edge` | A new build takes the updates of Alpine.  If the package is in Caddy, take a newer Caddy in `compose.yaml` and `deploy/edge/Dockerfile`.  If the newest is built with the same Go, or the same faulty module: an exception, or our own build of Caddy |
 | `api`, `api-rust`, `web` | The same in the repository of the component, then a release of it and its new pin here |
-| `python`, `openssl` or `sqlite` in `api` | All three belong to one build of Python.  A newer one comes with a newer `uv` in the Dockerfile of `gomoku`; then as above |
+| `python`, `python/openssl` or `python/sqlite` in `api` | All three belong to one build of Python.  A newer one comes with a newer `uv` in the Dockerfile of `gomoku`; then as above |
 | `crates` | A newer crate in `Cargo.lock` of `gomoku-rs`; then as above |
 | `tools/e2e` | Take a newer version of the package in `package.json` and `pnpm-lock.yaml`.  It is not on a host, so nothing has to be released |
 
