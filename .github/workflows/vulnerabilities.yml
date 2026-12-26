@@ -1,7 +1,7 @@
 name: Vulnerabilities
 
-# Looks for known vulnerabilities in what runs on a host, and in the packages of
-# the browser check.  What to do when it fails: docs/DEPLOYMENT.md.  New ones
+# Looks for known vulnerabilities in what runs on a host, in the crates of the
+# Rust server, and in the packages of the browser check.  What to do when it fails: docs/DEPLOYMENT.md.  New ones
 # are published without any change here, hence the daily run.  Not a required
 # check, for the same reason.
 on:
@@ -65,3 +65,29 @@ jobs:
       - uses: ./actions/known-vulnerabilities
         with:
           image: ${{ steps.image.outputs.name }}
+
+  # The program in the image api-rust does not name its crates, the lock file of
+  # the same commit does.  Slow: crates.io allows one request a second.
+  crates:
+    name: crates
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: component
+        # In a line of its own, so that a failure ends the step.
+        run: |
+          revision=$(jq --exit-status --raw-output '.components["gomoku-rs"].revision' config/release.json)
+          echo "revision=$revision" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dominik-skorka/gomoku-rs
+          ref: ${{ steps.component.outputs.revision }}
+          path: gomoku-rs
+          persist-credentials: false
+      - uses: ./actions/known-vulnerabilities
+        with:
+          lockfiles: gomoku-rs/Cargo.lock
