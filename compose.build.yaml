@@ -17,13 +17,13 @@ services:
   api:
     image: gomoku-api:local
     build:
-      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#6dd7d48076437ef9716c95f32afbbd94d6eb8abb}
+      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#b8a184d8f5350645ad101a1a6279f37db0681aa6}
       dockerfile: packages/gomoku-fastapi/Dockerfile
       args:
         # What each server and the page say they were built from: the commit
         # above, or the local checkout's path unless this variable names its
         # commit.
-        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-6dd7d48076437ef9716c95f32afbbd94d6eb8abb}}
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-b8a184d8f5350645ad101a1a6279f37db0681aa6}}
         # Plug-ins to install (brains, search strategies;
         # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
         # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
