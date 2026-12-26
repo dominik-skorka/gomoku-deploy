@@ -28,11 +28,6 @@ effectiveUntil = 2027-03-31
 reason = "smallstep/certificates in Caddy 2.11.9: a SCEP server decrypts for strangers. Caddy has no SCEP server: it sets up only ACME."
 
 [[IgnoredVulns]]
-id = "GO-2026-7051"
-effectiveUntil = 2027-03-31
-reason = "Go 1.27.3 in Caddy 2.11.9: a long host name with other than ASCII characters takes much computing time when a request is passed on. Caddy answers 400 to every such host before it passes anything on, over HTTP/1 and HTTP/2; tried with our Caddyfile."
-
-[[IgnoredVulns]]
 id = "GO-2026-7052"
 effectiveUntil = 2027-03-31
 reason = "Go 1.27.3 in Caddy 2.11.9: a server behind the proxy that sends very many trailers takes much computing time. The servers behind it are our own, and they send none."

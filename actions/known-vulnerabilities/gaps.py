@@ -28,15 +28,13 @@ def rating(numbers, authors):
     """The highest rating of a vulnerability under all its numbers; {} if there is none."""
     found = [authors[number] for number in numbers if number in authors]
     for number in numbers:
-        if number.startswith("CVE-"):
-            # Without the type GitHub may answer only with what it has reviewed.
-            for kind in ("reviewed", "unreviewed"):
-                page = get(f"{GITHUB}/advisories?cve_id={number}&type={kind}")[0]
-                if not isinstance(page, list):
-                    raise Broken(f"{GITHUB}/advisories: an unknown form of answer")
-                found += page
-        elif number.startswith("GHSA-"):
-            found.append(get(f"{GITHUB}/advisories/{number}")[0] or {})
+        name = {"CVE": "cve_id", "GHSA": "ghsa_id"}.get(number.split("-")[0])
+        # Without the type GitHub answers only with what it has reviewed.
+        for kind in ("reviewed", "unreviewed") if name else ():
+            page = get(f"{GITHUB}/advisories?{name}={number}&type={kind}")[0]
+            if not isinstance(page, list):
+                raise Broken(f"{GITHUB}/advisories: an unknown form of answer")
+            found += page
     rated = [
         {"score": score(entry) or entry.get("score"), "severity": entry.get("severity")}
         for entry in found

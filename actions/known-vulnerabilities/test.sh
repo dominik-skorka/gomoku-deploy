@@ -115,11 +115,13 @@ interpreter() {
 release() {
   jq '{vulns: [.[] | select(.id | IN($ARGS.positional[]))]}' $known --args "${@:2}" >"answers/osv_v1_query_v$1"
 }
-# rated CVE SCORE SEVERITY: GitHub's entry for it, which nobody there has reviewed.
+# rated NUMBER SCORE SEVERITY: GitHub's entry for it, which nobody there has reviewed.
 rated() {
-  echo '[]' >"answers/github_advisories?cve_id=$1&type=reviewed"
+  local name=cve_id
+  [[ $1 != GHSA-* ]] || name=ghsa_id
+  echo '[]' >"answers/github_advisories?$name=$1&type=reviewed"
   jq --null-input --argjson score "$2" --arg severity "$3" '[{severity: $severity, withdrawn_at: null,
-    cvss_severities: {cvss_v3: {score: null}, cvss_v4: {score: $score}}}]' >"answers/github_advisories?cve_id=$1&type=unreviewed"
+    cvss_severities: {cvss_v3: {score: null}, cvss_v4: {score: $score}}}]' >"answers/github_advisories?$name=$1&type=unreviewed"
 }
 # One without known vulnerabilities, for the tests of other things.
 echo '[]' >$known
@@ -140,13 +142,14 @@ result Debian:13 7.5 "Debian:13=1.1=thing-13"; expect 0 "fixed in: -" "an image:
 change() { jq "$1" result.json >changed.json && mv changed.json result.json; }
 unrated() { result Go "" "Go=1.1" && change '.results[0].packages[0].groups[0].aliases = ["CVE-1", "GHSA-1"]'; }
 unrated
+rated GHSA-1 null unknown
 rated CVE-1 7.5 high; expect 1 "repair  TEST-1  7.5" "an image: GitHub rates it as serious"
 rated CVE-1 6.1 medium; expect 0 "listed  TEST-1  6.1" "an image: GitHub rates it as not serious"
 rated CVE-1 null medium; expect 0 "listed  TEST-1  medium" "an image: GitHub has a word instead of a score"
 rated CVE-1 null unknown; expect 1 "repair  TEST-1  no score" "an image: GitHub knows it without a rating"
-echo '{"severity": "critical"}' >answers/github_advisories_GHSA-1
+rated GHSA-1 null critical
 rated CVE-1 6.1 medium; expect 1 "repair  TEST-1  critical" "an image: the highest of two ratings"
-rm answers/github_advisories_GHSA-1
+rated GHSA-1 null unknown
 echo 500 >"answers/github_advisories?cve_id=CVE-1&type=unreviewed.status"
 expect 2 "ratings or the vulnerabilities of Python cannot be read" "an image: GitHub fails"
 rm answers/github_advisories*
@@ -530,6 +533,8 @@ if not any(finding["fixed"] for finding in python("3.14.6", {})):
     sys.exit("FAILED: the real releases of Python")
 if rating(["CVE-2026-19445"], {}).get("severity") != "critical":
     sys.exit("FAILED: the real rating of GitHub")
+if rating(["GHSA-8r7q-cvjq-x353"], {}).get("severity") is None or rating(["GHSA-rqrp-8cg2-5958"], {}):  # One that GitHub does not have.
+    sys.exit("FAILED: the real rating of GitHub by its own number")
 if not osv_decides(old, {"ghsa_id": "GHSA-8r7q-cvjq-x353"}) or osv_decides(old, {"ghsa_id": "GHSA-0000-0000-0000"}):
     sys.exit("FAILED: the real OSV")
 SERVICES
