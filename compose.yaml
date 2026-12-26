@@ -20,7 +20,7 @@ x-restart: &restart
 services:
   api:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-api@sha256:aeb6c51e7033b7a1d29d7cfc9d170b99e30345013486fe84b0ce08ba1157a88d
+    image: ghcr.io/dominik-skorka/gomoku-api@sha256:6eb2d468295988b2ddce9717cc5d723aac445e0adf8e1e10ceb7733caeacd217
     environment:
       # The edge strips /api, so the interactive docs live at /api/docs.
       UVICORN_ROOT_PATH: /api
