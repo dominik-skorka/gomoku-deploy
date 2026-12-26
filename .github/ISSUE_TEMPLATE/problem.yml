@@ -8,8 +8,10 @@ body:
     attributes:
       value: |
         Zgłoszenie jest publiczne: nie podawaj danych osobowych. Pisz po polsku lub po angielsku.
+        Lukę bezpieczeństwa zgłoś [prywatnie](https://github.com/dominik-skorka/gomoku-deploy/security/advisories/new).
 
         The report is public: leave out personal data. Write in Polish or English.
+        Report a security vulnerability [privately](https://github.com/dominik-skorka/gomoku-deploy/security/advisories/new).
   - type: textarea
     id: what
     attributes:
