@@ -17,7 +17,8 @@ Please say:
 
 - what an attacker can do, and what they need for it;
 - how to repeat it, step by step;
-- the versions, which "About" in the footer of the page shows.
+- the versions, which "About" shows; the first item in the footer of the page
+  opens it.
 
 Try it on a website that you run yourself (see the [README](README.md#run-it)),
 not on somebody else's.
@@ -53,7 +54,8 @@ Napisz:
 
 - co może zrobić atakujący i czego do tego potrzebuje;
 - jak to powtórzyć, krok po kroku;
-- jakich wersji to dotyczy: pokazuje je okno „O stronie” w stopce strony.
+- jakich wersji to dotyczy: pokazuje je okno „O stronie”, które otwiera
+  pierwsza pozycja w stopce strony.
 
 Sprawdzaj to na witrynie uruchomionej u siebie (zobacz [README](README.md#run-it)),
 nie na cudzej.
@@ -65,6 +67,7 @@ Poprawki bezpieczeństwa dostaje tylko najnowsze
 
 ## Czego się spodziewać
 
-To hobbystyczny projekt jednej osoby: nie obiecuje terminu odpowiedzi ani
-poprawki i nie wypłaca nagród. Zachowaj zgłoszenie w tajemnicy do czasu wydania
-poprawki. Jeśli chcesz, opublikowany opis luki wymieni Cię z nazwy.
+To hobbystyczny projekt jednej osoby: nie ma gwarantowanego terminu odpowiedzi
+ani poprawki, nie ma też nagród. Zachowaj zgłoszenie w tajemnicy do czasu
+wydania poprawki. Jeśli chcesz, opublikowany opis luki wymieni Cię jako osobę,
+która ją zgłosiła.
