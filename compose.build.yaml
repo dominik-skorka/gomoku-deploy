@@ -35,9 +35,9 @@ services:
   api-rust:
     image: gomoku-api-rust:local
     build:
-      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#1b4cd561fa0c65a8aa1f9dcc365c57becaf8ec42}
+      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#f829069dd241993e2487f5e95d1f4fe586517fec}
       args:
-        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-1b4cd561fa0c65a8aa1f9dcc365c57becaf8ec42}}
+        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-f829069dd241993e2487f5e95d1f4fe586517fec}}
 
   web:
     image: gomoku-web:local
