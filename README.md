@@ -277,3 +277,13 @@ docker compose up -d --build
 
 A file `compose.override.yaml` must not have a `build` section: Compose reads
 it also when it starts the published images, which cannot be built.
+
+## AI diligence statement
+
+This project is developed with AI assistance, mainly Anthropic's Claude
+(Claude Code). AI agents draft issues and plans, write most of the recent code,
+tests and documentation, and review pull requests in a separate session.
+Automated checks run on pull requests. The author sets the goals, accepts each
+issue and pull request, and decides on releases. Acceptance does not mean that a
+human has read every line. The author remains responsible for what is published
+here.
