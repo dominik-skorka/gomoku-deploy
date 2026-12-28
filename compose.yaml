@@ -94,12 +94,12 @@ services:
     tmpfs:
       - /data:uid=1000,gid=1000
     depends_on:
-      api:
-        condition: service_healthy
       # Not `healthy`: without this server the site works, only without its
-      # engines.
-      api-rust:
+      # engines.  The levels of config/config.json play on the other one.
+      api:
         condition: service_started
+      api-rust:
+        condition: service_healthy
       web:
         condition: service_healthy
 

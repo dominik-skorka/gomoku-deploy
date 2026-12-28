@@ -53,7 +53,7 @@ After publishing, check in addition that `release.json` and `config.json` attach
 - If a new page breaks `tools/e2e/play_web.mjs` only because its texts or roles changed, change the script in the same PR. Never loosen a check of the rules, the board or the API to get green.
 - The format of `config.json` belongs to `gomoku-web` (ADR-7 and ADR-8 there). A new field needs a pinned page that knows it.
 - The site must run from images and environment variables alone (ADR 0003): what a host needs to change is a variable with the laptop's value as default. The public form opens only the API routes that the page uses.
-- The site must work when the Rust server is down. Only the edge publishes a port.
+- The shipped levels play on the Rust server. The site must work when the Python server is down, without its engines. Only the edge publishes a port.
 - Images of other projects have a version tag and a digest, actions a commit SHA. No secrets: tokens belong in `.env`, which Git ignores.
 
 ## P3. Checks

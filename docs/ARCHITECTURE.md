@@ -123,8 +123,11 @@ describes the format and the alternatives.
 
 - This repository pins each component, so the website changes only with a
   change here.  Following a default branch would change it unnoticed.
-- The edge does not wait for the Rust server to be healthy: the site works
-  without it.
+- The shipped levels play on the Rust server, which answers faster.  Where the
+  CPU is scarce the Python server needs up to ten seconds for an easy move
+  ([gomoku-deploy#65](https://github.com/dominik-skorka/gomoku-deploy/issues/65)).
+- So the edge waits for the Rust server to be healthy, but not for the Python
+  one: without that the site works, only without its engines.
 - Both servers have to serve the API that the pinned page expects
   ([checks](#checks-of-the-whole-site)).
 
@@ -334,7 +337,7 @@ is always red would soon be ignored; those are listed.  Packages in a lock file 
 | Go back to the version before | `git revert` that change, then `docker compose up -d` |
 | Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
 | Update Caddy or autoheal | Change its tag and digest in `compose.yaml`, that of Caddy also in `compose.https.yaml` and `deploy/edge/Dockerfile` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
-| Run without the Rust engine | `docker compose stop api-rust` |
+| Run without the Python engine | `docker compose stop api` |
 | Run three replicas of the Python server | `docker compose up -d --scale api=3` |
 
 Rate limits are kept in each replica's memory, so with N replicas a client
