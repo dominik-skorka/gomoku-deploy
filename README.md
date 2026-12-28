@@ -156,6 +156,14 @@ The format is described in
 "Export" in the page's level settings writes the levels of that browser as
 such a file.
 
+Left idle for 30 s, the start screen turns into a disk being defragmented.  To
+turn that off, or to change the time, without editing the file:
+
+```bash
+DEFRAG_ENABLED=false docker compose up -d
+DEFRAG_IDLE_SECONDS=120 docker compose up -d
+```
+
 The texts come with the page's image.  To change them without a new image,
 mount a directory with `en.json` and `pl.json` over `/srv/locales`, readable
 by the container's user 1000.

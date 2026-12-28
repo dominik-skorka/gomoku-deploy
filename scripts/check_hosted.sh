@@ -151,6 +151,35 @@ for api in /api /api-rust; do
 done
 echo "ok    each client has a limit of its own, and an invented address does not avoid it"
 
+# The variables for the idle defragmentation, for hosts that cannot change config.json.
+https=(--header 'X-Forwarded-Proto: https')
+settings=http://localhost:$(port edge 8080)/config/config.json
+curl --silent --show-error --fail --max-time 30 "${https[@]}" "$settings" | cmp --silent - config/config.json ||
+  fail "config.json is changed without a variable"
+shipped=$(jq .idleDefragSeconds config/config.json)
+number=0
+# defrag SECONDS VARIABLE=VALUE...: what the page gets with these variables.
+defrag() {
+  local expected=$1 options=() variable
+  shift
+  for variable in "$@"; do options+=(--env "$variable"); done
+  number=$((number + 1))
+  edge "edge-defrag-$number" "${open[@]}" --env SITE_FORM=public "${options[@]}" --publish 127.0.0.1::8080 gomoku-edge:local
+  settings=http://localhost:$(port "edge-defrag-$number" 8080)/config/config.json
+  same "type of config.json with $*" "$(curl --silent --max-time 30 --retry 10 --retry-delay 1 --retry-all-errors "${https[@]}" \
+    --output "$work/config.json" --write-out '%{http_code} %{content_type}' "$settings")" "200 application/json"
+  same "config.json with $*" "$(jq --sort-keys . "$work/config.json")" \
+    "$(jq --sort-keys ".idleDefragSeconds = $expected" config/config.json)"
+}
+defrag 0 DEFRAG_ENABLED=false
+defrag 0 DEFRAG_ENABLED=false DEFRAG_IDLE_SECONDS=120
+defrag "$shipped" DEFRAG_ENABLED=true
+defrag 120 DEFRAG_IDLE_SECONDS=120
+defrag 0 DEFRAG_IDLE_SECONDS=0
+defrag 86400 DEFRAG_IDLE_SECONDS=86400
+for wrong in abc -1 86401 1.5; do defrag "$shipped" DEFRAG_IDLE_SECONDS="$wrong"; done
+echo "ok    variables turn the idle defragmentation off or set its time, and a wrong value changes nothing"
+
 if scripts/check_site.sh "http://localhost:$(port edge-other 8080)" >"$work/log" 2>&1; then
   fail "check_site.sh takes a policy with another hash"
 fi

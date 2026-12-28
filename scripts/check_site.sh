@@ -91,7 +91,10 @@ while [[ $rest == *"<script>"* ]]; do
 done
 echo "ok    the policy allows the inline scripts of the page"
 
-for file in config.json release.json; do
-  get "/config/$file" | cmp --silent - "$files/$file" || fail "the page does not get $files/$file"
-  echo "ok    the page gets $files/$file"
-done
+get /config/release.json | cmp --silent - "$files/release.json" || fail "the page does not get $files/release.json"
+echo "ok    the page gets $files/release.json"
+# DEFRAG_ENABLED and DEFRAG_IDLE_SECONDS of the edge may change this one field.
+levels() { jq --sort-keys 'del(.idleDefragSeconds)' "$@"; }
+actual=$(get /config/config.json | levels) || fail "the page gets no config.json"
+[ "$actual" = "$(levels "$files/config.json")" ] || fail "the page does not get $files/config.json"
+echo "ok    the page gets $files/config.json"
