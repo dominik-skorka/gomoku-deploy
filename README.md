@@ -81,6 +81,7 @@ the published images (`linux/amd64`), without a login.
 | Path | What |
 |---|---|
 | `config/release.json` | The manifest: version of the website, and version, commit and image of each component. A running site shows it at `/config/release.json` |
+| `config/changelog.json` | What changed for players in each version, in English and Polish, for "About" on the page |
 | `compose.yaml` | The services and their images, each named by its digest |
 | `compose.build.yaml` | Builds the components from source instead |
 | `compose.https.yaml` | [The site on the internet](#on-the-internet) from one machine, with a certificate |

@@ -91,6 +91,11 @@ while [[ $rest == *"<script>"* ]]; do
 done
 echo "ok    the policy allows the inline scripts of the page"
 
+# Versions up to 0.4.0 have none, and a release does not bring it along.
+if [ -e "$files/changelog.json" ]; then
+  get /config/changelog.json | cmp --silent - "$files/changelog.json" || fail "the page does not get $files/changelog.json"
+  echo "ok    the page gets $files/changelog.json"
+fi
 get /config/release.json | cmp --silent - "$files/release.json" || fail "the page does not get $files/release.json"
 echo "ok    the page gets $files/release.json"
 # DEFRAG_ENABLED and DEFRAG_IDLE_SECONDS of the edge may change this one field.

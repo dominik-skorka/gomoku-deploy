@@ -4,6 +4,7 @@
 # shellcheck disable=SC2034  # used by the scripts that source this file
 
 MANIFEST=config/release.json
+CHANGES=config/changelog.json
 COMPONENTS=(gomoku gomoku-rs gomoku-web)
 # Image and prefix of the variables of a component.
 declare -A IMAGE=([gomoku]=gomoku-api [gomoku-rs]=gomoku-api-rust [gomoku-web]=gomoku-web)
