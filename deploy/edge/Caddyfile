@@ -119,6 +119,29 @@
 			# for the API: its interactive docs load files from another site.
 			header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-IuANuNHGUtGjIG966gUStdYEcsD0ZKqLzr2ROzeSHd8='; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
+			# config.json with the variables for the idle defragmentation, for
+			# hosts that cannot change the file.  A value that the page would not
+			# take is ignored.  Without the variables: the file as it is, below.
+			@defrag `{path} == "/config/config.json" && ({env.DEFRAG_ENABLED} != "" || {env.DEFRAG_IDLE_SECONDS} != "")`
+			handle @defrag {
+				root /srv/config
+				header Cache-Control no-cache
+				header Content-Type application/json
+				templates {
+					mime application/json
+				}
+				respond <<JSON
+					{{- $config := readFile "config.json" | fromJson -}}
+					{{- $seconds := env "DEFRAG_IDLE_SECONDS" -}}
+					{{- if and (regexMatch "^[0-9]{1,5}$" $seconds) (le (atoi $seconds) 86400) -}}
+					{{- $_ := set $config "idleDefragSeconds" (atoi $seconds) -}}
+					{{- end -}}
+					{{- if eq (env "DEFRAG_ENABLED" | lower) "false" -}}
+					{{- $_ := set $config "idleDefragSeconds" 0 -}}
+					{{- end -}}
+					{{- toPrettyJson $config }}
+					JSON
+			}
 			handle /config/* {
 				root /srv
 				header Cache-Control no-cache

@@ -81,6 +81,9 @@ services:
       SITE_FORM: ${SITE_FORM:-local}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       HSTS_SECONDS: ${HSTS_SECONDS:-86400}
+      # Empty: as in config/config.json.
+      DEFRAG_ENABLED: ${DEFRAG_ENABLED:-}
+      DEFRAG_IDLE_SECONDS: ${DEFRAG_IDLE_SECONDS:-}
     # deploy/edge/Dockerfile has these files in an image, for other hosts.
     volumes:
       - ./deploy/edge/Caddyfile:/etc/caddy/Caddyfile:ro
