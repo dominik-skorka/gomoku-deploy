@@ -1,9 +1,9 @@
 # Gomoku: the whole site on one machine.
 #
-#   docker compose up -d               # http://localhost:8080
-#   docker compose up -d --scale api=3 # three engine replicas behind the edge
-#   docker compose logs -f api         # tail one component's logs
-#   docker compose down                # stop + remove
+#   docker compose up -d                    # http://localhost:8080
+#   docker compose up -d --scale api-rust=3 # three replicas of a server
+#   docker compose logs -f api              # tail one component's logs
+#   docker compose down                     # stop + remove
 #
 # Every image is named by its digest, so the same commit of this repository
 # always starts the same site.  The images of the three components are those

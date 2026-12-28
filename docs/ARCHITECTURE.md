@@ -17,7 +17,7 @@ whole.  Why: [ADR 0001](adr/0001-separate-repositories.md) and
 | Runs on a laptop and on any host | One `compose.yaml`; the same images everywhere; the [hosted form](#the-hosted-form) needs nothing but images and variables |
 | Modular, each part replaceable | Four images (`api`, `api-rust`, `web`, `edge`), each upgraded and restarted alone |
 | Survives failures | Stateless API replicas; restart policies + healthchecks + autoheal; the proxy retries another replica |
-| Scales | `docker compose up --scale api=N`; the edge balances over every replica |
+| Scales | `docker compose up --scale api-rust=N` (or `api=N`); the edge balances over every replica |
 | Versioned | One manifest, `config/release.json`, names the version, commit and image of each component; the page and both servers name their commit |
 | Observable | `/healthz` per container, request IDs end to end, Logfire traces (see [DIAGNOSTICS](https://github.com/dominik-skorka/gomoku/blob/master/docs/DIAGNOSTICS.md)) |
 
@@ -338,6 +338,7 @@ is always red would soon be ignored; those are listed.  Packages in a lock file 
 | Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
 | Update Caddy or autoheal | Change its tag and digest in `compose.yaml`, that of Caddy also in `compose.https.yaml` and `deploy/edge/Dockerfile` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
 | Run without the Python engine | `docker compose stop api` |
+| Run three replicas of the server of the shipped levels | `docker compose up -d --scale api-rust=3` |
 | Run three replicas of the Python server | `docker compose up -d --scale api=3` |
 
 Rate limits are kept in each replica's memory, so with N replicas a client
