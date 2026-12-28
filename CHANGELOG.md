@@ -10,18 +10,20 @@ The four levels of the website now play on the Rust server. "hard" and "master" 
 
 - If you changed `config/config.json`, do not copy the old file over the new one: its levels would play on the Python server as before. Make your changes in the new file.
 - If you run more than one replica, scale `api-rust` now; it is the server of the levels: `docker compose up -d --scale api-rust=3`.
+- Settings of the Python server no longer reach the levels: a `gomoku.toml` of your own that you mounted into `api`, and the traces for Logfire, which the Rust server does not send. For the Rust server mount a file over `/etc/gomoku/gomoku.toml` in `api-rust`, starting from [its own](https://github.com/dominik-skorka/gomoku-rs/blob/v0.2.1/gomoku.toml), because some settings differ.
 
 For players:
 
 - "easy", "medium", "hard" and "master" play on the Rust server, which answers faster at the same depth. The difference is largest where the site has little computing time. "hard" now looks 6 moves ahead instead of 4, and "master" searches more too, so on a slow host these two can still take several seconds for a move.
-- The Python engines are still there: choose them in the level settings. A level that you changed or added in this browser before the update stays on the Python server until you choose the Rust one, or restore a changed level.
+- The Python engines are still there: choose them in the level settings. A level that you changed or added in this browser before the update keeps its server: the Python one, unless you chose the Rust one. To move it, choose the Rust server, or restore a changed level.
 
 For those who run the site:
 
 - The levels need the Rust server. Without the Python server the site works, only without its engines; in 0.3.0 it was the other way round. The proxy waits for the Rust server to be healthy when the site starts.
 - `DEFRAG_ENABLED=false` turns off the disk defragmentation that the start screen shows when nobody touches it, and `DEFRAG_IDLE_SECONDS` sets after how many seconds it starts. A host that runs images only can now change this too. Without them `config/config.json` counts, as before ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.4.0/README.md#configuration)).
-- The Rust server has fixed versions of the libraries `rustix` and `smallvec`, which had four published security advisories, three of low and one of medium severity.
-- The check for known vulnerabilities also covers OpenSSL and SQLite inside the Python of the image.
+- One move of "master" can use up to four processor cores for a part of its time. If several people play at once, set `"overrides": { "probe_threads": 1 }` for this level in `config/config.json`.
+- The Rust server has a fixed version of the library `smallvec`, which had a security advisory of medium severity. The server does not use the faulty part.
+- The check for known vulnerabilities also covers OpenSSL and SQLite inside the Python of the image. It lists five open entries for SQLite, two of them of high severity, without a repaired release. The Python server does not use SQLite.
 - Still open, as in 0.3.0: if Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). There is no Caddy image with the fix yet. A site behind a proxy that ends TLS is not affected.
 
 | Component | Version |
