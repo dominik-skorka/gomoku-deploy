@@ -69,7 +69,9 @@ jobs:
       - name: An edited configuration is served without a restart
         run: |
           before=$(docker compose ps --quiet edge)
-          echo >>config/config.json
+          # A value: check_site.sh compares the content, so white space would prove nothing.
+          edited=$(jq '.defaultLevel = "edited"' config/config.json)
+          echo "$edited" >config/config.json
           scripts/check_site.sh
           [ "$(docker compose ps --quiet edge)" = "$before" ]
           git checkout config/config.json
