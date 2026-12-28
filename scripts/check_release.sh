@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks config/release.json, the manifest of the website:
+# Checks config/release.json, the manifest of the website, and
+# config/changelog.json, the changes of each version that the page shows:
 #
 # - compose.yaml and compose.build.yaml name the same images and commits;
 # - each commit is on the default branch of its component, and its version is
@@ -7,7 +8,9 @@
 # - each image exists and was built from its commit;
 # - a full version X.Y.Z has released components only;
 # - every image has a digest, and Caddy the same one everywhere;
-# - what a published version runs is not changed under the same number.
+# - what a published version runs is not changed under the same number;
+# - the changes are there in English and Polish, newest version first, and a
+#   release has its own.
 #
 #   scripts/check_release.sh
 #
@@ -89,5 +92,34 @@ for component in "${COMPONENTS[@]}"; do
   [ "$label" = "$revision" ] || fail "$component: the image is of the commit '$label', the manifest says $revision"
   echo "ok    $component: $said, $after commits after it, at $revision"
 done
+
+# The page shows the file as it is and hides all of it if one entry is wrong.
+# jq takes an empty file without a word.
+[ "$(jq --slurp length "$CHANGES")" = 1 ] || fail "$CHANGES cannot be read as one JSON document"
+problem=$(jq --raw-output --arg version "^$RELEASED\$" '
+  def texts: type == "array" and length > 0 and all(.[]; type == "string" and test("\\S"));
+  if (type != "object") or (.versions | type != "array") then "there is no list of versions"
+  else first(.versions[] |
+    if type != "object" or (.version | type != "string") or (.version | test($version) | not) then "\(.) has no version X.Y.Z, X.Y.Z-beta.N or X.Y.Z-rc.N"
+    elif (.date | type != "string") or (.date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not) then "\(.version) needs its date (YYYY-MM-DD)"
+    elif (.changes | type != "object") or (.changes | keys != ["en", "pl"]) or (.changes | all(.[]; texts) | not) then "\(.version) needs its changes in English and Polish"
+    elif (.changes.en | length) != (.changes.pl | length) then "\(.version) has not the same number of changes in English and Polish"
+    else empty end) // ""
+  end' "$CHANGES") || fail "$CHANGES cannot be read"
+[ -z "$problem" ] || fail "$CHANGES: $problem"
+listed=$(jq --raw-output '.versions[].version' "$CHANGES")
+# A pre-release is before its version, as in `highest`.
+[ "$listed" = "$(tr - '~' <<<"$listed" | sort --version-sort --reverse --unique | tr '~' -)" ] ||
+  fail "$CHANGES does not have each version once, newest first"
+[[ $(tail -n +2 <<<"$listed") != *-* ]] ||
+  fail "$CHANGES: a pre-release is only the first entry; a newer version replaces it"
+newest=$(jq --raw-output '.versions[0] // {} | "\(.version // "") \(.date // "")"' "$CHANGES")
+if [[ $version == *-dev ]]; then
+  [ "$newest" = " " ] || [ "$(printf '%s\n' "${newest% *}" "${version%-dev}" | highest)" != "${newest% *}" ] ||
+    fail "$CHANGES has changes of ${newest% *}, which is not released yet"
+else
+  [ "$newest" = "$version $date" ] || fail "$CHANGES needs the changes of $version, $date, as its first entry, not '$newest'"
+fi
+echo "ok    $CHANGES has the changes of each version"
 
 echo "ok    the website is $version"

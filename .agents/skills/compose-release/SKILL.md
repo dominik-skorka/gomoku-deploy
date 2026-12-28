@@ -36,13 +36,14 @@ The image of the edge, `gomoku-edge`, belongs to the product and gets its versio
 6. On a branch `chore/release-X.Y.Z` update:
    - each changed component with `scripts/pin.sh COMPONENT COMMIT`, which writes `config/release.json`, `compose.yaml` and `compose.build.yaml`. If it finds no image of the commit, stop. Run it again for a component whose commit was released after it was pinned;
    - `config/release.json`: `version` and `date`;
-   - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release.
+   - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release;
+   - `config/changelog.json`: a first entry with the same version and date, and in `changes` what a player notices, as short plain texts in English and Polish, the same changes in both. Take them from the player part of `CHANGELOG.md`, never more than it says. Remove the entry of an earlier pre-release of this version.
 7. Run the checks of P3 on the images named by digest; do not test a local build instead. `scripts/check_play.sh` compares "About" with the manifest and plays on both servers; open its screenshot `about.png` and check that it names the new versions.
 8. Open a Draft PR `chore(release): vX.Y.Z` with the table of step 2, the comparison link of every changed component, the evidence and known problems. Run `verify-change` and the independent review: this PR changes what runs.
 
 ## Output
 
-- Report to Dominik in Polish: product version and kind, component table (old and new version), what a player notices, known problems, PR link and head SHA.
+- Report to Dominik in Polish: product version and kind, component table (old and new version), what a player notices with the Polish and English texts of `config/changelog.json`, known problems, PR link and head SHA.
 - One question: "Accept PR #N at <sha> and publish vX.Y.Z?"
 
 ## Stop

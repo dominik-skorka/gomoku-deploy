@@ -61,6 +61,13 @@ sed -i "s|ghcr.io/dominik-skorka|$GOMOKU_TEST_REGISTRY|" compose.yaml config/rel
 sed -i "s|https://github.com/dominik-skorka|$GOMOKU_TEST_SOURCES|" compose.build.yaml
 set_manifest() { jq "$1" config/release.json >"$work/manifest" && cp "$work/manifest" config/release.json; }
 set_manifest '.version = "0.1.0-dev" | .date = null'
+# set_changes [VERSION DATE]...: an entry for each version, in this order.
+set_changes() {
+  jq --null-input '{versions: [$ARGS.positional as $all | range(0; $all | length; 2) | {version: $all[.], date: $all[. + 1], changes: {en: ["News."], pl: ["Nowość."]}}]}' \
+    --args "$@" >config/changelog.json
+}
+edit_changes() { jq "$1" config/changelog.json >"$work/changes" && cp "$work/changes" config/changelog.json; }
+set_changes
 git init --quiet --initial-branch=main
 git init --quiet --bare "$work/origin.git"
 git remote add origin "$work/origin.git"
@@ -172,6 +179,7 @@ rejected "needs a full release of gomoku-web"
 name="check: a pre-release with a development component"
 scripts/pin.sh gomoku-web "${LAST[gomoku-web]}" >/dev/null
 set_manifest '.version = "0.1.0-beta.1" | .date = "2027-01-02"'
+set_changes 0.1.0-beta.1 2027-01-02
 expect ok "the website is 0.1.0-beta.1" scripts/check_release.sh
 git reset --quiet --hard
 name="check: a release without its date"
@@ -184,8 +192,56 @@ name="check: not a version"
 set_manifest '.version = "1.0"'
 rejected "is not X.Y.Z"
 
+name="check: a release without its changes"
+set_manifest '.version = "0.1.0" | .date = "2027-01-02"'
+rejected "needs the changes of 0.1.0"
+name="check: a release whose changes have another date"
+set_manifest '.version = "0.1.0" | .date = "2027-01-02"'
+set_changes 0.1.0 2027-01-01
+rejected "needs the changes of 0.1.0"
+name="check: changes of a version that is not released"
+set_changes 0.1.0 2027-01-02
+rejected "is not released yet"
+name="check: changes in one language"
+set_changes 0.0.1 2027-01-01
+edit_changes 'del(.versions[0].changes.pl)'
+rejected "in English and Polish"
+name="check: a change without a text"
+set_changes 0.0.1 2027-01-01
+edit_changes '.versions[0].changes.pl = [" "]'
+rejected "in English and Polish"
+name="check: a change that is missing in one language"
+set_changes 0.0.1 2027-01-01
+edit_changes '.versions[0].changes.en += ["More."]'
+rejected "not the same number of changes"
+name="check: changes without a date"
+set_changes 0.0.1 soon
+rejected "needs its date"
+name="check: changes of no version"
+set_changes 0.0.1-dev 2027-01-01
+rejected "has no version"
+name="check: the oldest changes first"
+set_changes 0.0.9 2027-01-01 0.0.10 2027-01-01
+rejected "newest first"
+name="check: changes of a version twice"
+set_changes 0.0.1 2027-01-01 0.0.1 2027-01-01
+rejected "each version once"
+name="check: changes of a pre-release after its version"
+set_changes 0.0.1 2027-01-02 0.0.1-rc.1 2027-01-01
+rejected "a pre-release is only the first entry"
+name="check: changes that are not JSON"
+echo '[' >config/changelog.json
+rejected "cannot be read"
+name="check: an empty file of changes"
+: >config/changelog.json
+rejected "cannot be read"
+name="check: no list of changes"
+echo '[]' >config/changelog.json
+rejected "there is no list of versions"
+
 name="check: a full version of released components"
 set_manifest '.version = "0.1.0" | .date = "2027-01-02"'
+set_changes 0.1.0 2027-01-02 0.0.10 2027-01-01 0.0.9 2027-01-01
 expect ok "the website is 0.1.0" scripts/check_release.sh
 git commit --quiet --all --message release && git tag v0.1.0 && git push --quiet origin v0.1.0
 git tag --delete v0.1.0 >/dev/null
@@ -208,6 +264,7 @@ rejected "has to be the next version"
 name="check: a component's commit gets a tag after it was published here"
 scripts/pin.sh gomoku-web "${LAST[gomoku-web]}" >/dev/null
 set_manifest '.version = "0.2.0-beta.1" | .date = "2027-01-03"'
+set_changes 0.2.0-beta.1 2027-01-03 0.1.0 2027-01-02
 git commit --quiet --all --message beta && git push --quiet origin HEAD:refs/tags/v0.2.0-beta.1
 source_of gomoku-web tag v0.11.0
 expect ok "the website is 0.2.0-beta.1" scripts/check_release.sh

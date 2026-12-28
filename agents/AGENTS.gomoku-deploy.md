@@ -9,6 +9,7 @@
 | Path | Responsibility |
 |---|---|
 | `config/release.json` | Manifest: version of the website; version, commit and image of each component |
+| `config/changelog.json` | Changes of each version for players, in English and Polish, shown by the page; its format belongs to `gomoku-web` |
 | `compose.yaml`, `compose.build.yaml`, `compose.dev.yaml`, `compose.https.yaml` | Services, images by digest, limits; build from source; ports for development; one machine on the internet with its own certificate |
 | `config/config.json` | Servers and levels of the website |
 | `deploy/edge/` | Caddyfile: routes, TLS, load balancing, security headers; Dockerfile: the same as an image for hosts that run images only |

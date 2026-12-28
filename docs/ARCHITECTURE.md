@@ -215,6 +215,13 @@ component that differs or does not answer.  So a player can tell which version
 runs, and the version leads to its release, from which the same website can be
 started again.
 
+What changed for players in each version is in `config/changelog.json`, in
+English and Polish; the page shows it in a tab of "About" and
+[describes its format](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#components).
+These are short texts of their own: `CHANGELOG.md` is in English and also for
+those who run the site.  `scripts/check_release.sh` rejects a release without
+them.  A page from before the tab ignores the file.
+
 ### Releases
 
 The components and this repository, which stands for the whole website, publish
