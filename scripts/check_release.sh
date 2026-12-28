@@ -94,6 +94,8 @@ for component in "${COMPONENTS[@]}"; do
 done
 
 # The page shows the file as it is and hides all of it if one entry is wrong.
+# jq takes an empty file without a word.
+[ "$(jq --slurp length "$CHANGES")" = 1 ] || fail "$CHANGES cannot be read as one JSON document"
 problem=$(jq --raw-output --arg version "^$RELEASED\$" '
   def texts: type == "array" and length > 0 and all(.[]; type == "string" and test("\\S"));
   if (type != "object") or (.versions | type != "array") then "there is no list of versions"

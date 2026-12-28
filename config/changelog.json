@@ -8,9 +8,9 @@
              "Trudny patrzy 6 ruchów naprzód zamiast 4, a Mistrz też przeszukuje więcej. Na wolnym serwerze ruch tych dwóch poziomów może trwać kilka sekund.",
              "Silniki w Pythonie są nadal dostępne: wybierzesz je w ustawieniach poziomów."] } },
     { "version": "0.3.0", "date": "2026-12-26", "changes": {
-      "en": ["\"Report a problem\" in the footer opens a form on GitHub with the versions and your browser already filled in.",
+      "en": ["\"Report a problem\" in the footer leads to a form on GitHub with the versions and your browser already filled in.",
              "The footer and \"About\" name the author, with a link to the LinkedIn profile."],
-      "pl": ["„Zgłoś problem” w stopce otwiera formularz na GitHubie z wpisanymi już wersjami i przeglądarką.",
+      "pl": ["„Zgłoś problem” w stopce prowadzi do formularza na GitHubie z wpisanymi już wersjami i przeglądarką.",
              "Stopka i okno „O stronie” podają autora z linkiem do profilu na LinkedIn."] } },
     { "version": "0.2.0", "date": "2026-12-25", "changes": {
       "en": ["The first move of the Python engines after a start is as quick as later ones.",

@@ -63,7 +63,7 @@ set_manifest() { jq "$1" config/release.json >"$work/manifest" && cp "$work/mani
 set_manifest '.version = "0.1.0-dev" | .date = null'
 # set_changes [VERSION DATE]...: an entry for each version, in this order.
 set_changes() {
-  jq --null-input '{versions: [$ARGS.positional | _nwise(2) | select(length == 2) | {version: .[0], date: .[1], changes: {en: ["News."], pl: ["Nowość."]}}]}' \
+  jq --null-input '{versions: [$ARGS.positional as $all | range(0; $all | length; 2) | {version: $all[.], date: $all[. + 1], changes: {en: ["News."], pl: ["Nowość."]}}]}' \
     --args "$@" >config/changelog.json
 }
 edit_changes() { jq "$1" config/changelog.json >"$work/changes" && cp "$work/changes" config/changelog.json; }
@@ -231,6 +231,9 @@ set_changes 0.0.1 2027-01-02 0.0.1-rc.1 2027-01-01
 rejected "a pre-release is only the first entry"
 name="check: changes that are not JSON"
 echo '[' >config/changelog.json
+rejected "cannot be read"
+name="check: an empty file of changes"
+: >config/changelog.json
 rejected "cannot be read"
 name="check: no list of changes"
 echo '[]' >config/changelog.json
