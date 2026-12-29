@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# What pin.sh and check_release.sh know about the components.  To be sourced
-# from the root of this repository, after `set -euo pipefail`.
+# What pin.sh, check_release.sh and nightly.sh know about the components.  To
+# be sourced from the root of this repository, after `set -euo pipefail`.
 # shellcheck disable=SC2034  # used by the scripts that source this file
 
 MANIFEST=config/release.json
@@ -15,6 +15,8 @@ REGISTRY=${GOMOKU_TEST_REGISTRY:-ghcr.io/dominik-skorka}
 
 FULL='[0-9]+\.[0-9]+\.[0-9]+'
 RELEASED="$FULL(-(beta|rc)\.[0-9]+)?"
+# Of the website only (nightly.sh).
+NIGHTLY="$FULL-nightly\.[0-9]{8}"
 
 fail() {
   echo "FAILED: $1" >&2

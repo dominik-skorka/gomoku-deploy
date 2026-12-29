@@ -6,6 +6,9 @@
 #   component-image.sh version X.Y.Z    names the image of this commit IMAGE:X.Y.Z
 #                                       and prints its digest
 #
+# The commit is that of the push.  A scheduled or manual run on the default
+# branch may name another one as COMMIT (a nightly version of the website).
+#
 # An image that is in the registry is never replaced, and an answer of the
 # registry that is not clear stops the script.  Needs docker, curl, jq,
 # GH_TOKEN and the variables that GitHub sets.  A registry on localhost is for
@@ -17,6 +20,7 @@ fail() {
   exit 1
 }
 
+commit=${COMMIT:-${GITHUB_SHA:-}}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -62,17 +66,26 @@ digest() {
   esac
 }
 
-# Fails unless this is a push to the default branch: nothing else publishes.
+# Fails unless this is a push to the default branch, or a run on it that names
+# its commit: nothing else publishes.
 only_default_branch() {
-  [[ ${GITHUB_EVENT_NAME:-} == push && -n ${DEFAULT_BRANCH:-} && ${GITHUB_REF:-} == "refs/heads/$DEFAULT_BRANCH" ]] ||
-    fail "only for a push to the default branch, not for ${GITHUB_EVENT_NAME:-} on ${GITHUB_REF:-}"
+  local event=${GITHUB_EVENT_NAME:-} default=${DEFAULT_BRANCH:-}
+  # A schedule runs on no other branch, and its event does not name it.
+  [[ $event != schedule || -n $default ]] || default=${GITHUB_REF#refs/heads/}
+  if [[ -n $default && ${GITHUB_REF:-} == "refs/heads/$default" ]]; then
+    case $event in
+      push) [ -n "${COMMIT:-}" ] || return 0 ;;
+      schedule | workflow_dispatch) [[ ! ${COMMIT:-} =~ ^[0-9a-f]{40}$ ]] || return 0 ;;
+    esac
+  fi
+  fail "only for a push to the default branch, not for $event on ${GITHUB_REF:-}"
 }
 
 # Fails unless a local image says that it was built from this commit.
 of_this_commit() {
   local revision
   revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1")
-  [ "$revision" = "$GITHUB_SHA" ] || fail "the image $1 is of the commit '$revision', not $GITHUB_SHA"
+  [ "$revision" = "$commit" ] || fail "the image $1 is of the commit '$revision', not $commit"
 }
 
 save() {
@@ -80,13 +93,13 @@ save() {
   mkdir -p "$DIRECTORY"
   docker image inspect --format '{{.Id}}' "$LOCAL" >"$DIRECTORY/id"
   # Under the name it is published by, so that `publish` needs no other.
-  docker tag "$LOCAL" "$IMAGE:sha-$GITHUB_SHA"
-  docker save "$IMAGE:sha-$GITHUB_SHA" | gzip -1 >"$DIRECTORY/image.tar.gz"
+  docker tag "$LOCAL" "$IMAGE:sha-$commit"
+  docker save "$IMAGE:sha-$commit" | gzip -1 >"$DIRECTORY/image.tar.gz"
   echo "ok    saved $(cat "$DIRECTORY/id"), $(du -h "$DIRECTORY/image.tar.gz" | cut -f 1)"
 }
 
 publish() {
-  local tag=sha-$GITHUB_SHA found id
+  local tag=sha-$commit found id
   connect
   found=$(digest "$tag")
   if [ -n "$found" ]; then
@@ -96,7 +109,7 @@ publish() {
   [ -s "$DIRECTORY/image.tar.gz" ] ||
     fail "the saved image is gone (it is kept for one day): run all jobs of this commit again"
   docker load --quiet --input "$DIRECTORY/image.tar.gz"
-  id=$(docker image inspect --format '{{.Id}}' "$IMAGE:$tag") || fail "the saved file has no image of $GITHUB_SHA"
+  id=$(docker image inspect --format '{{.Id}}' "$IMAGE:$tag") || fail "the saved file has no image of $commit"
   [ "$id" = "$(cat "$DIRECTORY/id")" ] || fail "the loaded image is $id, the checked one was $(cat "$DIRECTORY/id")"
   of_this_commit "$IMAGE:$tag"
   [[ $IMAGE == localhost:* ]] ||
@@ -112,8 +125,8 @@ version() {
   local wanted found status
   connect
   found=$(digest "$1")
-  wanted=$(digest "sha-$GITHUB_SHA")
-  [ -n "$wanted" ] || fail "there is no image $IMAGE:sha-$GITHUB_SHA"
+  wanted=$(digest "sha-$commit")
+  [ -n "$wanted" ] || fail "there is no image $IMAGE:sha-$commit"
   if [ -z "$found" ]; then
     # The same bytes under another name keep their digest.
     status=$(request --request PUT --header "Content-Type: $(cat "$work/kind")" --data-binary "@$work/manifest" \

@@ -183,7 +183,7 @@ inline script, `scripts/check_site.sh` fails and names the new hash.
 
 | Component | Version source | Where to see it |
 |---|---|---|
-| Website | `version` in `config/release.json`; between releases the next one with `-dev` | "About", `GET /config/release.json` |
+| Website | `version` in `config/release.json`; between releases the next one with `-dev`; `X.Y.Z-nightly.YYYYMMDD` for a [nightly version](#nightly-versions) | "About", `GET /config/release.json` |
 | Web | `package.json` of gomoku-web + commit | "About", `GET /version.json` |
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
@@ -231,7 +231,7 @@ themselves: the last job of their CI calls the action
 - A merged pull request `chore(release): vX.Y.Z` becomes the tag and the GitHub
   Release of exactly that commit, after all other jobs passed.  Its text is the
   section of the version in `CHANGELOG.md`.
-- Nothing else publishes.  A commit with such a title whose sources or changelog
+- Nothing else publishes, except the [nightly versions](#nightly-versions).  A commit with such a title whose sources or changelog
   do not fit fails; it does not publish something similar.
 - On pull requests the action rejects a changed version under any other title,
   except the revert of a release that was not published.
@@ -246,6 +246,29 @@ themselves: the last job of their CI calls the action
 
 `actions/component-release/test.sh` tries these rules on temporary repositories
 with a fake `gh`.
+
+### Nightly versions
+
+`.github/workflows/nightly.yml` publishes the newest state of everything for
+tests, as a pre-release, on every evening on which something has changed that
+the website runs ([ADR 0005](adr/0005-nightly-versions.md)).  It works in these
+steps (`scripts/nightly.sh`):
+
+1. `due`: it is between 22:00 and 12:00 in Warsaw, the evening has no version
+   yet, and has not failed twice.  A run every hour asks this, because GitHub
+   starts scheduled runs hours late.
+2. `compose`: each component at its newest commit that has an image, committed on
+   top of `main` to a temporary branch `nightly/…`.
+3. All checks of `ci.yml`, the same as for `main`.
+4. `publish`: the image of the edge, the tag, and the release with its two files.
+   Its text lists the commits since the last full release.
+5. `clean`: the temporary branch, and the releases and tags of nightly versions
+   older than 7 days.  The newest one stays until a full release follows it.
+
+A run started by hand is a rehearsal: it composes and checks, but publishes and
+deletes nothing, apart from its branch.  Without the mark at "rehearsal" it is
+like one of the hourly runs.  To stop nightly versions, disable the workflow on
+its page.
 
 ### Images of the components
 
@@ -264,7 +287,7 @@ starts these images.
 - So a number is used up once an image has it.  When a release fails after that,
   run its job again on the same commit, or revert it and release a newer
   version, not the same one.
-- Images are never deleted.  A manifest of the whole may name one.
+- Images are never deleted, those of nightly versions included.  A manifest of the whole may name one.
 
 The image of the edge, `gomoku-edge`, is kept in the same way by the CI of this
 repository: it is the one that the check of the hosted form has run, and a
@@ -345,6 +368,7 @@ is always red would soon be ignored; those are listed.  Packages in a lock file 
 | Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
 | Go back to the version before | `git revert` that change, then `docker compose up -d` |
 | Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
+| Start the newest nightly version | [README](../README.md#try-the-newest-changes) |
 | Update Caddy or autoheal | Change its tag and digest in `compose.yaml`, that of Caddy also in `compose.https.yaml` and `deploy/edge/Dockerfile` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
 | Run without the Python engine | `docker compose stop api` |
 | Run three replicas of the server of the shipped levels | `docker compose up -d --scale api-rust=3` |

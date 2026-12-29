@@ -124,6 +124,28 @@ build "$B" three
 expect fail "but the image of this commit is" version 0.2.0
 same "$(digest_of 0.2.0)" "$first"
 
+C=$(printf 'c%.0s' {1..40})
+name="a named commit: not for a push"
+COMMIT=$C expect fail "only for a push" publish
+name="a named commit: not outside the default branch"
+GITHUB_EVENT_NAME=schedule GITHUB_REF=refs/heads/feature COMMIT=$C expect fail "only for a push" publish
+name="a named commit: not one"
+GITHUB_EVENT_NAME=schedule COMMIT=main expect fail "only for a push" publish
+name="a scheduled run without a commit"
+GITHUB_EVENT_NAME=schedule expect fail "only for a push" publish
+build "$C" four
+export GITHUB_SHA=$B # that of the run
+name="a named commit: the image of another one"
+GITHUB_EVENT_NAME=schedule COMMIT=$A expect fail "is of the commit '$C'" save
+name="a named commit in a scheduled run"
+GITHUB_EVENT_NAME=schedule COMMIT=$C expect ok "saved" save
+GITHUB_EVENT_NAME=schedule COMMIT=$C expect ok "$IMAGE:sha-$C is published" publish
+name="a schedule, whose event does not name the default branch"
+DEFAULT_BRANCH='' GITHUB_EVENT_NAME=schedule COMMIT=$C expect ok "already published" publish
+name="a named commit in a manual run: its version"
+GITHUB_EVENT_NAME=workflow_dispatch COMMIT=$C expect ok "$(digest_of "sha-$C")" version 0.3.0
+same "$(digest_of 0.2.0)" "$first"
+
 # A registry that refuses, and one that is not there.
 python3 - "$work/port" <<'PY' &
 import http.server, sys
