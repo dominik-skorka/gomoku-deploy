@@ -17,13 +17,13 @@ services:
   api:
     image: gomoku-api:local
     build:
-      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#b8a184d8f5350645ad101a1a6279f37db0681aa6}
+      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#3b3b0bccebd75fbbc8f87c6c39113b2b54f8a214}
       dockerfile: packages/gomoku-fastapi/Dockerfile
       args:
         # What each server and the page say they were built from: the commit
         # above, or the local checkout's path unless this variable names its
         # commit.
-        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-b8a184d8f5350645ad101a1a6279f37db0681aa6}}
+        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-3b3b0bccebd75fbbc8f87c6c39113b2b54f8a214}}
         # Plug-ins to install (brains, search strategies;
         # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
         # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
@@ -35,13 +35,13 @@ services:
   api-rust:
     image: gomoku-api-rust:local
     build:
-      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#f829069dd241993e2487f5e95d1f4fe586517fec}
+      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#2cd84a341a0622d0d2bb0b3d9226921b01c3036d}
       args:
-        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-f829069dd241993e2487f5e95d1f4fe586517fec}}
+        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-2cd84a341a0622d0d2bb0b3d9226921b01c3036d}}
 
   web:
     image: gomoku-web:local
     build:
-      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#b8337e088df105e1f6be608f5ba5e0b56c8edb43}
+      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#cab5e7196493cf45fa375ccab59dbc131a2c094c}
       args:
-        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-b8337e088df105e1f6be608f5ba5e0b56c8edb43}}
+        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-cab5e7196493cf45fa375ccab59dbc131a2c094c}}

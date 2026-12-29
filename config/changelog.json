@@ -1,32 +1,87 @@
 {
   "versions": [
-    { "version": "0.4.0", "date": "2026-12-28", "changes": {
-      "en": ["Easy, Medium, Hard and Master play on the Rust server, which answers faster at the same depth.",
-             "Hard looks 6 moves ahead instead of 4, and Master searches more too. On a slow host these two can take several seconds for a move.",
-             "The Python engines are still there: choose them in the level settings."],
-      "pl": ["Poziomy Łatwy, Średni, Trudny i Mistrz grają na serwerze Rust, który przy tej samej głębokości odpowiada szybciej.",
-             "Trudny patrzy 6 ruchów naprzód zamiast 4, a Mistrz też przeszukuje więcej. Na wolnym serwerze ruch tych dwóch poziomów może trwać kilka sekund.",
-             "Silniki w Pythonie są nadal dostępne: wybierzesz je w ustawieniach poziomów."] } },
-    { "version": "0.3.0", "date": "2026-12-26", "changes": {
-      "en": ["\"Report a problem\" in the footer leads to a form on GitHub with the versions and your browser already filled in.",
-             "The footer and \"About\" name the author, with a link to the LinkedIn profile."],
-      "pl": ["„Zgłoś problem” w stopce prowadzi do formularza na GitHubie z wpisanymi już wersjami i przeglądarką.",
-             "Stopka i okno „O stronie” podają autora z linkiem do profilu na LinkedIn."] } },
-    { "version": "0.2.0", "date": "2026-12-25", "changes": {
-      "en": ["The first move of the Python engines after a start is as quick as later ones.",
-             "Every engine ends its move near its time limit, which is at most 10 seconds unless the site sets another.",
-             "When many players ask at once, the page waits and asks again by itself.",
-             "A dialog that is closed and opened again quickly stays open."],
-      "pl": ["Pierwszy ruch silników w Pythonie po uruchomieniu serwera jest tak szybki jak kolejne.",
-             "Każdy silnik kończy ruch blisko swojego limitu czasu: najwyżej 10 sekund, chyba że strona ustawi inny.",
-             "Gdy naraz pyta wielu graczy, strona czeka i sama ponawia pytanie.",
-             "Okno szybko zamknięte i otwarte ponownie pozostaje otwarte."] } },
-    { "version": "0.1.0", "date": "2026-12-24", "changes": {
-      "en": ["The first release: Gomoku in the browser, on a phone, tablet or computer, in English and Polish.",
-             "Four levels, and levels of your own, with engines in Python and Rust.",
-             "Games can be saved, loaded, replayed and played on."],
-      "pl": ["Pierwsze wydanie: gomoku w przeglądarce, na telefonie, tablecie i komputerze, po polsku i angielsku.",
-             "Cztery poziomy oraz własne, z silnikami w Pythonie i Ruście.",
-             "Partie można zapisywać, wczytywać, odtwarzać i dogrywać."] } }
+    {
+      "version": "0.5.0-nightly.20261229T2222",
+      "date": "2026-12-29",
+      "changes": {
+        "en": [
+          "Show the version of the website in the footer and report problems in a window of their own",
+          "Fold the engine parameters of a level into \"Advanced\"",
+          "Open \"New game\" on a click on the board before the first game",
+          "Accept the time in the number of a nightly version in \"About\"",
+          "Accept nightly versions of the website in \"About\"",
+          "Shorten the player bar to the kind of player and the level",
+          "Focus the title when \"Resign the game?\" opens",
+          "Show the changes between versions in \"About\"",
+          "Focus the title when \"New game\" opens",
+          "Show the version of the page in the footer again",
+          "Update undici and js-yaml for their authors' advisories"
+        ]
+      }
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-28",
+      "changes": {
+        "en": [
+          "Easy, Medium, Hard and Master play on the Rust server, which answers faster at the same depth.",
+          "Hard looks 6 moves ahead instead of 4, and Master searches more too. On a slow host these two can take several seconds for a move.",
+          "The Python engines are still there: choose them in the level settings."
+        ],
+        "pl": [
+          "Poziomy Łatwy, Średni, Trudny i Mistrz grają na serwerze Rust, który przy tej samej głębokości odpowiada szybciej.",
+          "Trudny patrzy 6 ruchów naprzód zamiast 4, a Mistrz też przeszukuje więcej. Na wolnym serwerze ruch tych dwóch poziomów może trwać kilka sekund.",
+          "Silniki w Pythonie są nadal dostępne: wybierzesz je w ustawieniach poziomów."
+        ]
+      }
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-26",
+      "changes": {
+        "en": [
+          "\"Report a problem\" in the footer leads to a form on GitHub with the versions and your browser already filled in.",
+          "The footer and \"About\" name the author, with a link to the LinkedIn profile."
+        ],
+        "pl": [
+          "„Zgłoś problem” w stopce prowadzi do formularza na GitHubie z wpisanymi już wersjami i przeglądarką.",
+          "Stopka i okno „O stronie” podają autora z linkiem do profilu na LinkedIn."
+        ]
+      }
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-25",
+      "changes": {
+        "en": [
+          "The first move of the Python engines after a start is as quick as later ones.",
+          "Every engine ends its move near its time limit, which is at most 10 seconds unless the site sets another.",
+          "When many players ask at once, the page waits and asks again by itself.",
+          "A dialog that is closed and opened again quickly stays open."
+        ],
+        "pl": [
+          "Pierwszy ruch silników w Pythonie po uruchomieniu serwera jest tak szybki jak kolejne.",
+          "Każdy silnik kończy ruch blisko swojego limitu czasu: najwyżej 10 sekund, chyba że strona ustawi inny.",
+          "Gdy naraz pyta wielu graczy, strona czeka i sama ponawia pytanie.",
+          "Okno szybko zamknięte i otwarte ponownie pozostaje otwarte."
+        ]
+      }
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-24",
+      "changes": {
+        "en": [
+          "The first release: Gomoku in the browser, on a phone, tablet or computer, in English and Polish.",
+          "Four levels, and levels of your own, with engines in Python and Rust.",
+          "Games can be saved, loaded, replayed and played on."
+        ],
+        "pl": [
+          "Pierwsze wydanie: gomoku w przeglądarce, na telefonie, tablecie i komputerze, po polsku i angielsku.",
+          "Cztery poziomy oraz własne, z silnikami w Pythonie i Ruście.",
+          "Partie można zapisywać, wczytywać, odtwarzać i dogrywać."
+        ]
+      }
+    }
   ]
 }
