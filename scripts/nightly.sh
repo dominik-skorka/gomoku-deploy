@@ -147,7 +147,7 @@ add_changes() { # VERSION DATE
   for component in "${COMPONENTS[@]}"; do
     old=$(revision "$full" "$component") new=$(jq --raw-output --arg component "$component" '.components[$component].revision' "$MANIFEST")
     history "$component" log --first-parent --format=%s "$old..$new" |
-      sed -nE -e 's/^(feat|fix)(\([^)]*\))?!?: *//' -e T -e 's/ *\(#[0-9]+\)$//' -e 's/^./\U&/p'
+      LC_ALL=C.UTF-8 sed -nE -e 's/^(feat|fix)(\([^)]*\))?!?: *//' -e T -e 's/ *\(#[0-9]+\)$//' -e 's/^./\U&/p'
   done >"$work/titles"
   [ -s "$work/titles" ] || echo "Nothing new for players." >"$work/titles"
   jq --arg version "$1" --arg date "$2" --rawfile titles "$work/titles" \

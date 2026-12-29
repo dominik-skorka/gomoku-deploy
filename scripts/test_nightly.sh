@@ -327,7 +327,7 @@ rm "$GITHUB_OUTPUT"
 checkout
 set_manifest '.version = "0.2.0-dev" | .date = null'
 main tee config/config.json <<<'{"new": "level"}' >/dev/null
-for title in "docs: not for players (#10)" "feat(board)!: a bigger board (#11)" "chore: feat: neither" "fix: ask @someone (#12)"; do
+for title in "docs: not for players (#10)" "feat(board)!: über board (#11)" "chore: feat: neither" "fix: ask @someone (#12)"; do
   source_of gomoku-web commit --quiet --allow-empty --message "$title"
 done
 newest_web=$(source_of gomoku-web rev-parse HEAD)
@@ -338,7 +338,7 @@ expect ok "v0.2.0-nightly.20270112T0013 is on" nightly compose
 rm "$GITHUB_OUTPUT"
 name="compose: the features and fixes since the release, not the entry of the last nightly version"
 same "$(jq --compact-output '[.versions[] | .version, .changes.en]' config/changelog.json)" \
-  '["0.2.0-nightly.20270112T0013",["Ask @someone","A bigger board"],"0.1.0",["Better news."]]'
+  '["0.2.0-nightly.20270112T0013",["Ask @someone","Über board"],"0.1.0",["Better news."]]'
 name="publish: what is new since the last one"
 second=$(git rev-parse HEAD)
 edge_of "$second"
