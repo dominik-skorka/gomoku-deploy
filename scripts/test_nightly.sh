@@ -176,11 +176,13 @@ touch "$STATE/refused"
 expect fail "HTTP 403" nightly publish
 rm "$STATE/refused"
 nothing_published
-name="publish: the file that starts it cannot be made"
 cp compose.yaml "$work/compose.yaml"
-sed -i 's|^    labels:|    volumes: ["./config:/srv/other:ro"]\n&|' compose.yaml
-expect fail "cannot bring" nightly publish
-cp "$work/compose.yaml" compose.yaml
+for edit in 's|^    labels:|    volumes: ["./config:/srv/other:ro"]\n&|' 's|^      - ./config:.*|&\n      - ./other:/srv/other:ro|'; do
+  name="publish: the file that starts it cannot bring another file ($edit)"
+  sed -i "$edit" compose.yaml
+  expect fail "cannot bring" nightly publish
+  cp "$work/compose.yaml" compose.yaml
+done
 nothing_published
 same "$(jq length "$STATE/releases")" 0
 name="publish: the workflows of main have changed since"

@@ -123,7 +123,8 @@ docker compose -f gomoku-0.5.0-nightly.20261230.yaml up -d
 ```
 
 It takes the place of a site that runs from a clone, and takes the same
-variables, such as `HTTP_PORT`.  The levels in `config/config.json` cannot be
+variables, such as `HTTP_PORT`, but reads a `.env` only from the directory of the
+file.  The levels in `config/config.json` cannot be
 changed there.  For that, use a clone of this repository:
 
 ```bash

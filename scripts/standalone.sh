@@ -13,16 +13,18 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 # Variables such as HTTP_PORT stay variables.
-docker compose --file compose.yaml config --no-interpolate --format json |
-  jq --arg edge "$edge" '.services.edge |= (.image = $edge | del(.volumes))' >"$work/compose.json"
-# Another file of this repository would be missing on other computers.
+docker compose --file compose.yaml config --no-interpolate --format json >"$work/clone.json"
+# The image of the edge brings these two, and Docker the socket.  Any other file
+# of this repository would be missing on other computers.
 jq --exit-status '
-  [.services[] | (.volumes // [])[] | .source] - ["/var/run/docker.sock"] == []
+  ([.services.edge.volumes[].target] | sort) == ["/etc/caddy/Caddyfile", "/srv/config"]
+  and [.services | del(.edge)[] | (.volumes // [])[] | .source] - ["/var/run/docker.sock"] == []
   and all(.services[]; has("build") or has("env_file") | not)
-  and ((.configs // {}) + (.secrets // {}) == {})' "$work/compose.json" >/dev/null || {
+  and ((.configs // {}) + (.secrets // {}) == {})' "$work/clone.json" >/dev/null || {
   echo "FAILED: compose.yaml needs files that a single file cannot bring" >&2
   exit 1
 }
+jq --arg edge "$edge" '.services.edge |= (.image = $edge | del(.volumes))' "$work/clone.json" >"$work/compose.json"
 docker compose --file "$work/compose.json" config --no-interpolate --output "$work/compose.yaml"
 
 cat <<END
