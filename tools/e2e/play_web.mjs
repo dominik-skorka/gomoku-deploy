@@ -229,6 +229,12 @@ const openLevels = async (page, label) => {
   return dialog;
 };
 
+/** Unfolds the section "Advanced", which versions of the page up to 0.2.0 do not have. */
+const openAdvanced = async (dialog) => {
+  const title = dialog.getByTestId("advanced").locator("> summary");
+  if ((await title.count()) > 0) await title.click();
+};
+
 /**
  * The Level settings dialog of a level: it shows every setting of the
  * server, and `value` for the setting `changed` gets into the next move
@@ -256,6 +262,7 @@ async function checkSettings(page, moves, level, changed, value) {
   const extra = fields.filter((id) => !shown.has(id) && !unset.some((group) => id.startsWith(group)));
   assert.deepEqual(extra, [], "fields without a value from the server");
 
+  await openAdvanced(dialog);
   const input = dialog.locator(`#param-${changed.join("-")}`);
   const group = dialog.getByTestId(`group-${changed[0]}`);
   if (changed.length > 1) await group.locator("summary").click();
