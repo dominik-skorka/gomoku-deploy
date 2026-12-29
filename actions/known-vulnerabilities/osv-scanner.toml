@@ -59,6 +59,11 @@ effectiveUntil = 2027-01-31
 reason = "golang.org/x/net 0.60.0 and Go 1.27.3 in Caddy 2.11.9: a long server name in a TLS handshake takes seconds of computing time. It does reach an edge that ends TLS itself (compose.https.yaml), so do not put that on the internet. Behind a proxy that ends TLS, and in gomoku-web, Caddy refuses such a name. The website is not public yet; waits for an official Caddy with x/net 0.64.0 and Go 1.27.5 or newer (gomoku-deploy#55)."
 
 [[IgnoredVulns]]
+id = "GHSA-v7h7-2qgc-qrhh"
+effectiveUntil = 2027-01-31
+reason = "regexp2 2.8.0 in Caddy 2.11.9: a regular expression with very many nested groups stops the program that compiles it. Caddy uses regexp2 through chroma, which highlights code in the function markdown of templates, with patterns of its own. Our Caddyfiles do not use that function; look at this again before one does. Waits for an official Caddy with regexp2 2.19.0 or newer (gomoku-deploy#74)."
+
+[[IgnoredVulns]]
 id = "GHSA-5h7v-3586-wm8c"
 effectiveUntil = 2027-03-31
 reason = "smallvec 1.16 in gomoku-rs: unsound SmallVec::leak. Version 1 has no such function; by its author it was only in the branch of 2.0."
