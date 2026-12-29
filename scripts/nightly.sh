@@ -214,8 +214,8 @@ publish() {
   git diff --quiet HEAD FETCH_HEAD -- .github/workflows ||
     fail "the workflows on $DEFAULT_BRANCH have changed meanwhile: the next run composes this version again"
   notes >"$work/notes"
-  # A stopped run leaves its draft.
-  releases | jq --raw-output --arg tag "$tag" '.[] | select(.draft and .tag_name == $tag and .author.login == "github-actions[bot]") | .id' >"$work/drafts"
+  # A run that was stopped or failed leaves its draft, maybe that of another evening.
+  releases | jq --raw-output --arg nightly "^v$NIGHTLY\$" '.[] | select(.draft and (.tag_name | test($nightly)) and .author.login == "github-actions[bot]") | .id' >"$work/drafts"
   while read -r id; do gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done <"$work/drafts"
   # The number is used up once the image has it, and the next run may compose
   # something else.  So all that may fail comes before, as a draft; and a

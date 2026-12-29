@@ -190,10 +190,12 @@ nightly compose 20270110 >/dev/null 2>&1 && rm "$GITHUB_OUTPUT"
 [ "$(git rev-parse HEAD)" != "$first" ] || same "$first" "another commit"
 first=$(git rev-parse HEAD)
 edge_of "$first"
-name="publish: a stopped run left its draft"
-jq --null-input '[{id: 5, draft: true, tag_name: "v0.1.1-nightly.20270110", author: {login: "github-actions[bot]"}}]' >"$STATE/releases"
+name="publish: stopped runs left their drafts, a person another one"
+jq --null-input '[{id: 5, draft: true, tag_name: "v0.1.1-nightly.20270110", author: {login: "github-actions[bot]"}}] |
+  . + [.[0] + {id: 6, tag_name: "v0.1.1-nightly.20270109"}, .[0] + {id: 7, tag_name: "v0.2.0"}, .[0] + {id: 8, author: {login: "somebody"}, tag_name: "v0.1.1-nightly.20270108"}]' >"$STATE/releases"
 expect ok "v0.1.1-nightly.20270110 is published at $first" nightly publish
-same "$(jq --compact-output 'map([.id, .tag_name])' "$STATE/releases")" '[[99,"v0.1.1-nightly.20270110"]]'
+same "$(jq --compact-output 'map([.id, .tag_name])' "$STATE/releases")" '[[7,"v0.2.0"],[8,"v0.1.1-nightly.20270108"],[9,"v0.1.1-nightly.20270110"]]'
+jq 'map(select(.draft | not))' "$STATE/releases" >"$work/r" && cp "$work/r" "$STATE/releases"
 same "$(git ls-remote origin refs/tags/v0.1.1-nightly.20270110 | cut -f 1)" "$first"
 cmp config/release.json "$STATE/files/release.json"
 digest=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$edge:0.1.1-nightly.20270110")
