@@ -114,14 +114,15 @@ checked state of all components is published, for tests.  It has passed the same
 checks as every release, but nobody has tried it.  In a clone of this repository:
 
 ```bash
-git fetch --tags
+git fetch --prune --prune-tags origin
 git checkout "$(git tag --list 'v*-nightly.*' --sort=-creatordate | head -n 1)"
 docker compose up -d
 ```
 
 "About" on the page then names it, such as `0.5.0-nightly.20261229`.  Its
 [release](https://github.com/dominik-skorka/gomoku-deploy/releases) lists what is
-new.  It is deleted after 7 days, so do not build on it.  To go back:
+new.  It is deleted after 7 days, so do not build on it.  The first command also
+removes tags that exist only in your clone, the deleted versions among them.  To go back:
 
 ```bash
 git checkout main

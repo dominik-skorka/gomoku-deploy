@@ -30,12 +30,18 @@ case "$*" in
   "api --paginate repos/owner/site/releases?per_page=100") jq '.[:1], .[1:]' "$STATE/releases" ;;
   "api --method DELETE repos/owner/site/releases/"*) change --argjson id "${4##*/}" 'map(select(.id != $id))' ;;
   "release create "*)
-    [[ "$*" = "release create $3 config/release.json config/config.json --repo owner/site --target "*" --title $3 --notes-file "*" --prerelease --latest=false" ]] ||
+    [[ "$*" = "release create $3 config/release.json config/config.json --repo owner/site --target "*" --title $3 --notes-file "*" --prerelease --draft" ]] ||
       { echo "fake gh: $*" >&2; exit 64; }
+    [ ! -e "$STATE/refused" ] || { echo "HTTP 403" >&2; exit 1; }
     cp "$4" "$5" "$STATE/files/"
-    cp "${13}" "$STATE/notes"
-    git push --quiet origin "$9:refs/tags/$3"
-    change --arg tag "$3" '. + [{id: ((map(.id) | max // 98) + 1), tag_name: $tag, draft: false, prerelease: true, published_at: "2027-01-10T21:30:00Z"}]' ;;
+    echo "$9" >"$STATE/target"
+    change --arg tag "$3" '. + [{id: ((map(.id) | max // 98) + 1), tag_name: $tag, draft: true, prerelease: true, author: {login: "github-actions[bot]"}}]' ;;
+  "release edit "*)
+    [[ "$*" = "release edit $3 --repo owner/site --notes-file "*" --draft=false --prerelease --latest=false" ]] ||
+      { echo "fake gh: $*" >&2; exit 64; }
+    cp "$7" "$STATE/notes"
+    git push --quiet origin "$(cat "$STATE/target"):refs/tags/$3"
+    change --arg tag "$3" 'map(if .tag_name == $tag then .draft = false | .published_at = "2027-01-10T21:30:00Z" else . end)' ;;
   "release download "*) cat "$STATE/files/$7" ;;
   *) echo "fake gh: unexpected: $*" >&2; exit 64 ;;
 esac
@@ -151,7 +157,7 @@ edge_of() {
     --label "org.opencontainers.image.revision=$1" --file - "$work/context" >/dev/null
   docker push --quiet "$edge:sha-$1" >/dev/null
 }
-nothing_published() { same "$(cat "$STATE/releases") $(remote 'refs/tags/*')" "[] v0.1.0"; }
+nothing_published() { same "$(jq "map(select(.draft | not)) | length" "$STATE/releases") $(remote 'refs/tags/*')" "0 v0.1.0"; }
 checkout
 name="publish: not a nightly version"
 expect fail "is not a nightly version" nightly publish
@@ -164,6 +170,26 @@ name="publish: without the image of the edge"
 expect fail "there is no image" nightly publish
 nothing_published
 edge_of "$first"
+name="publish: GitHub refuses the release"
+echo '[]' >"$STATE/releases"
+touch "$STATE/refused"
+expect fail "HTTP 403" nightly publish
+rm "$STATE/refused"
+nothing_published
+name="publish: the workflows of main have changed since"
+checkout
+mkdir -p .github/workflows
+main touch .github/workflows/new.yml
+git checkout --quiet "$first"
+expect fail "have changed meanwhile" nightly publish
+nothing_published
+name="publish: something else in the same evening, after two failures"
+checkout
+main tee config/other.json <<<'{}' >/dev/null
+nightly compose 20270110 >/dev/null 2>&1 && rm "$GITHUB_OUTPUT"
+[ "$(git rev-parse HEAD)" != "$first" ] || same "$first" "another commit"
+first=$(git rev-parse HEAD)
+edge_of "$first"
 name="publish: a stopped run left its draft"
 jq --null-input '[{id: 5, draft: true, tag_name: "v0.1.1-nightly.20270110", author: {login: "github-actions[bot]"}}]' >"$STATE/releases"
 expect ok "v0.1.1-nightly.20270110 is published at $first" nightly publish
@@ -174,7 +200,7 @@ digest=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$edge
 cat >"$work/expected" <<END
 The newest checked state of all components, made automatically for tests. It is deleted after about 7 days.
 
-Changed since v0.1.0: [gomoku-web](https://github.com/owner/gomoku-web/compare/${FULL[gomoku-web]}...$head_of_web)
+Changed since v0.1.0: [gomoku-web](https://github.com/owner/gomoku-web/compare/${FULL[gomoku-web]}...$head_of_web) [site](https://github.com/owner/site/compare/$(git rev-parse v0.1.0)...$(git rev-parse HEAD^1))
 
 ## Since v0.1.0
 
@@ -183,6 +209,11 @@ Changed since v0.1.0: [gomoku-web](https://github.com/owner/gomoku-web/compare/$
 - gomoku-web: more
 - gomoku-web: more
 - gomoku-web: more
+
+### site
+
+- feat: tee config/other.json
+- feat: touch .github/workflows/new.yml
 
 Image: \`$edge:0.1.1-nightly.20270110\`, digest \`$digest\`
 END
@@ -222,9 +253,19 @@ second=$(git rev-parse HEAD)
 edge_of "$second"
 expect ok "v0.2.0-nightly.20270111 is published" nightly publish
 says() { grep --quiet --fixed-strings -- "$1" "$STATE/notes" || same "$(cat "$STATE/notes")" "$1"; }
-says "Changed since v0.1.1-nightly.20270110: [gomoku-web](https://github.com/owner/gomoku-web/compare/$head_of_web...$newest_web) [site](https://github.com/owner/site/compare/$(git rev-parse v0.1.0)...$(git rev-parse origin/main))"
+says "Changed since v0.1.1-nightly.20270110: [gomoku-web](https://github.com/owner/gomoku-web/compare/$head_of_web...$newest_web) [site](https://github.com/owner/site/compare/$(git rev-parse v0.1.1-nightly.20270110^)...$(git rev-parse origin/main))"
 says '- fix: ask @<!-- -->someone (owner/gomoku-web#12)'
 says '### site'
+
+checkout
+name="compose: a release after 22:00, and that evening's version made on it"
+GIT_COMMITTER_DATE=2027-01-12T22:30:00Z main true
+git tag v0.1.2 && git push --quiet origin v0.1.2
+nightly compose 20270112 >/dev/null 2>&1 || true
+git push --quiet origin HEAD:refs/tags/v0.2.0-nightly.20270112
+checkout
+expect ok "nothing has changed since v0.2.0-nightly.20270112" nightly compose 20270113
+git push --quiet origin :refs/tags/v0.1.2 :refs/tags/v0.2.0-nightly.20270112
 
 # --- clean -----------------------------------------------------------------
 

@@ -39,7 +39,7 @@ Skills: `compose-release`, `publish-release`, `deploy-release`. The parent issue
 
 A full release `X.Y.Z` pins released components only. A pre-release (`-beta.N`, `-rc.N`) may also pin a pre-release or any commit of a component's default branch that passed its required checks.
 
-A nightly version `X.Y.Z-nightly.YYYYMMDD` is made by `nightly.yml` without a release PR. Dominik gave a standing consent to publish it, only as a pre-release and only after all checks passed; it does not cover a deployment. The same workflow deletes the release and the tag of nightly versions older than 7 days, except the newest one; no other tag or release is ever deleted, and no image. He can withdraw the consent at any time: disable the workflow. No other version is published without the acceptance of its PR.
+A nightly version `X.Y.Z-nightly.YYYYMMDD` is made by `nightly.yml` without a release PR. Dominik gave a standing consent to publish it, only as a pre-release and only after all checks passed; it does not cover a deployment. The same workflow deletes the release and the tag of nightly versions older than 7 days, except the newest one while no later full release exists; no other tag or release is ever deleted, and no image. He can withdraw the consent at any time: disable the workflow. No other version is published without the acceptance of its PR.
 
 After publishing, check in addition that `release.json` and `config.json` attached to the release equal those in `config/` at the tag, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
 

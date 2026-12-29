@@ -28,12 +28,23 @@ WEB=https://github.com/${GITHUB_REPOSITORY%/*}
 now=${GOMOKU_TEST_NOW:-$(date +%s)}
 
 output() { echo "$1" >>"${GITHUB_OUTPUT:-/dev/stdout}"; }
+# The beginning of the evening in UTC.  The day with dashes: Ubuntu 26.04 has a
+# `date` that takes no other after TZ.
+evening() { date --utc --date="TZ=\"$ZONE\" ${1:0:4}-${1:4:2}-${1:6:2} $FROM:00" +%Y-%m-%dT%H:%M:%SZ; }
 is_day() { [[ $1 =~ ^[0-9]{8}$ ]] || fail "'$1' is not a day YYYYMMDD"; }
 # Writes the version tags of this repository to $work/versions, the newest
-# commit first.
+# first.
 versions() {
+  local nightly
   git for-each-ref --sort=-creatordate --format='%(refname:strip=2)' refs/tags |
     sed -nE "/^v($RELEASED|$NIGHTLY)\$/p" >"$work/versions"
+  # The commit of a nightly version has the time 22:00.  A release that it was
+  # composed on may be of a later hour, but came before it.
+  nightly=$(grep --max-count=1 --regexp=-nightly "$work/versions") || return 0
+  if git merge-base --is-ancestor "$(head -n 1 "$work/versions")" "$nightly^"; then
+    { echo "$nightly" && grep --invert-match --line-regexp --fixed-strings "$nightly" "$work/versions"; } >"$work/sorted" || true
+    mv "$work/sorted" "$work/versions"
+  fi
 }
 # Every release of this repository as one JSON list; with this token also drafts.
 releases() { gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq --slurp 'add // []'; }
@@ -67,7 +78,7 @@ due() {
     echo "skip  $day has its version"
     return
   fi
-  since=$(date --utc --date="TZ=\"$ZONE\" $day $FROM:00" +%Y-%m-%dT%H:%M:%SZ)
+  since=$(evening "$day")
   failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?event=schedule&status=failure&created=%3E%3D$since&per_page=1" |
     jq --exit-status .total_count) || fail "the earlier runs cannot be read"
   if [ "$failed" -ge "$ATTEMPTS" ]; then
@@ -126,7 +137,7 @@ compose() {
 
   # The hour is fixed, so the same content is the same commit when a failed
   # evening is tried again: its image may be published already.
-  GIT_AUTHOR_DATE=$(date --utc --date="TZ=\"$ZONE\" $day $FROM:00" +%Y-%m-%dT%H:%M:%SZ)
+  GIT_AUTHOR_DATE=$(evening "$day")
   export GIT_AUTHOR_DATE GIT_COMMITTER_DATE=$GIT_AUTHOR_DATE
   export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
   export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
@@ -198,16 +209,23 @@ publish() {
   tag=v$version commit=$(git rev-parse HEAD)
   found=$(tagged "$tag")
   [ -z "$found" ] || fail "$tag is already published, at $found"
+  # GitHub refuses a release whose workflows are not those of the branch.
+  git fetch --quiet origin "$DEFAULT_BRANCH"
+  git diff --quiet HEAD FETCH_HEAD -- .github/workflows ||
+    fail "the workflows on $DEFAULT_BRANCH have changed meanwhile: the next run composes this version again"
   notes >"$work/notes"
-  # First the image, so that a published version always has one.
+  # A stopped run leaves its draft.
+  releases | jq --raw-output --arg tag "$tag" '.[] | select(.draft and .tag_name == $tag and .author.login == "github-actions[bot]") | .id' >"$work/drafts"
+  while read -r id; do gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done <"$work/drafts"
+  # The number is used up once the image has it, and the next run may compose
+  # something else.  So all that may fail comes before, as a draft; and a
+  # published version always has its image.
+  gh release create "$tag" "$MANIFEST" config/config.json --repo "$GITHUB_REPOSITORY" --target "$commit" \
+    --title "$tag" --notes-file "$work/notes" --prerelease --draft
   digest=$(env IMAGE="$IMAGE_OF_EDGE" COMMIT="$commit" actions/component-image/component-image.sh version "$version")
   # shellcheck disable=SC2016
   printf '\nImage: `%s:%s`, digest `%s`\n' "$IMAGE_OF_EDGE" "$version" "$digest" >>"$work/notes"
-  # Until the files are there a release is a draft; a stopped run leaves it.
-  releases | jq --raw-output --arg tag "$tag" '.[] | select(.draft and .tag_name == $tag and .author.login == "github-actions[bot]") | .id' >"$work/drafts"
-  while read -r id; do gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done <"$work/drafts"
-  gh release create "$tag" "$MANIFEST" config/config.json --repo "$GITHUB_REPOSITORY" --target "$commit" \
-    --title "$tag" --notes-file "$work/notes" --prerelease --latest=false
+  gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$work/notes" --draft=false --prerelease --latest=false
   found=$(tagged "$tag")
   [ "$found" = "$commit" ] || fail "$tag names '$found' after publishing, not $commit"
   for file in "$MANIFEST" config/config.json; do

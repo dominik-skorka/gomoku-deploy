@@ -45,7 +45,9 @@ Option A in both.
 - A tag can no longer be relied on for ever if it is a nightly one.  Its name is
   never used again: GitHub does not allow that for an immutable release.
 - An evening has no version if nothing changed that the website runs, or if
-  the checks failed twice.
+  the checks failed twice.  The same if publishing fails after the image got
+  its number and something else is merged before the next try: a number is used
+  only once.
 - A change that is merged after 22:00 may still get into that evening's version.
 - GitHub stops the schedule after 60 days without a commit.
 
