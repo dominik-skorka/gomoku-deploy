@@ -107,6 +107,27 @@ cd gomoku-0.2.0
 docker compose up -d
 ```
 
+## Try the newest changes
+
+On evenings after a change, after 22:00 in Warsaw, a nightly version with the newest
+checked state of all components is published, for tests.  It has passed the same
+checks as every release, but nobody has tried it.  In a clone of this repository:
+
+```bash
+git fetch --tags
+git checkout "$(git tag --list 'v*-nightly.*' --sort=-creatordate | head -n 1)"
+docker compose up -d
+```
+
+"About" on the page then names it, such as `0.5.0-nightly.20261229`.  Its
+[release](https://github.com/dominik-skorka/gomoku-deploy/releases) lists what is
+new.  It is deleted after 7 days, so do not build on it.  To go back:
+
+```bash
+git checkout main
+docker compose up -d
+```
+
 ## Take a newer version of a component
 
 1. Name the component and its commit or tag; `HEAD` is the newest commit of its

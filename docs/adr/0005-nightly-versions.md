@@ -1,0 +1,57 @@
+# ADR 0005: Nightly versions without a release pull request
+
+- Status: Accepted (by Dominik on 2026-12-29, with the plan of #72)
+- Issue: [#72](https://github.com/dominik-skorka/gomoku-deploy/issues/72)
+
+## Context
+
+Dominik wants to test the newest changes every evening.  Until now a component
+reached the website only when somebody changed its pin or prepared a release,
+and nothing was published without the acceptance of its pull request.
+
+## Alternatives
+
+| Option | Pros | Cons |
+|---|---|---|
+| A. A workflow composes a version outside `main`, checks it like `main` and publishes it as a pre-release | `main` and its version stay as they are; every evening can be started again by its number | A second way to publish |
+| B. One moving `nightly` | One address, nothing to clean up | Yesterday's state is gone; releases here are immutable, so it could not be one |
+| C. A pull request for every evening, merged automatically | No second way to publish | A commit a day on `main`, with a nightly version as its version; an exception from the acceptance of pull requests |
+
+For the hour:
+
+| Option | Pros | Cons |
+|---|---|---|
+| A. A run every hour, which works only between 22:00 and 12:00 in Warsaw and only until the evening has its version | Free; no secret; a run that is late or lost does not matter; summer time is right | Many short runs; not exactly 22:00 |
+| B. One run at 22:00 | Simple | On 2026-12-27 and 2026-12-28 all nine scheduled runs of our repositories started 6.3 to 9.1 hours late |
+| C. A clock outside GitHub | Closest to 22:00 | One more service, and a token that may start workflows |
+
+## Decision
+
+Option A in both.
+
+- The number is `X.Y.Z-nightly.YYYYMMDD`: the next expected version and the
+  day of the evening.  Each component is at its newest commit that has an
+  image, so whose own checks have passed.
+- The commit has `main` as its parent and is on no branch for long; its tag
+  keeps it.
+- Dominik's consent to publish is a standing one.  It does not cover a
+  deployment.  He withdraws it by disabling the workflow.
+- Release and tag are deleted after 7 days.  The newest one stays until a full
+  release follows it, for tests and to see whether something has changed.
+  Images stay.
+
+## Consequences
+
+- A tag can no longer be relied on for ever if it is a nightly one.  Its name is
+  never used again: GitHub does not allow that for an immutable release.
+- An evening has no version if nothing changed that the website runs, or if
+  the checks failed twice.
+- A change that is merged after 22:00 may still get into that evening's version.
+- GitHub stops the schedule after 60 days without a commit.
+
+## Validation
+
+- `scripts/test_nightly.sh` tries the hours, the composition, publishing and
+  the clean-up with a registry in a container and a fake `gh`.
+- The delay after 22:00 is measured on the first seven evenings (#72).  Over two
+  hours in the median, option C for the hour is proposed.

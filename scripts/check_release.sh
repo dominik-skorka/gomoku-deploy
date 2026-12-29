@@ -10,7 +10,7 @@
 # - every image has a digest, and Caddy the same one everywhere;
 # - what a published version runs is not changed under the same number;
 # - the changes are there in English and Polish, newest version first, and a
-#   release has its own.
+#   release has its own (a nightly version has none).
 #
 #   scripts/check_release.sh
 #
@@ -25,8 +25,10 @@ if [[ $version =~ ^$FULL-dev$ ]]; then
   [ -z "$date" ] || fail "$version is not a release and has no date"
 elif [[ $version =~ ^$RELEASED$ ]]; then
   [[ $date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fail "the release $version needs its date (YYYY-MM-DD), not '$date'"
+elif [[ $version =~ ^$NIGHTLY$ ]]; then
+  [ "${date//-/}" = "${version##*.}" ] || fail "the nightly version $version is not of '$date'"
 else
-  fail "'$version' is not X.Y.Z, X.Y.Z-beta.N, X.Y.Z-rc.N or X.Y.Z-dev"
+  fail "'$version' is not X.Y.Z, X.Y.Z-beta.N, X.Y.Z-rc.N, X.Y.Z-nightly.YYYYMMDD or X.Y.Z-dev"
 fi
 [ "$(jq --compact-output '.components | keys' "$MANIFEST")" = '["gomoku","gomoku-rs","gomoku-web"]' ] ||
   fail "$MANIFEST does not have exactly the components ${COMPONENTS[*]}"
@@ -114,8 +116,8 @@ listed=$(jq --raw-output '.versions[].version' "$CHANGES")
 [[ $(tail -n +2 <<<"$listed") != *-* ]] ||
   fail "$CHANGES: a pre-release is only the first entry; a newer version replaces it"
 newest=$(jq --raw-output '.versions[0] // {} | "\(.version // "") \(.date // "")"' "$CHANGES")
-if [[ $version == *-dev ]]; then
-  [ "$newest" = " " ] || [ "$(printf '%s\n' "${newest% *}" "${version%-dev}" | highest)" != "${newest% *}" ] ||
+if [[ $version == *-dev || $version == *-nightly.* ]]; then
+  [ "$newest" = " " ] || [ "$(printf '%s\n' "${newest% *}" "${version%%-*}" | highest)" != "${newest% *}" ] ||
     fail "$CHANGES has changes of ${newest% *}, which is not released yet"
 else
   [ "$newest" = "$version $date" ] || fail "$CHANGES needs the changes of $version, $date, as its first entry, not '$newest'"

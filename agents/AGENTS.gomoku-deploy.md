@@ -39,6 +39,8 @@ Skills: `compose-release`, `publish-release`, `deploy-release`. The parent issue
 
 A full release `X.Y.Z` pins released components only. A pre-release (`-beta.N`, `-rc.N`) may also pin a pre-release or any commit of a component's default branch that passed its required checks.
 
+A nightly version `X.Y.Z-nightly.YYYYMMDD` is made by `nightly.yml` without a release PR. Dominik gave a standing consent to publish it, only as a pre-release and only after all checks passed; it does not cover a deployment. The same workflow deletes the release and the tag of nightly versions older than 7 days, except the newest one; no other tag or release is ever deleted, and no image. He can withdraw the consent at any time: disable the workflow. No other version is published without the acceptance of its PR.
+
 After publishing, check in addition that `release.json` and `config.json` attached to the release equal those in `config/` at the tag, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
 
 ## P2. Engineering conventions
@@ -67,6 +69,7 @@ SITE_ADDRESS=example.com docker compose -f compose.yaml -f compose.https.yaml co
 docker compose run --rm --no-deps edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 scripts/check_release.sh
 scripts/test_release.sh
+scripts/test_nightly.sh
 shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
 actions/component-release/test.sh
 actions/component-image/test.sh
@@ -89,6 +92,7 @@ The scripts need `curl`, `jq`, `openssl` and a free port 8080 (or `HTTP_PORT`); 
 | Workflow | Trigger | Runs |
 |---|---|---|
 | `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of the actions; `site`: starts the published images and checks it through the edge, compares the API of both servers with the page's copy, plays in a browser on both; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `deploy`: two versions brought to a stand-in for a host, and back; `source`: builds the components from source and checks the site through the edge; `publish-image` (push to `main` only, after all others): keeps the checked image of the edge; `release` (after it): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` and `config/config.json` attached and names the image, skips any other commit |
+| `nightly.yml` | hourly, manual (rehearsal) | Composes, checks with `ci.yml` and publishes a nightly version after 22:00 in Warsaw; deletes old ones |
 | `deploy.yml` | manual only | Brings a published version to a host, with the environment of that name |
 | `vulnerabilities.yml` | PR, push to `main`, daily, manual | Known vulnerabilities in `tools/e2e` and in the edge image built from the commit; daily and by hand also in the published images of the components. Not a required check: a new entry in the database says nothing about the PR |
 

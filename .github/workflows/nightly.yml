@@ -1,0 +1,103 @@
+name: Nightly
+
+# Publishes a nightly version of the website every evening on which something
+# has changed: docs/adr/0005-nightly-versions.md.  GitHub starts scheduled runs
+# hours late, so there is one every hour; those outside 22:00 to 12:00 in
+# Warsaw, and those after the evening has its version, end at once.
+on:
+  schedule:
+    - cron: "13 * * * *"
+  workflow_dispatch:
+    inputs:
+      rehearsal:
+        description: Compose and check a version, but publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One at a time, and none is cancelled halfway.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  REHEARSAL: ${{ inputs.rehearsal || false }}
+  DEFAULT_BRANCH: main # the event of a schedule does not name it
+  GH_TOKEN: ${{ github.token }}
+
+# Third-party actions are pinned to commit SHAs.
+jobs:
+  compose:
+    name: compose
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # a temporary branch
+      actions: read # how often this evening failed
+    outputs:
+      day: ${{ steps.due.outputs.day }}
+      commit: ${{ steps.compose.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # with the tags
+      - id: due
+        run: scripts/nightly.sh due
+      - id: compose
+        if: steps.due.outputs.day
+        run: scripts/nightly.sh compose "$DAY"
+        env:
+          DAY: ${{ steps.due.outputs.day }}
+
+  # The same checks as for `main`.  Its jobs that write run only for a push;
+  # GitHub wants their permissions here all the same.
+  check:
+    name: check
+    needs: compose
+    if: needs.compose.outputs.commit
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ needs.compose.outputs.commit }}
+
+  publish:
+    name: publish
+    needs: [compose, check]
+    if: needs.compose.outputs.commit && !inputs.rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.compose.outputs.commit }}
+          fetch-depth: 0
+      - uses: ./actions/component-image
+        with:
+          mode: publish
+          image: ghcr.io/dominik-skorka/gomoku-edge
+          commit: ${{ needs.compose.outputs.commit }}
+      - run: scripts/nightly.sh publish
+
+  clean:
+    name: clean
+    needs: [compose, check, publish]
+    # Also after a failure: the temporary branch goes in any case.
+    if: always() && needs.compose.outputs.day
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/nightly.sh clean "$DAY"
+        env:
+          DAY: ${{ needs.compose.outputs.day }}

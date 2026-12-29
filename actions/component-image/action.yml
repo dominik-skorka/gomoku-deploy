@@ -6,7 +6,7 @@ description: >
 # Used by the components (gomoku, gomoku-rs, gomoku-web), pinned to a commit.
 # `save` runs in the job that built and checked the image, `publish` in a later
 # job, after all other checks; only that one can write packages.  Both only on
-# a push to the default branch.  The third step, naming the image after a
+# a push to the default branch, or with `commit` in a scheduled or manual run on it.  The third step, naming the image after a
 # version, belongs to a release: see `image` of actions/component-release.
 inputs:
   mode:
@@ -17,6 +17,11 @@ inputs:
     required: true
   local:
     description: The name of the checked image on this runner (`save`)
+  commit:
+    description: >
+      For a scheduled or manual run on the default branch: the commit of the
+      image, if it is not the one of the run
+    default: ""
   token:
     description: Writes the package
     default: ${{ github.token }}
@@ -37,6 +42,7 @@ runs:
         MODE: ${{ inputs.mode }}
         IMAGE: ${{ inputs.image }}
         LOCAL: ${{ inputs.local }}
+        COMMIT: ${{ inputs.commit }}
         GH_TOKEN: ${{ inputs.token }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         DIRECTORY: ${{ runner.temp }}/checked-image
