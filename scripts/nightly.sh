@@ -65,7 +65,8 @@ only_default_branch() {
 }
 
 due() {
-  local hour day published since failed
+  local hour day published since failed manual=
+  [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || manual=yes
   if [ "${REHEARSAL:-}" = true ]; then
     day=$(TZ=$ZONE date --date="@$now" +%Y%m%d)
     echo "ok    a rehearsal"
@@ -78,6 +79,8 @@ due() {
   elif [ "$hour" -lt "$UNTIL" ]; then
     # 13 hours back is the evening before, also when the clocks change.
     day=$(TZ=$ZONE date --date="@$((now - 13 * 3600))" +%Y%m%d)
+  elif [ -n "$manual" ]; then
+    day=$(evening_of "$(TZ=$ZONE date --date="@$now" +%Y%m%dT%H%M)")
   else
     echo "skip  it is $hour o'clock in $ZONE, before $FROM"
     return
@@ -85,6 +88,11 @@ due() {
   published=$(published_on "$day")
   if [ -n "$published" ]; then
     echo "skip  $day has its version"
+    return
+  fi
+  if [ -n "$manual" ]; then
+    echo "ok    $day needs its version, asked for by hand"
+    output "day=$day"
     return
   fi
   since=$(evening "$day")
