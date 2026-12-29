@@ -97,6 +97,14 @@ name="due: after two failures"
 echo 2 >"$STATE/failed"
 expect ok "failed 2 times" nightly due
 output_is ""
+name="due: by hand after two failures"
+GITHUB_EVENT_NAME=workflow_dispatch expect ok "20270110 needs its version, asked for by hand" nightly due
+output_is "day=20270110"
+name="due: by hand in the afternoon, for the evening before"
+at "2027-01-10 16:59"
+GITHUB_EVENT_NAME=workflow_dispatch expect ok "20270109 needs its version, asked for by hand" nightly due
+output_is "day=20270109"
+at "2027-01-10 22:30"
 name="due: the runs cannot be read"
 : >"$STATE/failed"
 expect fail "cannot be read" nightly due
@@ -269,6 +277,10 @@ checkout
 name="due: the evening has its version"
 at "2027-01-10 23:30"
 expect ok "20270110 has its version" nightly due
+output_is ""
+name="due: by hand in the afternoon after it, while the evening has its version"
+at "2027-01-11 16:59"
+GITHUB_EVENT_NAME=workflow_dispatch expect ok "20270110 has its version" nightly due
 output_is ""
 name="due: one version of the first form, with the day alone"
 git push --quiet origin origin/main:refs/tags/v0.1.1-nightly.20261230

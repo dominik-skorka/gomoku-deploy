@@ -39,6 +39,8 @@ Option A in both.
   keeps it.
 - Dominik's consent to publish is a standing one.  It does not cover a
   deployment.  He withdraws it by disabling the workflow.
+- Started by hand, a version may be published at any hour (#80).  Until 22:00
+  it takes the place of the evening before, if that has none.
 - Release and tag are deleted after 7 days.  The newest one stays until a full
   release follows it, for tests and to see whether something has changed.
   Images stay.
