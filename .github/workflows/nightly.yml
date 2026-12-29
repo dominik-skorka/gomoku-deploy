@@ -48,9 +48,7 @@ jobs:
         run: scripts/nightly.sh due
       - id: compose
         if: steps.due.outputs.day
-        run: scripts/nightly.sh compose "$DAY"
-        env:
-          DAY: ${{ steps.due.outputs.day }}
+        run: scripts/nightly.sh compose
 
   # The same checks as for `main`.  Its jobs that write run only for a push;
   # GitHub wants their permissions here all the same.
@@ -98,6 +96,4 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: scripts/nightly.sh clean "$DAY"
-        env:
-          DAY: ${{ needs.compose.outputs.day }}
+      - run: scripts/nightly.sh clean

@@ -90,7 +90,7 @@ shown() {
 name="a version that is not published"
 expect fail 9.9.9 "v9.9.9 is not published"
 name="a nightly version that is not published"
-expect fail 9.9.9-nightly.20270102 "v9.9.9-nightly.20270102 is not published"
+expect fail 9.9.9-nightly.20270102T2213 "v9.9.9-nightly.20270102T2213 is not published"
 name="a version from before the hosted form"
 expect fail 0.1.0 "its release has no config.json"
 name="a version without an image of the edge"

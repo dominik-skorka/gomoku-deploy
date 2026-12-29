@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# A nightly version of the website, X.Y.Z-nightly.YYYYMMDD: the newest checked
+# A nightly version of the website, X.Y.Z-nightly.YYYYMMDDTHHMM: the newest checked
 # commit of each component on the newest `main`, published for tests without a
 # release pull request (docs/adr/0005-nightly-versions.md).  Used only by
 # .github/workflows/nightly.yml, in this order:
 #
 #   scripts/nightly.sh due             says for which evening one is wanted
-#   scripts/nightly.sh compose DAY     commits it to a branch nightly/... and
+#   scripts/nightly.sh compose         commits it to a branch nightly/... and
 #                                      pushes that; nothing if nothing changed
 #   scripts/nightly.sh publish         publishes the checked out commit
-#   scripts/nightly.sh clean DAY       deletes that branch and old versions
+#   scripts/nightly.sh clean           deletes that branch and old versions
 #
-# DAY is YYYYMMDD.  `due` and `compose` write what they found to GITHUB_OUTPUT.
+# The time in the number is that of `compose`, in Warsaw.  `due` and `compose`
+# write what they found to GITHUB_OUTPUT.
 # With REHEARSAL=true, `due` always wants one and `clean` deletes only the
 # branch.  Needs git, jq, docker (to ask the registry), gh with GH_TOKEN, a
 # checkout with all commits and tags, and the variables that GitHub sets.
@@ -31,20 +32,11 @@ output() { echo "$1" >>"${GITHUB_OUTPUT:-/dev/stdout}"; }
 # The beginning of the evening in UTC.  The day with dashes: Ubuntu 26.04 has a
 # `date` that takes no other after TZ.
 evening() { date --utc --date="TZ=\"$ZONE\" ${1:0:4}-${1:4:2}-${1:6:2} $FROM:00" +%Y-%m-%dT%H:%M:%SZ; }
-is_day() { [[ $1 =~ ^[0-9]{8}$ ]] || fail "'$1' is not a day YYYYMMDD"; }
 # Writes the version tags of this repository to $work/versions, the newest
 # first.
 versions() {
-  local nightly
   git for-each-ref --sort=-creatordate --format='%(refname:strip=2)' refs/tags |
     sed -nE "/^v($RELEASED|$NIGHTLY)\$/p" >"$work/versions"
-  # The commit of a nightly version has the time 22:00.  A release that it was
-  # composed on may be of a later hour, but came before it.
-  nightly=$(grep --max-count=1 --regexp=-nightly "$work/versions") || return 0
-  if git merge-base --is-ancestor "$(head -n 1 "$work/versions")" "$nightly^"; then
-    { echo "$nightly" && grep --invert-match --line-regexp --fixed-strings "$nightly" "$work/versions"; } >"$work/sorted" || true
-    mv "$work/sorted" "$work/versions"
-  fi
 }
 # Every release of this repository as one JSON list; with this token also drafts.
 releases() { gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq --slurp 'add // []'; }
@@ -55,11 +47,10 @@ only_default_branch() {
 }
 
 due() {
-  local hour day since failed
+  local hour day next time since failed
   if [ "${REHEARSAL:-}" = true ]; then
-    # A day that has no version yet, so that its number is free.
-    day=$(TZ=$ZONE date --date="@$((now + 86400))" +%Y%m%d)
-    echo "ok    a rehearsal, as $day"
+    day=$(TZ=$ZONE date --date="@$now" +%Y%m%d)
+    echo "ok    a rehearsal"
     output "day=$day"
     return
   fi
@@ -73,11 +64,18 @@ due() {
     echo "skip  it is $hour o'clock in $ZONE, before $FROM"
     return
   fi
-  git ls-remote --tags origin "refs/tags/v*-nightly.$day" >"$work/tags" || fail "the tags of this repository cannot be read"
-  if [ -s "$work/tags" ]; then
-    echo "skip  $day has its version"
-    return
-  fi
+  # A version belongs to the evening until the next one begins: it may have been
+  # composed after midnight.
+  next=$(date --utc --date="$day +1 day" +%Y%m%d)
+  git ls-remote --tags origin 'refs/tags/v*-nightly.*' >"$work/tags" || fail "the tags of this repository cannot be read"
+  sed -nE "s|^[0-9a-f]+\trefs/tags/v$NIGHTLY\$|&|p" "$work/tags" | sed -E 's|.*\.||' >"$work/times"
+  while read -r time; do
+    [[ $time == *T* ]] || time+=T$FROM"00"
+    if [ "${time/T/}" -ge "$day${FROM}00" ] && [ "${time/T/}" -lt "$next${FROM}00" ]; then
+      echo "skip  $day has its version"
+      return
+    fi
+  done <"$work/times"
   since=$(evening "$day")
   failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?event=schedule&status=failure&created=%3E%3D$since&per_page=1" |
     jq --exit-status .total_count) || fail "the earlier runs cannot be read"
@@ -112,8 +110,8 @@ newest() {
 content() { git show "$1:$MANIFEST" | jq --sort-keys 'del(.version, .date)'; }
 
 compose() {
-  local day=$1 current base version component commit last branch
-  is_day "$day"
+  local time current base version component commit last branch
+  time=$(TZ=$ZONE date --date="@$now" +%Y%m%dT%H%M)
   versions
   current=$(scripts/version.sh)
   base=${current%%-*}
@@ -125,20 +123,17 @@ compose() {
     # Nothing here has changed since that release; the components may have.
     [[ $current == *-* ]] || base=${base%.*}.$((${base##*.} + 1))
   fi
-  version=$base-nightly.$day
+  version=$base-nightly.$time
 
   for component in "${COMPONENTS[@]}"; do
     fetch_history "$component"
     commit=$(newest "$component")
     scripts/pin.sh "$component" "$commit"
   done
-  jq --arg version "$version" --arg date "${day:0:4}-${day:4:2}-${day:6:2}" \
+  jq --arg version "$version" --arg date "${time:0:4}-${time:4:2}-${time:6:2}" \
     '.version = $version | .date = $date' "$MANIFEST" >"$work/nightly" && cat "$work/nightly" >"$MANIFEST"
 
-  # The hour is fixed, so the same content is the same commit when a failed
-  # evening is tried again: its image may be published already.
-  GIT_AUTHOR_DATE=$(evening "$day")
-  export GIT_AUTHOR_DATE GIT_COMMITTER_DATE=$GIT_AUTHOR_DATE
+  export GIT_AUTHOR_DATE="@$now +0000" GIT_COMMITTER_DATE="@$now +0000"
   export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
   export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
   export GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
@@ -150,7 +145,7 @@ compose() {
     echo "skip  nothing has changed since $last"
     return
   fi
-  branch=nightly/$day-${GITHUB_RUN_ID:?}
+  branch=nightly/$time-${GITHUB_RUN_ID:?}
   git push --quiet origin "HEAD:refs/heads/$branch"
   echo "ok    v$version is on $branch"
   output "commit=$(git rev-parse HEAD)"
@@ -224,9 +219,8 @@ publish() {
   # A run that was stopped or failed leaves its draft, maybe that of another evening.
   releases | jq --raw-output --arg nightly "^v$NIGHTLY\$" '.[] | select(.draft and (.tag_name | test($nightly)) and .author.login == "github-actions[bot]") | .id' >"$work/drafts"
   while read -r id; do gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done <"$work/drafts"
-  # The number is used up once the image has it, and the next run may compose
-  # something else.  So all that may fail comes before, as a draft; and a
-  # published version always has its image.
+  # The image gets its number last, so that few numbers are used up without a
+  # release; a published version always has its image.
   gh release create "$tag" "$MANIFEST" config/config.json "$work/$standalone" --repo "$GITHUB_REPOSITORY" --target "$commit" \
     --title "$tag" --notes-file "$work/notes" --prerelease --draft
   found=$(env IMAGE="$IMAGE_OF_EDGE" COMMIT="$commit" actions/component-image/component-image.sh version "$version")
@@ -245,11 +239,10 @@ publish() {
 }
 
 clean() {
-  local day=$1 oldest newest tag id branch followed
-  is_day "$day"
+  local day oldest newest tag id branch followed
   only_default_branch
   git ls-remote origin 'refs/heads/nightly/*' >"$work/branches" || fail "the branches cannot be read"
-  sed -nE 's|^[0-9a-f]+\trefs/heads/(nightly/[0-9]{8}-[0-9]+)$|\1|p' "$work/branches" >"$work/temporary"
+  sed -nE 's|^[0-9a-f]+\trefs/heads/(nightly/[0-9]{8}(T[0-9]{4})?-[0-9]+)$|\1|p' "$work/branches" >"$work/temporary"
   while read -r branch; do
     git push --quiet origin ":refs/heads/$branch"
     echo "ok    deleted the branch $branch"
@@ -262,13 +255,14 @@ clean() {
   releases >"$work/releases"
   # The newest one stays for tests and to compare with, unless a full release
   # came after it.
-  newest=$(sort --field-separator=. --key=4 "$work/nightly" | tail -n 1)
+  newest=$(LC_ALL=C sort --field-separator=. --key=4 "$work/nightly" | tail -n 1)
   followed=$(jq --raw-output --arg newest "$newest" --arg full "^v$FULL\$" '
     (map(select(.tag_name == $newest and (.draft | not))) | first | .published_at // "") as $time
     | any(.[]; (.tag_name | test($full)) and (.draft | not) and $time != "" and .published_at > $time)' "$work/releases")
-  oldest=$(date --utc --date="$day -$KEEP days" +%Y%m%d)
+  oldest=$(date --utc --date="$(TZ=$ZONE date --date="@$now" +%Y%m%d) -$KEEP days" +%Y%m%d)
   while read -r tag; do
-    [ "${tag##*.}" -lt "$oldest" ] || continue
+    day=${tag##*.}
+    [ "${day%T*}" -lt "$oldest" ] || continue
     if [ "$tag" = "$newest" ] && [ "$followed" != true ]; then
       echo "ok    $tag stays: there is no newer version"
       continue
@@ -284,7 +278,6 @@ clean() {
 }
 
 case ${1:-} in
-  due | publish) "$1" ;;
-  compose | clean) "$1" "${2:?usage: nightly.sh $1 YYYYMMDD}" ;;
-  *) fail "usage: nightly.sh due|compose DAY|publish|clean DAY" ;;
+  due | compose | publish | clean) "$1" ;;
+  *) fail "usage: nightly.sh due|compose|publish|clean" ;;
 esac

@@ -26,9 +26,10 @@ if [[ $version =~ ^$FULL-dev$ ]]; then
 elif [[ $version =~ ^$RELEASED$ ]]; then
   [[ $date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fail "the release $version needs its date (YYYY-MM-DD), not '$date'"
 elif [[ $version =~ ^$NIGHTLY$ ]]; then
-  [ "${date//-/}" = "${version##*.}" ] || fail "the nightly version $version is not of '$date'"
+  day=${version##*.}
+  [ "${date//-/}" = "${day%T*}" ] || fail "the nightly version $version is not of '$date'"
 else
-  fail "'$version' is not X.Y.Z, X.Y.Z-beta.N, X.Y.Z-rc.N, X.Y.Z-nightly.YYYYMMDD or X.Y.Z-dev"
+  fail "'$version' is not X.Y.Z, X.Y.Z-beta.N, X.Y.Z-rc.N, X.Y.Z-nightly.YYYYMMDDTHHMM or X.Y.Z-dev"
 fi
 [ "$(jq --compact-output '.components | keys' "$MANIFEST")" = '["gomoku","gomoku-rs","gomoku-web"]' ] ||
   fail "$MANIFEST does not have exactly the components ${COMPONENTS[*]}"
