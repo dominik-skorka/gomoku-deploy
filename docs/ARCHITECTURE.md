@@ -260,8 +260,11 @@ steps (`scripts/nightly.sh`):
 2. `compose`: each component at its newest commit that has an image, committed on
    top of `main` to a temporary branch `nightly/…`.
 3. All checks of `ci.yml`, the same as for `main`.
-4. `publish`: the image of the edge, the tag, and the release with its two files.
-   Its text lists the commits since the last full release.
+4. `publish`: the image of the edge, the tag, and the release with its files:
+   the manifest, `config.json` and `gomoku-VERSION.yaml`, which starts the version
+   without this repository.  `scripts/standalone.sh` makes the last one from
+   `compose.yaml`, with the image of the edge in place of the mounted files.
+   The text lists the commits since the last full release.
 5. `clean`: the temporary branch, and the releases and tags of nightly versions
    older than 7 days.  The newest one stays until a full release follows it.
 
