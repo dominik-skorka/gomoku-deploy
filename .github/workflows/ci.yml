@@ -157,6 +157,15 @@ jobs:
           name: hosted
           path: tools/e2e/screenshots
           if-no-files-found: ignore
+      - name: One file starts the site, as with a nightly version
+        env:
+          HTTP_PORT: "8090"
+        run: |
+          alone=$(mktemp -d)
+          scripts/standalone.sh gomoku-edge:local >"$alone/gomoku.yaml"
+          docker compose --project-directory "$alone" --file "$alone/gomoku.yaml" up --detach --wait --wait-timeout 120 --quiet-pull
+          scripts/check_site.sh http://localhost:8090
+          docker compose --file "$alone/gomoku.yaml" down
       - name: A machine that gets its own certificate
         env:
           COMPOSE_FILE: compose.yaml:compose.https.yaml

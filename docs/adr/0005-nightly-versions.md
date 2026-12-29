@@ -39,6 +39,9 @@ Option A in both.
 - Release and tag are deleted after 7 days.  The newest one stays until a full
   release follows it, for tests and to see whether something has changed.
   Images stay.
+- One attached file starts the version with nothing but Docker (#76).  It is made
+  from `compose.yaml`, so the services are described only once, and before the
+  image of the edge gets its number: if it cannot be made, no number is lost.
 
 ## Consequences
 
@@ -55,5 +58,6 @@ Option A in both.
 
 - `scripts/test_nightly.sh` tries the hours, the composition, publishing and
   the clean-up with a registry in a container and a fake `gh`.
+- The job `hosted` starts the site from such a file alone.
 - The delay after 22:00 is measured on the first seven evenings (#72).  Over two
   hours in the median, option C for the hour is proposed.

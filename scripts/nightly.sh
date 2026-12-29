@@ -165,13 +165,16 @@ commits() { # REPOSITORY GIT-COMMAND... RANGE
 # The commit of a component in a version.
 revision() { git show "$1:$MANIFEST" | jq --raw-output --exit-status --arg component "$2" '.components[$component].revision'; }
 
-# The text of the release of HEAD.
-notes() {
+# The text of the release TAG of HEAD, whose file FILE starts it.
+notes() { # TAG FILE
   local full before component old new changed=''
   versions
   full=$(grep --max-count=1 --extended-regexp --line-regexp "v$FULL" "$work/versions") || fail "there is no full release"
   before=$(head -n 1 "$work/versions")
   echo "The newest checked state of all components, made automatically for tests. It is deleted after about $KEEP days."
+  # shellcheck disable=SC2016
+  printf '\nTo start it with Docker, at http://localhost:8080:\n\n```bash\ncurl -fLO %s\ndocker compose -f %s up -d\n```\n' \
+    "$WEB/${GITHUB_REPOSITORY#*/}/releases/download/$1/$2" "$2"
   # The parent is the commit of `main`.
   for component in "${COMPONENTS[@]}"; do
     old=$(revision "$before" "$component") new=$(revision HEAD "$component")
@@ -201,7 +204,7 @@ tagged() {
 }
 
 publish() {
-  local version tag commit found digest id file
+  local version tag commit found digest id file standalone
   only_default_branch
   version=$(scripts/version.sh)
   [[ $version =~ ^$NIGHTLY$ ]] || fail "'$version' is not a nightly version"
@@ -213,25 +216,30 @@ publish() {
   git fetch --quiet origin "$DEFAULT_BRANCH"
   git diff --quiet HEAD FETCH_HEAD -- .github/workflows ||
     fail "the workflows on $DEFAULT_BRANCH have changed meanwhile: the next run composes this version again"
-  notes >"$work/notes"
+  digest=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$IMAGE_OF_EDGE:sha-$commit") ||
+    fail "there is no image of the edge for $commit"
+  standalone=gomoku-$version.yaml
+  scripts/standalone.sh "$IMAGE_OF_EDGE@$digest" >"$work/$standalone"
+  notes "$tag" "$standalone" >"$work/notes"
   # A run that was stopped or failed leaves its draft, maybe that of another evening.
   releases | jq --raw-output --arg nightly "^v$NIGHTLY\$" '.[] | select(.draft and (.tag_name | test($nightly)) and .author.login == "github-actions[bot]") | .id' >"$work/drafts"
   while read -r id; do gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done <"$work/drafts"
   # The number is used up once the image has it, and the next run may compose
   # something else.  So all that may fail comes before, as a draft; and a
   # published version always has its image.
-  gh release create "$tag" "$MANIFEST" config/config.json --repo "$GITHUB_REPOSITORY" --target "$commit" \
+  gh release create "$tag" "$MANIFEST" config/config.json "$work/$standalone" --repo "$GITHUB_REPOSITORY" --target "$commit" \
     --title "$tag" --notes-file "$work/notes" --prerelease --draft
-  digest=$(env IMAGE="$IMAGE_OF_EDGE" COMMIT="$commit" actions/component-image/component-image.sh version "$version")
+  found=$(env IMAGE="$IMAGE_OF_EDGE" COMMIT="$commit" actions/component-image/component-image.sh version "$version")
+  [ "$found" = "$digest" ] || fail "the image of the edge got the number as $found, not as $digest"
   # shellcheck disable=SC2016
   printf '\nImage: `%s:%s`, digest `%s`\n' "$IMAGE_OF_EDGE" "$version" "$digest" >>"$work/notes"
   gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$work/notes" --draft=false --prerelease --latest=false
   found=$(tagged "$tag")
   [ "$found" = "$commit" ] || fail "$tag names '$found' after publishing, not $commit"
-  for file in "$MANIFEST" config/config.json; do
+  for file in "$MANIFEST" config/config.json "$work/$standalone"; do
     gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$file")" --output - >"$work/attached" ||
       fail "$tag is published, but $file cannot be downloaded from it"
-    cmp --silent "$work/attached" "$file" || fail "$file attached to $tag is not the one of this commit"
+    cmp --silent "$work/attached" "$file" || fail "$(basename "$file") attached to $tag is not the one of this commit"
   done
   echo "ok    $tag is published at $commit"
 }

@@ -30,11 +30,11 @@ case "$*" in
   "api --paginate repos/owner/site/releases?per_page=100") jq '.[:1], .[1:]' "$STATE/releases" ;;
   "api --method DELETE repos/owner/site/releases/"*) change --argjson id "${4##*/}" 'map(select(.id != $id))' ;;
   "release create "*)
-    [[ "$*" = "release create $3 config/release.json config/config.json --repo owner/site --target "*" --title $3 --notes-file "*" --prerelease --draft" ]] ||
+    [[ "$*" = "release create $3 config/release.json config/config.json "*"/gomoku-${3#v}.yaml --repo owner/site --target "*" --title $3 --notes-file "*" --prerelease --draft" ]] ||
       { echo "fake gh: $*" >&2; exit 64; }
     [ ! -e "$STATE/refused" ] || { echo "HTTP 403" >&2; exit 1; }
-    cp "$4" "$5" "$STATE/files/"
-    echo "$9" >"$STATE/target"
+    cp "$4" "$5" "$6" "$STATE/files/"
+    echo "${10}" >"$STATE/target"
     change --arg tag "$3" '. + [{id: ((map(.id) | max // 98) + 1), tag_name: $tag, draft: true, prerelease: true, author: {login: "github-actions[bot]"}}]' ;;
   "release edit "*)
     [[ "$*" = "release edit $3 --repo owner/site --notes-file "*" --draft=false --prerelease --latest=false" ]] ||
@@ -176,6 +176,15 @@ touch "$STATE/refused"
 expect fail "HTTP 403" nightly publish
 rm "$STATE/refused"
 nothing_published
+cp compose.yaml "$work/compose.yaml"
+for edit in 's|^    labels:|    volumes: ["./config:/srv/other:ro"]\n&|' 's|^      - ./config:.*|&\n      - ./other:/srv/other:ro|'; do
+  name="publish: the file that starts it cannot bring another file ($edit)"
+  sed -i "$edit" compose.yaml
+  expect fail "cannot bring" nightly publish
+  cp "$work/compose.yaml" compose.yaml
+done
+nothing_published
+same "$(jq length "$STATE/releases")" 0
 name="publish: the workflows of main have changed since"
 checkout
 mkdir -p .github/workflows
@@ -202,6 +211,13 @@ digest=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$edge
 cat >"$work/expected" <<END
 The newest checked state of all components, made automatically for tests. It is deleted after about 7 days.
 
+To start it with Docker, at http://localhost:8080:
+
+\`\`\`bash
+curl -fLO https://github.com/owner/site/releases/download/v0.1.1-nightly.20270110/gomoku-0.1.1-nightly.20270110.yaml
+docker compose -f gomoku-0.1.1-nightly.20270110.yaml up -d
+\`\`\`
+
 Changed since v0.1.0: [gomoku-web](https://github.com/owner/gomoku-web/compare/${FULL[gomoku-web]}...$head_of_web) [site](https://github.com/owner/site/compare/$(git rev-parse v0.1.0)...$(git rev-parse HEAD^1))
 
 ## Since v0.1.0
@@ -220,6 +236,15 @@ Changed since v0.1.0: [gomoku-web](https://github.com/owner/gomoku-web/compare/$
 Image: \`$edge:0.1.1-nightly.20270110\`, digest \`$digest\`
 END
 diff "$work/expected" "$STATE/notes"
+name="publish: the attached file starts this version, without files of this repository"
+mkdir "$work/alone"
+cp "$STATE/files/gomoku-0.1.1-nightly.20270110.yaml" "$work/alone"
+alone() { (cd "$work/alone" && docker compose --file gomoku-0.1.1-nightly.20270110.yaml config --format json); }
+same "$(alone | jq --raw-output '.services | del(.autoheal)[].image' | sort)" \
+  "$({ jq --raw-output '.components[].image' config/release.json && echo "$edge@$digest"; } | sort)"
+same "$(alone | jq --compact-output '[.services[].image | contains("@sha256:")] | unique')" "[true]"
+same "$(alone | jq --raw-output '[.services[].volumes // [] | .[].source] | join(" ")')" /var/run/docker.sock
+same "$(HTTP_PORT=8090 alone | jq --raw-output '.services.edge.ports[].published')" 8090
 name="publish: again"
 expect fail "is already published" nightly publish
 name="due: the evening has its version"
