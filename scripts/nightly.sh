@@ -128,8 +128,35 @@ newest() {
 # What a version runs, without its number and date.
 content() { git show "$1:$MANIFEST" | jq --sort-keys 'del(.version, .date)'; }
 
+# The commit of a component in a version.
+revision() { git show "$1:$MANIFEST" | jq --raw-output --exit-status --arg component "$2" '.components[$component].revision'; }
+# The tag of the last full release; after `versions`.
+full_release() {
+  grep --max-count=1 --extended-regexp --line-regexp "v$FULL" "$work/versions" || fail "there is no full release"
+}
+
+# What the page says about full versions and pre-releases, without the entry of a nightly version.
+written_changes() { git show "$1:$CHANGES" | jq --sort-keys '.versions |= map(select(.version | contains("-nightly.") | not))'; }
+
+# Puts the entry of the version first in the changes that the page shows: the
+# titles of the features and fixes in the components since the last full
+# release.  They are in English only; the page shows them in every language.
+add_changes() { # VERSION DATE
+  local full component old new
+  full=$(full_release)
+  for component in "${COMPONENTS[@]}"; do
+    old=$(revision "$full" "$component") new=$(jq --raw-output --arg component "$component" '.components[$component].revision' "$MANIFEST")
+    history "$component" log --first-parent --format=%s "$old..$new" |
+      LC_ALL=C.UTF-8 sed -nE -e 's/^(feat|fix)(\([^)]*\))?!?: *//' -e T -e 's/ *\(#[0-9]+\)$//' -e 's/^./\U&/p'
+  done >"$work/titles"
+  [ -s "$work/titles" ] || echo "Nothing new for players." >"$work/titles"
+  jq --arg version "$1" --arg date "$2" --rawfile titles "$work/titles" \
+    '.versions |= [{$version, $date, changes: {en: ($titles | split("\n") | map(select(. != "")))}}] + .' "$CHANGES" >"$work/changes"
+  cat "$work/changes" >"$CHANGES"
+}
+
 compose() {
-  local time current base version component commit last branch
+  local time current base version date component commit last branch
   time=$(TZ=$ZONE date --date="@$now" +%Y%m%dT%H%M)
   versions
   current=$(scripts/version.sh)
@@ -149,18 +176,21 @@ compose() {
     commit=$(newest "$component")
     scripts/pin.sh "$component" "$commit"
   done
-  jq --arg version "$version" --arg date "${time:0:4}-${time:4:2}-${time:6:2}" \
+  date=${time:0:4}-${time:4:2}-${time:6:2}
+  add_changes "$version" "$date"
+  jq --arg version "$version" --arg date "$date" \
     '.version = $version | .date = $date' "$MANIFEST" >"$work/nightly" && cat "$work/nightly" >"$MANIFEST"
 
   export GIT_AUTHOR_DATE="@$now +0000" GIT_COMMITTER_DATE="@$now +0000"
   export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
   export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
   export GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
-  git commit --quiet --message "chore(nightly): v$version" -- "$MANIFEST" compose.yaml compose.build.yaml
+  git commit --quiet --message "chore(nightly): v$version" -- "$MANIFEST" "$CHANGES" compose.yaml compose.build.yaml
 
   last=$(head -n 1 "$work/versions")
   if [ -n "$last" ] && [ "${REHEARSAL:-}" != true ] && [ "$(content "$last")" = "$(content HEAD)" ] &&
-    git diff --quiet "$last" HEAD -- 'compose*.yaml' config deploy ":!$MANIFEST"; then
+    git diff --quiet "$last" HEAD -- 'compose*.yaml' config deploy ":!$MANIFEST" ":!$CHANGES" &&
+    [ "$(written_changes "$last")" = "$(written_changes HEAD)" ]; then
     echo "skip  nothing has changed since $last"
     return
   fi
@@ -176,14 +206,12 @@ compose() {
 commits() { # REPOSITORY GIT-COMMAND... RANGE
   "${@:2}" | sed -E -e "s|\(#([0-9]+)\)|(${GITHUB_REPOSITORY%/*}/$1#\1)|g" -e 's/@/@<!-- -->/g' -e 's/^/- /'
 }
-# The commit of a component in a version.
-revision() { git show "$1:$MANIFEST" | jq --raw-output --exit-status --arg component "$2" '.components[$component].revision'; }
 
 # The text of the release TAG of HEAD, whose file FILE starts it.
 notes() { # TAG FILE
   local full before component old new changed=''
   versions
-  full=$(grep --max-count=1 --extended-regexp --line-regexp "v$FULL" "$work/versions") || fail "there is no full release"
+  full=$(full_release)
   before=$(head -n 1 "$work/versions")
   echo "The newest checked state of all components, made automatically for tests. It is deleted after about $KEEP days."
   # shellcheck disable=SC2016

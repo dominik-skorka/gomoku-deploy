@@ -41,6 +41,9 @@ Option A in both.
   deployment.  He withdraws it by disabling the workflow.
 - Started by hand, a version may be published at any hour (#80).  Until 22:00
   it takes the place of the evening before, if that has none.
+- "About" lists the changes of the version from the titles of the commits, in
+  English also on the Polish page (#84).  Texts written by hand would need a new
+  rule for every pull request in the components.
 - Release and tag are deleted after 7 days.  The newest one stays until a full
   release follows it, for tests and to see whether something has changed.
   Images stay.

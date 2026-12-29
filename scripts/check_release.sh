@@ -10,7 +10,7 @@
 # - every image has a digest, and Caddy the same one everywhere;
 # - what a published version runs is not changed under the same number;
 # - the changes are there in English and Polish, newest version first, and a
-#   release has its own (a nightly version has none).
+#   release has its own (that of a nightly version is in English only).
 #
 #   scripts/check_release.sh
 #
@@ -99,6 +99,16 @@ done
 # The page shows the file as it is and hides all of it if one entry is wrong.
 # jq takes an empty file without a word.
 [ "$(jq --slurp length "$CHANGES")" = 1 ] || fail "$CHANGES cannot be read as one JSON document"
+# A nightly version has its own entry first, made by nightly.sh: English only.
+if [[ $version == *-nightly.* ]]; then
+  jq --exit-status --arg version "$version" --arg date "$date" '.versions[0] |
+    .version == $version and .date == $date and (.changes | keys) == ["en"] and
+    (.changes.en | type == "array" and length > 0 and all(.[]; type == "string" and test("\\S")))' "$CHANGES" >/dev/null 2>&1 ||
+    fail "$CHANGES needs the changes of $version, $date, in English, as its first entry"
+  jq 'del(.versions[0])' "$CHANGES" >"$work/written"
+else
+  cat "$CHANGES" >"$work/written"
+fi
 problem=$(jq --raw-output --arg version "^$RELEASED\$" '
   def texts: type == "array" and length > 0 and all(.[]; type == "string" and test("\\S"));
   if (type != "object") or (.versions | type != "array") then "there is no list of versions"
@@ -108,15 +118,15 @@ problem=$(jq --raw-output --arg version "^$RELEASED\$" '
     elif (.changes | type != "object") or (.changes | keys != ["en", "pl"]) or (.changes | all(.[]; texts) | not) then "\(.version) needs its changes in English and Polish"
     elif (.changes.en | length) != (.changes.pl | length) then "\(.version) has not the same number of changes in English and Polish"
     else empty end) // ""
-  end' "$CHANGES") || fail "$CHANGES cannot be read"
+  end' "$work/written") || fail "$CHANGES cannot be read"
 [ -z "$problem" ] || fail "$CHANGES: $problem"
-listed=$(jq --raw-output '.versions[].version' "$CHANGES")
+listed=$(jq --raw-output '.versions[].version' "$work/written")
 # A pre-release is before its version, as in `highest`.
 [ "$listed" = "$(tr - '~' <<<"$listed" | sort --version-sort --reverse --unique | tr '~' -)" ] ||
   fail "$CHANGES does not have each version once, newest first"
 [[ $(tail -n +2 <<<"$listed") != *-* ]] ||
   fail "$CHANGES: a pre-release is only the first entry; a newer version replaces it"
-newest=$(jq --raw-output '.versions[0] // {} | "\(.version // "") \(.date // "")"' "$CHANGES")
+newest=$(jq --raw-output '.versions[0] // {} | "\(.version // "") \(.date // "")"' "$work/written")
 if [[ $version == *-dev || $version == *-nightly.* ]]; then
   [ "$newest" = " " ] || [ "$(printf '%s\n' "${newest% *}" "${version%%-*}" | highest)" != "${newest% *}" ] ||
     fail "$CHANGES has changes of ${newest% *}, which is not released yet"
