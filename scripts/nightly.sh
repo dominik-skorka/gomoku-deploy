@@ -40,6 +40,24 @@ versions() {
 }
 # Every release of this repository as one JSON list; with this token also drafts.
 releases() { gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq --slurp 'add // []'; }
+# The evening to which the number YYYYMMDDTHHMM belongs: until 22:00 the one
+# before, since a version may be composed after midnight.
+evening_of() {
+  if [[ $1 == *T* ]] && [ "${1#*T}" -lt "${FROM}00" ]; then
+    date --utc --date="${1%T*} -1 day" +%Y%m%d
+  else
+    echo "${1%T*}"
+  fi
+}
+# The tag of the version of an evening, "" without one.
+published_on() {
+  local tag
+  git ls-remote --tags origin 'refs/tags/v*-nightly.*' >"$work/tags" || fail "the tags of this repository cannot be read"
+  sed -nE "s|^[0-9a-f]+\trefs/tags/(v$NIGHTLY)\$|\1|p" "$work/tags" >"$work/nightly"
+  while read -r tag; do
+    [ "$(evening_of "${tag##*.}")" != "$1" ] || { echo "$tag" && return; }
+  done <"$work/nightly"
+}
 only_default_branch() {
   [[ (${GITHUB_EVENT_NAME:-} == schedule || ${GITHUB_EVENT_NAME:-} == workflow_dispatch) &&
     -n ${DEFAULT_BRANCH:-} && ${GITHUB_REF:-} == "refs/heads/$DEFAULT_BRANCH" ]] ||
@@ -47,7 +65,7 @@ only_default_branch() {
 }
 
 due() {
-  local hour day next time since failed
+  local hour day published since failed
   if [ "${REHEARSAL:-}" = true ]; then
     day=$(TZ=$ZONE date --date="@$now" +%Y%m%d)
     echo "ok    a rehearsal"
@@ -64,18 +82,11 @@ due() {
     echo "skip  it is $hour o'clock in $ZONE, before $FROM"
     return
   fi
-  # A version belongs to the evening until the next one begins: it may have been
-  # composed after midnight.
-  next=$(date --utc --date="$day +1 day" +%Y%m%d)
-  git ls-remote --tags origin 'refs/tags/v*-nightly.*' >"$work/tags" || fail "the tags of this repository cannot be read"
-  sed -nE "s|^[0-9a-f]+\trefs/tags/v$NIGHTLY\$|&|p" "$work/tags" | sed -E 's|.*\.||' >"$work/times"
-  while read -r time; do
-    [[ $time == *T* ]] || time+=T$FROM"00"
-    if [ "${time/T/}" -ge "$day${FROM}00" ] && [ "${time/T/}" -lt "$next${FROM}00" ]; then
-      echo "skip  $day has its version"
-      return
-    fi
-  done <"$work/times"
+  published=$(published_on "$day")
+  if [ -n "$published" ]; then
+    echo "skip  $day has its version"
+    return
+  fi
   since=$(evening "$day")
   failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?event=schedule&status=failure&created=%3E%3D$since&per_page=1" |
     jq --exit-status .total_count) || fail "the earlier runs cannot be read"
@@ -207,6 +218,9 @@ publish() {
   tag=v$version commit=$(git rev-parse HEAD)
   found=$(tagged "$tag")
   [ -z "$found" ] || fail "$tag is already published, at $found"
+  # Somebody may run a failed job again after a later run has published.
+  found=$(published_on "$(evening_of "${version##*.}")")
+  [ -z "$found" ] || fail "this evening has its version: $found"
   # GitHub refuses a release whose workflows are not those of the branch.
   git fetch --quiet origin "$DEFAULT_BRANCH"
   git diff --quiet HEAD FETCH_HEAD -- .github/workflows ||

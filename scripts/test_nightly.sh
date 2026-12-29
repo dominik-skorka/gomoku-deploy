@@ -198,7 +198,8 @@ nothing_published
 name="publish: GitHub fails after the image got its number"
 checkout
 nightly compose >/dev/null 2>&1 && rm "$GITHUB_OUTPUT"
-edge_of "$(git rev-parse HEAD)"
+numbered=$(git rev-parse HEAD)
+edge_of "$numbered"
 touch "$STATE/no-edit"
 expect fail "HTTP 502" nightly publish
 rm "$STATE/no-edit"
@@ -260,6 +261,11 @@ same "$(alone | jq --raw-output '[.services[].volumes // [] | .[].source] | join
 same "$(HTTP_PORT=8090 alone | jq --raw-output '.services.edge.ports[].published')" 8090
 name="publish: again"
 expect fail "is already published" nightly publish
+name="publish: a failed job is run again after a later run has published"
+checkout
+git checkout --quiet "$numbered"
+expect fail "this evening has its version: v0.1.1-nightly.20270110T2313" nightly publish
+checkout
 name="due: the evening has its version"
 at "2027-01-10 23:30"
 expect ok "20270110 has its version" nightly due
