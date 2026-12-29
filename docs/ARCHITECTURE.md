@@ -258,7 +258,10 @@ steps (`scripts/nightly.sh`):
    yet, and has not failed twice.  A run every hour asks this, because GitHub
    starts scheduled runs hours late.
 2. `compose`: each component at its newest commit that has an image, committed on
-   top of `main` to a temporary branch `nightly/…`.
+   top of `main` to a temporary branch `nightly/…`.  The commit also puts an
+   entry for the version first in `config/changelog.json`: the titles of the
+   `feat` and `fix` commits of the components since the last full release, in
+   English only.
 3. All checks of `ci.yml`, the same as for `main`.
 4. `publish`: the image of the edge, the tag, and the release with its files:
    the manifest, `config.json` and `gomoku-VERSION.yaml`, which starts the version

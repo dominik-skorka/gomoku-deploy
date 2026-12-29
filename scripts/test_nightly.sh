@@ -130,9 +130,20 @@ same "$(jq --raw-output '[.version, .date, (.components | .gomoku.version, .gomo
 same "$(git rev-parse HEAD^1) $(remote refs/heads/main)" "$(git rev-parse origin/main) main"
 name="check: a nightly version"
 expect ok "the website is 0.1.1-nightly.20270110T2213" scripts/check_release.sh
+name="compose: an entry of its own in the changes, before those of the release"
+same "$(jq --compact-output '.versions[] | [.version, .date, .changes.en[0], .changes.pl]' config/changelog.json)" \
+  '["0.1.1-nightly.20270110T2213","2027-01-10","Nothing new for players.",null]'$'\n''["0.1.0","2027-01-01","News.",["Nowość."]]'
 name="check: a nightly version with another date"
 set_manifest '.date = "2027-01-09"'
 expect fail "is not of '2027-01-09'" scripts/check_release.sh
+set_manifest '.date = "2027-01-10"'
+name="check: a nightly version without its changes"
+edit_changes 'del(.versions[0])'
+expect fail "needs the changes of 0.1.1-nightly.20270110T2213, 2027-01-10, in English" scripts/check_release.sh
+name="check: changes of a nightly version in another one"
+git checkout --quiet -- config/changelog.json
+set_manifest '.version = "0.1.1-dev" | .date = null'
+expect fail "has no version X.Y.Z" scripts/check_release.sh
 
 checkout
 name="compose: a second try in the evening has a number of its own"
@@ -307,14 +318,27 @@ main touch NEWS.md
 name="compose: only documentation has changed"
 expect ok "nothing has changed" nightly compose
 checkout
+name="compose: only the changes that the page shows have changed"
+set_changes 0.1.0 2027-01-01
+edit_changes '.versions[0].changes.en = ["Better news."]'
+main true
+GITHUB_RUN_ID=9 expect ok "is on nightly/20270111T2213-9" nightly compose
+rm "$GITHUB_OUTPUT"
+checkout
 set_manifest '.version = "0.2.0-dev" | .date = null'
 main tee config/config.json <<<'{"new": "level"}' >/dev/null
-newest_web=$(source_of gomoku-web commit --quiet --allow-empty --message "fix: ask @someone (#12)" && source_of gomoku-web rev-parse HEAD)
+for title in "docs: not for players (#10)" "feat(board)!: a bigger board (#11)" "chore: feat: neither" "fix: ask @someone (#12)"; do
+  source_of gomoku-web commit --quiet --allow-empty --message "$title"
+done
+newest_web=$(source_of gomoku-web rev-parse HEAD)
 publish gomoku-web "$newest_web"
 name="compose: another level, in the version of main, after midnight"
 at "2027-01-12 00:13"
 expect ok "v0.2.0-nightly.20270112T0013 is on" nightly compose
 rm "$GITHUB_OUTPUT"
+name="compose: the features and fixes since the release, not the entry of the last nightly version"
+same "$(jq --compact-output '[.versions[] | .version, .changes.en]' config/changelog.json)" \
+  '["0.2.0-nightly.20270112T0013",["Ask @someone","A bigger board"],"0.1.0",["Better news."]]'
 name="publish: what is new since the last one"
 second=$(git rev-parse HEAD)
 edge_of "$second"
