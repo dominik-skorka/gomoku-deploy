@@ -16,7 +16,7 @@ REGISTRY=${GOMOKU_TEST_REGISTRY:-ghcr.io/dominik-skorka}
 FULL='[0-9]+\.[0-9]+\.[0-9]+'
 RELEASED="$FULL(-(beta|rc)\.[0-9]+)?"
 # Of the website only (nightly.sh).
-NIGHTLY="$FULL-nightly\.[0-9]{8}"
+NIGHTLY="$FULL-nightly\.[0-9]{8}(T[0-9]{4})?" # the first ones had no time
 
 fail() {
   echo "FAILED: $1" >&2

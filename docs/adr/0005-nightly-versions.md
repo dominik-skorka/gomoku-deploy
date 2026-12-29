@@ -29,8 +29,11 @@ For the hour:
 
 Option A in both.
 
-- The number is `X.Y.Z-nightly.YYYYMMDD`: the next expected version and the
-  day of the evening.  Each component is at its newest commit that has an
+- The number is `X.Y.Z-nightly.YYYYMMDDTHHMM`: the next expected version and the
+  minute in Warsaw in which this one was composed (#78).  After midnight that is
+  already the next day; the version still counts for the evening before.  With
+  `T`, because SemVer allows no part such as `.0013`.  The number had only the
+  day at first, and that form is still read.  Each component is at its newest commit that has an
   image, so whose own checks have passed.
 - The commit has `main` as its parent and is on no branch for long; its tag
   keeps it.
@@ -48,9 +51,9 @@ Option A in both.
 - A tag can no longer be relied on for ever if it is a nightly one.  Its name is
   never used again: GitHub does not allow that for an immutable release.
 - An evening has no version if nothing changed that the website runs, or if
-  the checks failed twice.  The same if publishing fails after the image got
-  its number and something else is merged before the next try: a number is used
-  only once.
+  the checks failed twice.
+- A second try has a number of its own.  So the image of the edge can have a
+  number for which there is no release, if publishing failed after that step.
 - A change that is merged after 22:00 may still get into that evening's version.
 - GitHub stops the schedule after 60 days without a commit.
 

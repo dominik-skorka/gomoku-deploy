@@ -183,7 +183,7 @@ inline script, `scripts/check_site.sh` fails and names the new hash.
 
 | Component | Version source | Where to see it |
 |---|---|---|
-| Website | `version` in `config/release.json`; between releases the next one with `-dev`; `X.Y.Z-nightly.YYYYMMDD` for a [nightly version](#nightly-versions) | "About", `GET /config/release.json` |
+| Website | `version` in `config/release.json`; between releases the next one with `-dev`; `X.Y.Z-nightly.YYYYMMDDTHHMM` for a [nightly version](#nightly-versions) | "About", `GET /config/release.json` |
 | Web | `package.json` of gomoku-web + commit | "About", `GET /version.json` |
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |

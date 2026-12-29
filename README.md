@@ -118,8 +118,8 @@ Each has one file that starts it, `gomoku-VERSION.yaml`, on the page of its
 only Docker with Compose; the page has the commands with its own name, such as:
 
 ```bash
-curl -fLO https://github.com/dominik-skorka/gomoku-deploy/releases/download/v0.5.0-nightly.20261230/gomoku-0.5.0-nightly.20261230.yaml
-docker compose -f gomoku-0.5.0-nightly.20261230.yaml up -d
+curl -fLO https://github.com/dominik-skorka/gomoku-deploy/releases/download/v0.5.0-nightly.20261230T2213/gomoku-0.5.0-nightly.20261230T2213.yaml
+docker compose -f gomoku-0.5.0-nightly.20261230T2213.yaml up -d
 ```
 
 It takes the place of a site that runs from a clone, and takes the same
@@ -136,7 +136,8 @@ docker compose up -d
 The first command also removes tags that exist only in your clone, the deleted
 versions among them.
 
-"About" on the page names the version, and its release lists what is new.  The
+The number ends in the day and the time in Warsaw at which the version was put
+together.  "About" on the page names it, and its release lists what is new.  The
 release is deleted after 7 days, so do not build on it.  To go back, in a clone:
 
 ```bash
