@@ -271,8 +271,8 @@ steps (`scripts/nightly.sh`):
 A run started by hand is a rehearsal: it composes and checks, but publishes and
 deletes nothing, apart from its branch.  Without the mark at "rehearsal" it
 publishes at any hour, also after two failures, if something has changed.  Until
-22:00 it counts for the evening before, and an evening has only one version.  To stop nightly versions, disable the workflow on
-its page.
+22:00 it counts for the evening before, and an evening has only one version.
+To stop nightly versions, disable the workflow on its page.
 
 ### Images of the components
 
