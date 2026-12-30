@@ -101,7 +101,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
-      - name: Play in the browser on both servers
+      - name: Play in the browser on the servers that the page offers
         run: scripts/check_play.sh
       - name: Screenshots
         if: failure()

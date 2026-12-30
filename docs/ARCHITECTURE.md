@@ -114,8 +114,8 @@ free-threading support, and importing it would turn the GIL back on.
 
 ### ADR-8: Several API servers, chosen per level
 
-**Decision.** Both servers always run, and `config/config.json` lists both.
-A level names the server it plays on; the
+**Decision.** Both servers always run.  `config/config.json` lists those that
+the page offers: since 0.6.0 only the Rust one.  A level names the server it plays on; the
 [page's part](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#adr-8-several-api-servers-chosen-per-level)
 describes the format and the alternatives.
 
@@ -127,7 +127,14 @@ describes the format and the alternatives.
   CPU is scarce the Python server needs up to ten seconds for an easy move
   ([gomoku-deploy#65](https://github.com/dominik-skorka/gomoku-deploy/issues/65)).
 - So the edge waits for the Rust server to be healthy, but not for the Python
-  one: without that the site works, only without its engines.
+  one: the site works without that.
+- The Python server keeps running and answers under `/api`, but the page does
+  not offer its engines and "About" does not name it
+  ([gomoku-deploy#87](https://github.com/dominik-skorka/gomoku-deploy/issues/87)).
+  An entry in `apis` brings it back:
+  `{ "id": "python", "label": "Python", "base": "/api" }`.
+- A level that a browser saved for a server that is not listed is hidden, not
+  deleted: it returns with the server.  A changed shipped level plays as shipped.
 - Both servers have to serve the API that the pinned page expects
   ([checks](#checks-of-the-whole-site)).
 
@@ -187,7 +194,7 @@ inline script, `scripts/check_site.sh` fails and names the new hash.
 | Web | `package.json` of gomoku-web + commit | "About", `GET /version.json` |
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
-| Engines | The commit each server was built from | "About", `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
+| Engines | The commit each server was built from | "About" for the servers that the page offers, `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
 | Images | The digest in `config/release.json` | Column `IMAGE` of `docker compose ps`; the label `org.opencontainers.image.revision` has the commit |
 
 ### The manifest
@@ -315,9 +322,10 @@ when they run together is checked here, in CI on every pull request:
   routes that the page uses.  A removed or newly required field fails; an added
   one passes, because the servers are updated before the page.
 - **Play** (`scripts/check_play.sh`, `tools/e2e/play_web.mjs`): Playwright plays
-  the page against both servers and compares "About" with the manifest. The
-  shipped levels all play on one server, so the script gives its own browser a
-  `config.json` with each level on each server. It keeps its own board and
+  the page against each server in `config.json` and compares "About" with the
+  manifest. If there are several, the script gives its own browser a
+  `config.json` with each level on each server. It also opens the page with
+  levels saved for a server that is not listed. It keeps its own board and
   compares it with the one in every move request; the "human" plays the moves
   of `negamax` at depth 1. Engines have time limits, so it checks the rules and
   what is shown, not who wins. The games run with raised rate limits, the last

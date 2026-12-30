@@ -3,8 +3,10 @@
 //   node tools/e2e/play_web.mjs games|rate-limit [URL]
 //
 // `games` compares "About" with the manifest, plays a game on each shipped
-// level on each server and changes level settings; it needs a site without rate limits.  `rate-limit` uses up the
-// limit of each server and needs one with limits.  scripts/check_play.sh
+// level on each server that the page offers, changes level settings and opens the
+// page with levels saved for a server that it no longer offers; it needs a site
+// without rate limits.  `rate-limit` uses up the limit of each offered server
+// and needs one with limits.  scripts/check_play.sh
 // starts the site for both.  URL is http://localhost:8080 unless given.
 //
 // Screenshots go to tools/e2e/screenshots.  PW_CHROMIUM_PATH names an
@@ -39,6 +41,9 @@ const SIZE = 15;
 const BLACK = 1;
 const WHITE = 2;
 
+/** The servers of the site by component; the page may offer only some of them. */
+const SERVERS = { gomoku: "/api", "gomoku-rs": "/api-rust" };
+
 const requestMove = (api, body) =>
   fetch(`${api}/v1/move`, {
     method: "POST",
@@ -61,19 +66,24 @@ async function getJson(url) {
 /**
  * Runs `run` on a new page (with its own storage) and returns its result.
  *
- * The page gets `config` instead of the site's config.json.
+ * The page gets `config` instead of the site's config.json, and finds
+ * `storage` as what an earlier visit saved in the browser.
  *
  * `run` also gets `moves`, the replies to the page's move requests. It fails
  * at once on what must not happen: a status of 400 or more that is not in
  * `allowed`, a failed request, an exception, or an error in the console.
  */
-async function withPage(browser, config, name, run, allowed = []) {
+async function withPage(browser, config, name, run, { allowed = [], storage = {} } = {}) {
   const context = await browser.newContext({
     locale: "en-US",
     viewport: { width: 1280, height: 900 },
     ignoreHTTPSErrors: Boolean(process.env.NODE_EXTRA_CA_CERTS),
   });
   const page = await context.newPage();
+  await context.addInitScript((entries) => {
+    // A reload keeps what the page has saved since.
+    for (const [key, value] of entries) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+  }, Object.entries(storage).map(([key, value]) => [key, JSON.stringify(value)]));
   await page.route("**/config/config.json", (route) => route.fulfill({ json: config }));
   const moves = [];
   const problems = [];
@@ -240,11 +250,13 @@ const openAdvanced = async (dialog) => {
  * server, and `value` for the setting `changed` gets into the next move
  * request, also after a reload.
  */
-async function checkSettings(page, moves, level, changed, value) {
+async function checkSettings(page, moves, level, changed, value, servers) {
   const { api, label } = level;
   const { settings } = await getJson(`${api}/v1/brains/${level.brain}/settings`);
   let dialog = await openLevels(page, label);
-  await expect(dialog.getByLabel("Algorithm")).toHaveValue(`${level.server.id}/${level.brain}`);
+  await expect(dialog.getByLabel("Algorithm")).toHaveValue(
+    servers.length > 1 ? `${level.server.id}/${level.brain}` : level.brain,
+  );
   const shown = new Set();
   const unset = [];
   for (const [name, serverValue] of leaves({ ...settings, ...level.overrides })) {
@@ -313,7 +325,8 @@ async function checkAbout(page, servers) {
     const { engine } = await getJson(`${api}/v1/brains/${name}/settings`);
     rows.push([`${label} server`, engine.name]);
   }
-  assert.deepEqual(rows.map(([, name]) => name).sort(), Object.keys(manifest.components).sort());
+  const offered = (name) => !(name in SERVERS) || servers.some(({ base }) => base === SERVERS[name]);
+  assert.deepEqual(rows.map(([, name]) => name).sort(), Object.keys(manifest.components).filter(offered).sort());
 
   // The first: a newer page has more buttons there.
   await page.getByRole("contentinfo").getByRole("button").first().click();
@@ -335,6 +348,51 @@ async function checkAbout(page, servers) {
   }
   await screenshot(page, "about");
   return [`${manifest.version}, ${rows.length - others.length} components as in the manifest`, ...others].join(", ");
+}
+
+/**
+ * What a browser saved for a server that the page no longer offers: the player's own
+ * level is not listed, a changed level is as shipped, and the default level
+ * plays instead of the chosen one.
+ */
+const REMOVED_SERVER = {
+  "gomoku.ownLevels": [{ id: "own-old", label: "Old own level", api: "removed", brain: "random", overrides: {} }],
+  "gomoku.levels": { master: { api: "removed", brain: "random", overrides: {} } },
+  "gomoku.settings": {
+    size: SIZE,
+    winLength: 5,
+    black: { kind: "engine", preset: "own-old" },
+    white: { kind: "human", preset: "own-old" },
+  },
+};
+
+async function checkRemovedServer(page, moves, { config, servers, texts }) {
+  const label = (id) => config.levels.find((level) => level.id === id).label ?? texts.levels[id].label;
+  const master = config.levels.find(({ id }) => id === "master");
+  const dialog = await openLevels(page, label("master"));
+  await expect(dialog.getByRole("tab")).toHaveText(config.levels.map(({ id }) => new RegExp(label(id))));
+  const algorithm = dialog.getByLabel("Algorithm");
+  await expect(algorithm).toHaveValue(servers.length > 1 ? `${master.api}/${master.brain}` : master.brain);
+  // Only the engines of the offered servers.
+  const engines = [];
+  for (const { base } of servers) {
+    engines.push(...(await getJson(new URL(`${base}/v1/brains`.slice(1), site))).brains.map(({ name }) => name));
+  }
+  const options = await algorithm.locator("option").evaluateAll((all) => all.map(({ value }) => value.split("/").at(-1)));
+  assert.deepEqual(options.sort(), engines.sort());
+  await screenshot(page, "removed-server");
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  // As the dialog proposes it: the level that was chosen is gone.
+  await visibleButton(page, "New game").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
+  await expect(moveItems(page)).toHaveCount(1, { timeout: MOVE_TIMEOUT });
+  await expect.poll(() => moves.length).toBe(1);
+  const level = config.levels.find(({ id }) => id === config.defaultLevel);
+  assertServer(moves[0], { server: servers.find(({ id }) => id === level.api) });
+  assert.equal(moves[0].request.brain, level.brain);
+  assert.deepEqual(moves[0].request.brain_overrides, level.overrides);
+  return `${config.levels.length} levels as shipped, and ${label(level.id)} plays`;
 }
 
 /** The page waits and goes on by itself when the limit of the server is used up. */
@@ -375,18 +433,18 @@ async function levelsOnAllServers() {
     const server = config.apis.find(({ id }) => id === level.api);
     return { ...level, server, api: new URL(server.base, site).href };
   });
-  return { config: page, servers: config.apis, levels: played };
+  return { config: page, shipped: { config, servers: config.apis, texts }, servers: config.apis, levels: played };
 }
 
 async function main() {
   mkdirSync(out, { recursive: true });
-  const { config, servers, levels } = await levelsOnAllServers();
+  const { config, shipped, servers, levels } = await levelsOnAllServers();
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });
 
   let failed = false;
-  const check = async (name, run, allowed) => {
+  const check = async (name, run, { site: served = config, ...options } = {}) => {
     const start = Date.now();
-    const outcome = await withPage(browser, config, name, run, allowed).then(
+    const outcome = await withPage(browser, served, name, run, options).then(
       (text) => `ok    ${name}: ${text}`,
       (error) => {
         failed = true;
@@ -401,7 +459,9 @@ async function main() {
     await Promise.all(
       servers.map((server) => {
         const level = levels.find((level) => level.server === server);
-        return check(`rate limit of ${server.label}`, (page, moves) => checkRateLimit(page, moves, level), [429]);
+        return check(`rate limit of ${server.label}`, (page, moves) => checkRateLimit(page, moves, level), {
+          allowed: [429],
+        });
       }),
     );
   } else {
@@ -420,10 +480,14 @@ async function main() {
         const level = levels.findLast((level) => level.brain === brain && level.server === server);
         assert(level, `no level plays ${brain}`);
         await check(`settings of ${level.label} (${brain})`, (page, moves) =>
-          checkSettings(page, moves, level, setting, value),
+          checkSettings(page, moves, level, setting, value, servers),
         );
       }
     }
+    await check("levels saved for a removed server", (page, moves) => checkRemovedServer(page, moves, shipped), {
+      site: shipped.config,
+      storage: REMOVED_SERVER,
+    });
   }
   await browser.close();
   console.log(`Screenshots: ${out}`);
