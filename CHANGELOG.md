@@ -2,6 +2,42 @@
 
 What changes on the website, newest version first: first what a player notices, then the versions of the components. A version has a section `## X.Y.Z - YYYY-MM-DD`, written by the pull request that releases it; its text becomes the text of the [GitHub Release](https://github.com/dominik-skorka/gomoku-deploy/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.5.0 - 2026-12-30
+
+A new version of the page. The levels and the way the engines play did not change.
+
+For players:
+
+- "About" has a second tab, "Changelog", with the changes of each version.
+- Before the first game a click or tap on the board opens "New game".
+- In "Difficulty levels" the parameters of the engine are folded into "Advanced", which also counts the changed ones.
+- "Report a problem" opens a window of its own, and the footer shows the version of the website again, now with a link to its release.
+- The bar of a computer player shows "Computer" and the level, or only the level where there is no room for both. The algorithm and the server are in "Difficulty levels".
+- In Safari no second frame is drawn around an option when "New game" or "Resign the game?" opens. Enter no longer resigns the game right after the question opens.
+
+For those who run the site:
+
+- On evenings on which something changed, a nightly version with the newest state of all components is published for tests, as a pre-release that is deleted after about 7 days. One YAML file starts it with Docker alone ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.5.0/README.md#try-the-newest-changes)). It is not meant for a public site.
+- The texts of the tab "Changelog" come from `config/changelog.json`.
+- Still open, as in 0.4.0: if Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). There is no Caddy image with the fix yet. A site behind a proxy that ends TLS is not affected.
+- The library `regexp2` in the same Caddy has a published fault as well ([GHSA-v7h7-2qgc-qrhh](https://github.com/advisories/GHSA-v7h7-2qgc-qrhh)). The site does not use the function that needs it.
+
+| Component | Version |
+|---|---|
+| Page | [gomoku-web 0.3.0](https://github.com/dominik-skorka/gomoku-web/releases/tag/v0.3.0) |
+| Python server | [gomoku 0.7.1](https://github.com/dominik-skorka/gomoku/releases/tag/v0.7.1) |
+| Rust server | [gomoku-rs 0.2.1](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.2.1) |
+
+To start it (needs Docker with Compose, on `linux/amd64`):
+
+```bash
+git clone --branch v0.5.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.5.0
+cd gomoku-0.5.0
+docker compose up -d
+```
+
+Then open <http://localhost:8080>.
+
 ## 0.4.0 - 2026-12-28
 
 The four levels of the website now play on the Rust server. "hard" and "master" search deeper than in 0.3.0.
