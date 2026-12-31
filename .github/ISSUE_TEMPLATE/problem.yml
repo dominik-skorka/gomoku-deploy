@@ -2,7 +2,7 @@
 # address: do not rename the file or those two ids without changing the page.
 name: Problem z grą / Problem with the game
 description: Coś na stronie Gomoku nie działa. / Something on the Gomoku website does not work.
-labels: ["bug"]
+labels: ["bug", "feedback", "needs-triage"]
 body:
   - type: markdown
     attributes:
