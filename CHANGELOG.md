@@ -15,12 +15,12 @@ For players:
 - "Medium" is easier: it looks one move ahead instead of two and considers fewer moves. "Easy", "Hard" and "Master" play as before. A "Medium" that you changed in this browser stays as you set it.
 - "Save game" asks for the folder and the name of the file, and "Load game" opens in the folder that was used last. This works in Chrome and Edge, over HTTPS or on localhost. Elsewhere, as in Safari and Firefox, the game is downloaded as before.
 - Buttons and options under the mouse are highlighted, also in windows such as "New game".
-- With the theme "System" on a dark device the stopped clock, the error texts and the red buttons have the right colours.
+- With the theme "System" on a dark device the stopped clock, the error texts and the red buttons under the mouse have the right colours.
 
 For those who run the site:
 
 - A snapshot version with the newest state of all components can be published for tests at any hour, as a pre-release like the nightly versions ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.7.0/README.md#try-the-newest-changes)). It is not meant for a public site.
-- `scripts/measure_levels.sh` measures how far apart the levels in `config/config.json` are, if all play on the Rust server ([docs/LEVELS.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.7.0/docs/LEVELS.md)). In these measurements "Master" was not stronger than "Hard".
+- `scripts/measure_levels.sh` measures how far apart the levels in `config/config.json` are, if all play on the Rust server ([docs/LEVELS.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.7.0/docs/LEVELS.md)). In these measurements "Master" was not measurably stronger than "Hard".
 - Still open, as in 0.6.0: if Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). A site behind a proxy that ends TLS is not affected.
 - The library `regexp2` in the same Caddy has a published fault as well ([GHSA-v7h7-2qgc-qrhh](https://github.com/advisories/GHSA-v7h7-2qgc-qrhh)). The site does not use the function that needs it.
 

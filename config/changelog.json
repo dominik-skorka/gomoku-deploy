@@ -2,13 +2,13 @@
   "versions": [
     { "version": "0.7.0", "date": "2026-12-31", "changes": {
       "en": ["Medium is easier: it looks one move ahead instead of two. A Medium that you changed in this browser stays as you set it.",
-             "\"Save game\" asks for the folder and the name of the file, and \"Load game\" opens in the folder that was used last. This works in Chrome and Edge; elsewhere the game is downloaded as before.",
+             "\"Save game\" asks for the folder and the name of the file, and \"Load game\" opens in the folder that was used last. This works in Chrome and Edge, over HTTPS or on localhost; elsewhere the game is downloaded as before.",
              "Buttons and options under the mouse are highlighted, also in windows such as \"New game\".",
-             "With the theme \"System\" on a dark device the stopped clock, the error texts and the red buttons have the right colours."],
+             "With the theme \"System\" on a dark device the stopped clock, the error texts and the red buttons under the mouse have the right colours."],
       "pl": ["Poziom Średni jest łatwiejszy: patrzy jeden ruch naprzód zamiast dwóch. Średni zmieniony przez Ciebie w tej przeglądarce pozostaje bez zmian.",
-             "„Zapisz partię” pyta o folder i nazwę pliku, a „Wczytaj partię” otwiera ostatnio używany folder. Działa to w Chrome i Edge; w innych przeglądarkach partia jest pobierana jak dotąd.",
+             "„Zapisz partię” pyta o folder i nazwę pliku, a „Wczytaj partię” otwiera ostatnio używany folder. Działa to w Chrome i Edge, przez HTTPS lub na localhost; w innych przypadkach partia jest pobierana jak dotąd.",
              "Przyciski i opcje pod wskaźnikiem myszy są podświetlane, także w oknach takich jak „Nowa gra”.",
-             "Przy motywie „Systemowy” na urządzeniu z ciemnym motywem zatrzymany zegar, teksty błędów i czerwone przyciski mają właściwe kolory."] } },
+             "Przy motywie „Systemowy” na urządzeniu z ciemnym motywem zatrzymany zegar, teksty błędów i czerwone przyciski pod wskaźnikiem myszy mają właściwe kolory."] } },
     { "version": "0.6.0", "date": "2026-12-31", "changes": {
       "en": ["At the end of a game a window says who won and how, and who played whom.",
              "\"Rematch\" starts the same game with the colours swapped.",
