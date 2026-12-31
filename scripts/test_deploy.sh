@@ -66,6 +66,8 @@ release 0.2.2 "$newer" ".components.gomoku.image = \"$broken\"" && edge 0.2.2
 release 0.2.3 "$newer" && edge 0.2.3 0.2.0
 release 0.2.4 "$newer" ".components[\"gomoku-web\"].image = \"$broken\"" && edge 0.2.4
 release 0.2.5 "$newer" ".components[\"gomoku-rs\"].revision = \"another\"" && edge 0.2.5
+release 0.2.6-snapshot.20270102T1005 "$newer" && edge 0.2.6-snapshot.20270102T1005
+release 0.2.6-nightly.20270102T2213 "$newer" && edge 0.2.6-nightly.20270102T2213
 
 passed=0
 # expect ok|fail VERSION TEXT...: the result of deploying it, and parts of what
@@ -91,6 +93,8 @@ name="a version that is not published"
 expect fail 9.9.9 "v9.9.9 is not published"
 name="a nightly version that is not published"
 expect fail 9.9.9-nightly.20270102T2213 "v9.9.9-nightly.20270102T2213 is not published"
+name="a snapshot version that is not published"
+expect fail 9.9.9-snapshot.20270102T1005 "v9.9.9-snapshot.20270102T1005 is not published"
 name="a version from before the hosted form"
 expect fail 0.1.0 "its release has no config.json"
 name="a version without an image of the edge"
@@ -122,5 +126,13 @@ GOMOKU_DEPLOY_WAIT=10 expect fail 0.2.5 "shows v0.2.5, but does not work" "expec
 name="a deployment after that"
 expect ok 0.2.0 "runs v0.2.0"
 shown 0.2.0
+
+name="a snapshot version"
+expect ok 0.2.6-snapshot.20270102T1005 "shows 0.2.0, now api api-rust web edge"
+shown 0.2.6-snapshot.20270102T1005
+name="a later nightly version is newer than the snapshot: first the servers"
+expect ok 0.2.6-nightly.20270102T2213 "shows 0.2.6-snapshot.20270102T1005, now api api-rust web edge"
+name="back to the snapshot before it: first the page"
+expect ok 0.2.6-snapshot.20270102T1005 "shows 0.2.6-nightly.20270102T2213, now edge web api-rust api"
 
 echo "ok    $passed deployments"

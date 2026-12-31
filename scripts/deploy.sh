@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/components.sh
 
-[[ $# = 2 && $1 =~ ^[a-z0-9-]+$ && $2 =~ ^($RELEASED|$NIGHTLY)$ ]] || fail "usage: scripts/deploy.sh HOST VERSION, such as runner 0.2.0"
+[[ $# = 2 && $1 =~ ^[a-z0-9-]+$ && $2 =~ ^($RELEASED|$FOR_TESTS)$ ]] || fail "usage: scripts/deploy.sh HOST VERSION, such as runner 0.2.0"
 version=$2 host=deploy/hosts/$1.sh
 again="scripts/deploy.sh $1"
 [ -x "$host" ] || fail "there is no host $1 in deploy/hosts"
@@ -78,7 +78,9 @@ authority=$(sed -n 's/^CA=//p' <<<"$address")
 # left newer servers and a newer page, so this is a way back too.
 before=$(curl --silent --fail --max-time 30 "$url/config/release.json" | jq --raw-output '.version // ""' 2>/dev/null) || before=
 order=(api api-rust web edge)
-if [ -n "$before" ] && [ "$(printf '%s\n' "$before" "$version" | highest)" = "$before" ]; then
+# Between a nightly and a snapshot version the time decides, not the name.
+by_time() { echo "${1/-snapshot./-nightly.}"; }
+if [ -n "$before" ] && [ "$({ by_time "$before" && by_time "$version"; } | highest)" = "$(by_time "$before")" ]; then
   order=(edge web api-rust api)
 fi
 echo "      $url shows ${before:-no version}, now ${order[*]}"

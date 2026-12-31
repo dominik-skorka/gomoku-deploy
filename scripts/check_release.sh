@@ -10,7 +10,7 @@
 # - every image has a digest, and Caddy the same one everywhere;
 # - what a published version runs is not changed under the same number;
 # - the changes are there in English and Polish, newest version first, and a
-#   release has its own (that of a nightly version is in English only).
+#   release has its own (that of a nightly or snapshot version is in English only).
 #
 #   scripts/check_release.sh
 #
@@ -25,11 +25,11 @@ if [[ $version =~ ^$FULL-dev$ ]]; then
   [ -z "$date" ] || fail "$version is not a release and has no date"
 elif [[ $version =~ ^$RELEASED$ ]]; then
   [[ $date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fail "the release $version needs its date (YYYY-MM-DD), not '$date'"
-elif [[ $version =~ ^$NIGHTLY$ ]]; then
+elif [[ $version =~ ^($FOR_TESTS)$ ]]; then
   day=${version##*.}
-  [ "${date//-/}" = "${day%T*}" ] || fail "the nightly version $version is not of '$date'"
+  [ "${date//-/}" = "${day%T*}" ] || fail "the version $version is not of '$date'"
 else
-  fail "'$version' is not X.Y.Z, X.Y.Z-beta.N, X.Y.Z-rc.N, X.Y.Z-nightly.YYYYMMDDTHHMM or X.Y.Z-dev"
+  fail "'$version' is not X.Y.Z, X.Y.Z-beta.N, X.Y.Z-rc.N, X.Y.Z-nightly.YYYYMMDDTHHMM, X.Y.Z-snapshot.YYYYMMDDTHHMM or X.Y.Z-dev"
 fi
 [ "$(jq --compact-output '.components | keys' "$MANIFEST")" = '["gomoku","gomoku-rs","gomoku-web"]' ] ||
   fail "$MANIFEST does not have exactly the components ${COMPONENTS[*]}"
@@ -99,8 +99,8 @@ done
 # The page shows the file as it is and hides all of it if one entry is wrong.
 # jq takes an empty file without a word.
 [ "$(jq --slurp length "$CHANGES")" = 1 ] || fail "$CHANGES cannot be read as one JSON document"
-# A nightly version has its own entry first, made by nightly.sh: English only.
-if [[ $version == *-nightly.* ]]; then
+# A nightly or snapshot version has its own entry first, made by nightly.sh: English only.
+if [[ $version =~ ^($FOR_TESTS)$ ]]; then
   jq --exit-status --arg version "$version" --arg date "$date" '.versions[0] |
     .version == $version and .date == $date and (.changes | keys) == ["en"] and
     (.changes.en | type == "array" and length > 0 and all(.[]; type == "string" and test("\\S")))' "$CHANGES" >/dev/null 2>&1 ||
@@ -127,7 +127,7 @@ listed=$(jq --raw-output '.versions[].version' "$work/written")
 [[ $(tail -n +2 <<<"$listed") != *-* ]] ||
   fail "$CHANGES: a pre-release is only the first entry; a newer version replaces it"
 newest=$(jq --raw-output '.versions[0] // {} | "\(.version // "") \(.date // "")"' "$work/written")
-if [[ $version == *-dev || $version == *-nightly.* ]]; then
+if [[ $version == *-dev || $version =~ ^($FOR_TESTS)$ ]]; then
   [ "$newest" = " " ] || [ "$(printf '%s\n' "${newest% *}" "${version%%-*}" | highest)" != "${newest% *}" ] ||
     fail "$CHANGES has changes of ${newest% *}, which is not released yet"
 else
