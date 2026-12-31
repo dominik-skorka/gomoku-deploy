@@ -15,16 +15,16 @@ A vulnerability is reported [privately](SECURITY.md).
 | Repository | What it holds | Service of the website |
 |---|---|---|
 | **gomoku-deploy** (here) | The whole: which versions run together, the proxy (Caddy), the servers and levels of the website, releases, documentation about more than one component | `edge`, and `autoheal`, which restarts unhealthy containers |
-| [gomoku](https://github.com/dominik-skorka/gomoku) | The engines in Python, the command line and the REST API: the reference for the other two | `api` |
-| [gomoku-rs](https://github.com/dominik-skorka/gomoku-rs) | The port of the engines to Rust, with its own command line and the same REST API | `api-rust` |
+| [gomoku](https://github.com/dominik-skorka/gomoku) | The engines in Python, the command line and the REST API: the reference for the other two | none since version 0.8.0 |
+| [gomoku-rs](https://github.com/dominik-skorka/gomoku-rs) | The port of the engines to Rust, with its own command line and REST API | `api-rust` |
 | [gomoku-web](https://github.com/dominik-skorka/gomoku-web) | The page: board, rules, texts, level settings | `web` |
 | [agents-config](https://github.com/dominik-skorka/agents-config) | Rules and skills for coding agents, shared with other projects | none |
 
 ```mermaid
 flowchart LR
-  subgraph components["Components"]
-    PY["gomoku<br/>Python engines and API"]
-    RS["gomoku-rs<br/>Rust engines, same API"]
+  PY["gomoku<br/>Python engines and API,<br/>the reference"]
+  subgraph components["Components of the website"]
+    RS["gomoku-rs<br/>Rust engines and API"]
     WEB["gomoku-web<br/>the page"]
   end
   DEPLOY["gomoku-deploy<br/>the whole: manifest, proxy,<br/>levels, documentation"]
@@ -33,11 +33,11 @@ flowchart LR
 
   PY -- "reference moves" --> RS
   PY -- "API contract" --> WEB
-  PY -- "image" --> DEPLOY
   RS -- "image" --> DEPLOY
   WEB -- "image" --> DEPLOY
   DEPLOY -- "runs" --> SITE
   AGENTS -. "AGENTS.md and skills" .-> components
+  AGENTS -. "AGENTS.md and skills" .-> PY
   AGENTS -. "AGENTS.md and skills" .-> DEPLOY
 ```
 
@@ -75,8 +75,7 @@ Needs Docker with Compose, and no checkout of the other repositories:
 docker compose up -d
 ```
 
-Then open <http://localhost:8080>.  The API's interactive docs are at
-<http://localhost:8080/api/docs>.  Nothing is built: the first start downloads
+Then open <http://localhost:8080>.  Nothing is built: the first start downloads
 the published images (`linux/amd64`), without a login.
 
 | Path | What |
@@ -86,10 +85,9 @@ the published images (`linux/amd64`), without a login.
 | `compose.yaml` | The services and their images, each named by its digest |
 | `compose.build.yaml` | Builds the components from source instead |
 | `compose.https.yaml` | [The site on the internet](#on-the-internet) from one machine, with a certificate |
-| `compose.dev.yaml` | Publishes the ports of the two servers for development |
+| `compose.dev.yaml` | Publishes the port of the server for development |
 | `config/config.json` | The servers and levels the page offers |
 | `deploy/edge/` | Proxy: routes, TLS, load balancing, security headers; and its image for hosts that run images only |
-| `plugins/` | Plug-ins for the Python server ([README](plugins/README.md)) |
 | `deploy/hosts/`, `scripts/deploy.sh` | [Deployment](docs/DEPLOYMENT.md) of a published version to a host |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
 | `actions/component-image/` | GitHub action that keeps the checked image of every commit of the components |
@@ -136,10 +134,11 @@ changed there.  For that, use a clone of this repository:
 ```bash
 git fetch --prune --prune-tags origin
 git checkout "$(git tag --list 'v*-nightly.*' 'v*-snapshot.*' --sort=-creatordate | head -n 1)"
-docker compose up -d
+docker compose up -d --remove-orphans
 ```
 
-The first command also removes tags that exist only in your clone, the deleted
+`--remove-orphans` stops services that the version does not have.  The first
+command also removes tags that exist only in your clone, the deleted
 versions among them.
 
 The number ends in the day and the time in Warsaw at which the version was put
@@ -148,7 +147,7 @@ release is deleted after 7 days, so do not build on it.  To go back, in a clone:
 
 ```bash
 git checkout main
-docker compose up -d
+docker compose up -d --remove-orphans
 ```
 
 ## Take a newer version of a component
@@ -176,8 +175,8 @@ docker compose up -d
    | Script | Checks |
    |---|---|
    | `check_release.sh` | The three files say the same, each commit is on the default branch of its component, its version is right, and its image was built from it; a full version has released components only |
-   | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, both servers answer a move |
-   | `check_contract.sh` | The API of both running servers is what the page was built for; additions are allowed |
+   | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, the server answers a move |
+   | `check_contract.sh` | The API of the running server is what the page was built for; additions are allowed |
    | `check_hosted.sh` | The images alone, behind a proxy that ends TLS, as on a host: HTTPS, open routes, the limit of each client, then the games of `check_play.sh`.  Removes its containers |
    | `check_play.sh` | In a browser: "About" names the page and the servers that it offers, as in the manifest, a whole game on each shipped level on each server that the page offers, changed level settings, levels saved for a server that is no longer offered, and the wait after too many requests |
 
@@ -230,7 +229,7 @@ SITE_ADDRESS=gomoku.example.com docker compose -f compose.yaml -f compose.https.
 ```
 
 Caddy gets the certificate and renews it.  HTTP redirects to HTTPS, and only
-the API routes that the page uses are open, so not the interactive docs.
+the API routes that the page uses are open.
 
 If a proxy that ends TLS stands in front of the site, use `compose.yaml` alone
 with `SITE_FORM=public` and the proxy's addresses in `TRUSTED_PROXIES`.  A host
@@ -240,7 +239,7 @@ there: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Build from source
 
-`compose.build.yaml` builds the three components instead of starting their
+`compose.build.yaml` builds the two components instead of starting their
 published images.  Name it once per shell, so that every command and script
 uses it:
 
@@ -249,7 +248,7 @@ export COMPOSE_FILE=compose.yaml:compose.build.yaml
 docker compose up -d --build
 ```
 
-The first build compiles both servers and takes several minutes.  It uses the
+The first build compiles the server and takes several minutes.  It uses the
 same commits, but not the same base images: those have moved since the
 published image was built.
 
@@ -275,16 +274,15 @@ With `COMPOSE_FILE` set, Compose does not read a `compose.override.yaml` by
 itself; add it to the list if you have one.  `unset COMPOSE_FILE` and
 `docker compose up -d` go back to the published images.
 
-To develop the page with hot reload, publish the servers' ports and run
+To develop the page with hot reload, publish the server's port and run
 `pnpm dev` in `gomoku-web`:
 
 ```bash
-docker compose -f compose.yaml -f compose.dev.yaml up api api-rust
+docker compose -f compose.yaml -f compose.dev.yaml up api-rust
 ```
 
-To build them from source too, put `-f compose.build.yaml` before the last
-file and add `--build`.  `pnpm dev` expects them there: `/api` at
-`127.0.0.1:8000` and `/api-rust` at `127.0.0.1:8001`.
+To build it from source too, put `-f compose.build.yaml` before the last
+file and add `--build`.  `pnpm dev` expects it there, at `127.0.0.1:8001`.
 
 ## Configuration
 
@@ -302,23 +300,21 @@ to read `deploy/edge/Caddyfile` and `config/`: after a clone with a strict
 | `HSTS_SECONDS` | `86400` | With `SITE_FORM=public`: how long a browser insists on HTTPS |
 | `DEFRAG_ENABLED` | empty | `true` turns the idle defragmentation of the start screen on, after 30 s if nothing else sets the time; `false` turns it off, whatever else is set |
 | `DEFRAG_IDLE_SECONDS` | empty | Seconds without activity until it starts, 0 (never) to 86400.  Enough to turn it on.  Empty or any other value: `idleDefragSeconds` in `config/config.json` counts, which is 0 |
-| `GOMOKU_RATE_LIMIT_DEFAULT` | `240/minute` | Per-IP limit on every endpoint of both APIs, per server and replica |
-| `GOMOKU_RATE_LIMIT_COMPUTE` | `60/minute` | Per-IP limit on `/v1/move` of both APIs, per server and replica |
-| `GOMOKU_MAX_TIME_LIMIT_S` | `10` | Upper bound on a brain's think time per request in seconds, both APIs |
-| `GOMOKU_LOGFIRE_SEND`, `LOGFIRE_TOKEN` | `false`, empty | `true` and a token ship the traces of the Python server to Logfire |
-| `GOMOKU_CONTEXT`, `GOMOKU_RS_CONTEXT`, `GOMOKU_WEB_CONTEXT` | the pinned commit on GitHub | Only with `compose.build.yaml`: source of a component, a directory or a Git URL |
-| `GOMOKU_REVISION`, `GOMOKU_RS_REVISION`, `GOMOKU_WEB_REVISION` | the pinned commit, or the `*_CONTEXT` | Only with `compose.build.yaml`: version a component names.  Every visitor can read it: set it when the `*_CONTEXT` is a URL with a password or token |
-| `GOMOKU_PLUGINS`, `GOMOKU_PLUGINS_DIR` | empty, `./plugins` | Only with `compose.build.yaml`: [plug-ins](plugins/README.md) of the Python server |
+| `GOMOKU_RATE_LIMIT_DEFAULT` | `240/minute` | Per-IP limit on every endpoint of the API, per replica |
+| `GOMOKU_RATE_LIMIT_COMPUTE` | `60/minute` | Per-IP limit on `/v1/move`, per replica |
+| `GOMOKU_MAX_TIME_LIMIT_S` | `10` | Upper bound on a brain's think time per request in seconds |
+| `GOMOKU_RS_CONTEXT`, `GOMOKU_WEB_CONTEXT` | the pinned commit on GitHub | Only with `compose.build.yaml`: source of a component, a directory or a Git URL |
+| `GOMOKU_RS_REVISION`, `GOMOKU_WEB_REVISION` | the pinned commit, or the `*_CONTEXT` | Only with `compose.build.yaml`: version a component names.  Every visitor can read it: set it when the `*_CONTEXT` is a URL with a password or token |
 
 ## Building behind a TLS-intercepting proxy
 
-The Dockerfiles of all three components accept an extra CA certificate as the
+The Dockerfiles of both components accept an extra CA certificate as the
 build secret `extra_ca`.  Add it in a file `compose.ca.yaml`, for each service
 that is built:
 
 ```yaml
 services:
-  api:
+  api-rust:
     build:
       secrets: [extra_ca]
 secrets:

@@ -48,13 +48,20 @@ jobs:
         with:
           persist-credentials: false
       # As variables: an input is never written into a command.
-      - run: scripts/deploy.sh "$HOST" "$VERSION"
+      # Status 3: refused before any change, because only its own scripts know it.
+      - run: |
+          code=0
+          scripts/deploy.sh "$HOST" "$VERSION" || code=$?
+          [ "$code" = 0 ] || { [ "$code" = 3 ] && scripts/go_back.sh "$HOST" "$VERSION"; }
         env:
           HOST: ${{ inputs.host }}
           VERSION: ${{ inputs.version }}
       - name: Go back
         if: inputs.back_to != ''
-        run: scripts/deploy.sh "$HOST" "$VERSION"
+        run: |
+          code=0
+          scripts/deploy.sh "$HOST" "$VERSION" || code=$?
+          [ "$code" = 0 ] || { [ "$code" = 3 ] && scripts/go_back.sh "$HOST" "$VERSION"; }
         env:
           HOST: ${{ inputs.host }}
           VERSION: ${{ inputs.back_to }}

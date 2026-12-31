@@ -14,29 +14,14 @@
 # The images have names of their own: a build is never taken for the published
 # image, and base images that have moved since make it differ from that one.
 services:
-  api:
-    image: gomoku-api:local
-    build:
-      context: ${GOMOKU_CONTEXT:-https://github.com/dominik-skorka/gomoku.git#b8a184d8f5350645ad101a1a6279f37db0681aa6}
-      dockerfile: packages/gomoku-fastapi/Dockerfile
-      args:
-        # What each server and the page say they were built from: the commit
-        # above, or the local checkout's path unless this variable names its
-        # commit.
-        REVISION: ${GOMOKU_REVISION:-${GOMOKU_CONTEXT:-b8a184d8f5350645ad101a1a6279f37db0681aa6}}
-        # Plug-ins to install (brains, search strategies;
-        # docs/WRITING_A_BRAIN.md in gomoku): pip specs separated by spaces;
-        # local packages are under /plugins, the directory GOMOKU_PLUGINS_DIR
-        # names (plugins/README.md).
-        PLUGINS: ${GOMOKU_PLUGINS:-}
-      additional_contexts:
-        plugins: ${GOMOKU_PLUGINS_DIR:-./plugins}
-
   api-rust:
     image: gomoku-api-rust:local
     build:
       context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#f829069dd241993e2487f5e95d1f4fe586517fec}
       args:
+        # What the server and the page say they were built from: the commit
+        # above, or the local checkout's path unless this variable names its
+        # commit.
         REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-f829069dd241993e2487f5e95d1f4fe586517fec}}
 
   web:

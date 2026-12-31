@@ -7,6 +7,7 @@
 # command has to do.
 #
 #   deploy/hosts/runner.sh prepare|address|start SERVICE IMAGE [NAME=VALUE...]
+#   deploy/hosts/runner.sh stop SERVICE
 #   deploy/hosts/runner.sh remove
 set -euo pipefail
 
@@ -64,6 +65,11 @@ start() {
   fail "$service does not start ($state): $(docker logs "$name-$service" 2>&1 | tail -n 5)"
 }
 
+# Removes the container of a service, if there is one.
+stop() {
+  docker ps --all --quiet --filter "name=^$name-$1\$" | xargs --no-run-if-empty docker rm --force --volumes >/dev/null
+}
+
 remove() {
   docker ps --all --quiet --filter "name=^$name-" | xargs --no-run-if-empty docker rm --force --volumes >/dev/null
   docker network rm "$name" >/dev/null 2>&1 || true
@@ -76,5 +82,9 @@ case ${1:-} in
     [ $# -ge 3 ] || fail "usage: runner.sh start SERVICE IMAGE [NAME=VALUE...]"
     "$@"
     ;;
-  *) fail "usage: runner.sh prepare|address|start|remove" ;;
+  stop)
+    [ $# = 2 ] || fail "usage: runner.sh stop SERVICE"
+    "$@"
+    ;;
+  *) fail "usage: runner.sh prepare|address|start|stop|remove" ;;
 esac

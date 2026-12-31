@@ -54,18 +54,16 @@ edge() {
 port() { docker port "$name-$1" "$2/tcp" | head -n 1 | cut -d : -f 2; }
 
 # The names differ from those of Compose: the edge learns them from variables.
-servers() { # SUFFIX LIMIT
-  start "python-$1" --env GOMOKU_API__RATE_LIMIT_DEFAULT=100000/minute --env GOMOKU_API__RATE_LIMIT_COMPUTE="$2" \
-    "$(image api)"
+server() { # SUFFIX LIMIT
   start "rust-$1" --env GOMOKU_API__RATE_LIMIT_DEFAULT=100000/minute --env GOMOKU_API__RATE_LIMIT_COMPUTE="$2" \
     --env GOMOKU_API__TRUSTED_PROXIES="[\"$network\"]" "$(image api-rust)"
 }
-servers open 100000/minute
-servers limited 3/day
+server open 100000/minute
+server limited 3/day
 start page "$(image web)"
 
-open=(--env API_HOST=python-open --env API_RUST_HOST=rust-open --env WEB_HOST=page)
-few=(--env API_HOST=python-limited --env API_RUST_HOST=rust-limited --env WEB_HOST=page)
+open=(--env API_RUST_HOST=rust-open --env WEB_HOST=page)
+few=(--env API_RUST_HOST=rust-limited --env WEB_HOST=page)
 edge edge "${open[@]}" --env SITE_FORM=public --env TRUSTED_PROXIES="$network" --publish 127.0.0.1::8080 gomoku-edge:local
 edge edge-limited "${few[@]}" --env TRUSTED_PROXIES="$network" --publish 127.0.0.1::8080 gomoku-edge:local
 edge edge-alone "${few[@]}" --publish 127.0.0.1::8080 gomoku-edge:local
@@ -79,7 +77,7 @@ printf '{\n\tlocal_certs\n\tskip_install_trust\n}\nhttp://localhost, https://loc
 start front --publish 127.0.0.1::80 --publish 127.0.0.1::443 \
   --volume "$work/Caddyfile:/etc/caddy/Caddyfile:ro" "$(image edge)"
 
-for server in python-open rust-open python-limited rust-limited page; do
+for server in rust-open rust-limited page; do
   for ((i = 0; ; i++)); do
     [ "$(docker inspect --format '{{.State.Health.Status}}' "$name-$server")" != healthy ] || break
     [ "$i" -lt 60 ] || fail "$server is not healthy"
@@ -141,14 +139,13 @@ asks() {
 }
 limited=http://localhost:$(port edge-limited 8080)
 alone=http://localhost:$(port edge-alone 8080)
-for api in /api /api-rust; do
-  a=203.0.113.1 b=203.0.113.2
-  same "$api, one client behind a proxy" "$(asks "$limited$api" $a $a $a $a)" "200 200 200 429 "
-  same "$api, the same client with invented addresses" "$(asks "$limited$api" "198.51.100.1, $a" "198.51.100.2, $a")" "429 429 "
-  same "$api, another client" "$(asks "$limited$api" $b)" "200 "
-  # Nobody told this edge about a proxy: all are the same client.
-  same "$api without a known proxy" "$(asks "$alone$api" 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4)" "200 200 200 429 "
-done
+api=/api-rust
+a=203.0.113.1 b=203.0.113.2
+same "$api, one client behind a proxy" "$(asks "$limited$api" $a $a $a $a)" "200 200 200 429 "
+same "$api, the same client with invented addresses" "$(asks "$limited$api" "198.51.100.1, $a" "198.51.100.2, $a")" "429 429 "
+same "$api, another client" "$(asks "$limited$api" $b)" "200 "
+# Nobody told this edge about a proxy: all are the same client.
+same "$api without a known proxy" "$(asks "$alone$api" 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4)" "200 200 200 429 "
 echo "ok    each client has a limit of its own, and an invented address does not avoid it"
 
 # The variables for the idle defragmentation, for hosts that cannot change config.json.
@@ -190,6 +187,6 @@ echo "ok    a policy that does not fit the page is noticed"
 
 CURL_CA_BUNDLE=$work/front.crt scripts/check_site.sh "$front"
 BUILT_REVISIONS=$(jq --compact-output '
-  {gomoku: .services.api, "gomoku-rs": .services["api-rust"], "gomoku-web": .services.web}
+  {"gomoku-rs": .services["api-rust"], "gomoku-web": .services.web}
   | map_values(.build.args.REVISION // empty)' <<<"$compose") NODE_EXTRA_CA_CERTS=$work/front.crt \
   node tools/e2e/play_web.mjs games "$front"

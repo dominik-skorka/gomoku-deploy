@@ -88,7 +88,7 @@ jobs:
           scripts/check_site.sh
           [ "$(docker compose ps --quiet edge)" = "$before" ]
           git checkout config/config.json
-      - name: The servers serve what the page was built for
+      - name: The server serves what the page was built for
         run: scripts/check_contract.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -126,7 +126,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.commit }} # empty: that of the event
-      - run: docker compose pull --quiet api api-rust web edge
+      - run: docker compose pull --quiet api-rust web edge
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: tools/e2e/package.json

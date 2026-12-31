@@ -148,7 +148,7 @@ expect ok "gomoku-rs: ${LAST[gomoku-rs]} has no image" nightly compose
 first=$(git rev-parse HEAD)
 output_is "commit=$first"$'\n'"version=0.1.1-nightly.20270110T2213"
 same "$(remote 'refs/heads/nightly/*')" nightly/20270110T2213-7
-same "$(jq --raw-output '[.version, .date, (.components | .gomoku.version, .gomoku.commits_after, .["gomoku-web"].revision, .["gomoku-web"].commits_after)] | join(" ")' config/release.json)" \
+same "$(jq --raw-output '[.version, .date, (.components | .["gomoku-rs"].version, .["gomoku-rs"].commits_after, .["gomoku-web"].revision, .["gomoku-web"].commits_after)] | join(" ")' config/release.json)" \
   "0.1.1-nightly.20270110T2213 2027-01-10 0.10.0 0 $head_of_web 3"
 same "$(git rev-parse HEAD^1) $(remote refs/heads/main)" "$(git rev-parse origin/main) main"
 name="check: a nightly version"

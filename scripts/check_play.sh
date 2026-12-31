@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 
 # A build from source may be of other commits or paths than the manifest's.
 BUILT_REVISIONS=$(docker compose config --format json | jq --compact-output '
-  {gomoku: .services.api, "gomoku-rs": .services["api-rust"], "gomoku-web": .services.web}
+  {"gomoku-rs": .services["api-rust"], "gomoku-web": .services.web}
   | map_values(.build.args.REVISION // empty)')
 export BUILT_REVISIONS
 

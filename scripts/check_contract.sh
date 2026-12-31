@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Checks that both servers of the running site still serve the API that the
-# page was built for.  Changes that break the page fail; additions do not,
-# because the servers are updated before the page.
+# Checks that the server of the running site still serves the API that the page
+# was built for.  Changes that break the page fail; additions do not, because
+# the server is updated before the page.
 #
 #   scripts/check_contract.sh
 #
@@ -40,12 +40,11 @@ else
 fi
 
 site=http://localhost:$(jq --raw-output '.services.edge.ports[0].published' <<<"$compose")
-get api "$site/api/v1/openapi.json" || fail "/api does not serve its contract"
-get api-rust "$site/api-rust/v1/openapi.json" || fail "/api-rust does not serve its contract"
+get server "$site/api-rust/v1/openapi.json" || fail "/api-rust does not serve its contract"
 
 # Without this a route missing on both sides would be no difference.
 for route in "${routes[@]}"; do
-  for document in page api api-rust; do
+  for document in page server; do
     jq --exit-status --arg route "$route" '.paths | has($route)' "$documents/$document.json" >/dev/null ||
       fail "$document has no $route"
   done
@@ -59,10 +58,8 @@ cat >"$documents/levels" <<'LEVELS'
 response-optional-property-removed err
 request-property-removed err
 LEVELS
-for server in api api-rust; do
-  report=$(docker run --rm --volume "$documents:/documents:ro" "$oasdiff" breaking \
-    /documents/page.json "/documents/$server.json" --match-path "^($pattern)\$" \
-    --severity-levels /documents/levels --fail-on ERR 2>&1) ||
-    fail "/$server does not serve what the page was built for: $report"
-  echo "ok    /$server serves what the page was built for"
-done
+report=$(docker run --rm --volume "$documents:/documents:ro" "$oasdiff" breaking \
+  /documents/page.json /documents/server.json --match-path "^($pattern)\$" \
+  --severity-levels /documents/levels --fail-on ERR 2>&1) ||
+  fail "/api-rust does not serve what the page was built for: $report"
+echo "ok    /api-rust serves what the page was built for"

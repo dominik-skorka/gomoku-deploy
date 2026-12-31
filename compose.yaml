@@ -2,15 +2,15 @@
 #
 #   docker compose up -d                    # http://localhost:8080
 #   docker compose up -d --scale api-rust=3 # three replicas of a server
-#   docker compose logs -f api              # tail one component's logs
+#   docker compose logs -f api-rust         # tail one component's logs
 #   docker compose down                     # stop + remove
 #
 # Every image is named by its digest, so the same commit of this repository
-# always starts the same site.  The images of the three components are those
+# always starts the same site.  The images of the two components are those
 # of config/release.json; scripts/pin.sh changes both files together.
 #
 # compose.build.yaml builds the components from source instead, also from a
-# local checkout.  compose.dev.yaml publishes the ports of the two servers.
+# local checkout.  compose.dev.yaml publishes the port of the server.
 # compose.https.yaml is for one machine on the internet.
 name: gomoku
 
@@ -18,39 +18,15 @@ x-restart: &restart
   restart: unless-stopped
 
 services:
-  api:
-    <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-api@sha256:6eb2d468295988b2ddce9717cc5d723aac445e0adf8e1e10ceb7733caeacd217
-    environment:
-      # The edge strips /api, so the interactive docs live at /api/docs.
-      UVICORN_ROOT_PATH: /api
-      # Logfire: stdout only by default.  Set LOGFIRE_TOKEN in a .env file
-      # (gitignored) and GOMOKU_LOGFIRE_SEND=true to ship traces.
-      GOMOKU_API__LOGFIRE_CONSOLE: "true"
-      GOMOKU_API__LOGFIRE_SEND: ${GOMOKU_LOGFIRE_SEND:-false}
-      LOGFIRE_TOKEN: ${LOGFIRE_TOKEN:-}
-      # Rate limits, per IP and per replica; an empty string here disables a tier.
-      GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}
-      GOMOKU_API__RATE_LIMIT_COMPUTE: ${GOMOKU_RATE_LIMIT_COMPUTE:-60/minute}
-      # Upper bound on the search time of a single request, in seconds.
-      GOMOKU_API__MAX_TIME_LIMIT_S: ${GOMOKU_MAX_TIME_LIMIT_S:-10}
-    # volumes:
-    #   # Optional: the image ships the gomoku.toml of its repository; mount
-    #   # a host-side copy read-only to change brain settings.
-    #   - ./gomoku.toml:/app/gomoku.toml:ro
-    labels:
-      autoheal: "true"
-    # No published port: only the edge can reach the engine (which is also
-    # why the API may trust X-Forwarded-For).
-
-  # The same API in Rust: the server that the page offers (config/config.json).
+  # The API and the engines: the server that the page asks (config/config.json).
   api-rust:
     <<: *restart
     image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:13dd57e7f57fd6ba8b1c7fad49f6f3a87e37d8f9a893f477d39e355d8e4b7cc1
     environment:
-      # The same limits as for `api`, counted by each server for itself.
+      # Rate limits, per IP and per replica; an empty string here disables a tier.
       GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}
       GOMOKU_API__RATE_LIMIT_COMPUTE: ${GOMOKU_RATE_LIMIT_COMPUTE:-60/minute}
+      # Upper bound on the search time of a single request, in seconds.
       GOMOKU_API__MAX_TIME_LIMIT_S: ${GOMOKU_MAX_TIME_LIMIT_S:-10}
       # The edge names the client in X-Forwarded-For and replaces what a
       # client sent.  Its address is one of these private networks, from
@@ -58,7 +34,7 @@ services:
       GOMOKU_API__TRUSTED_PROXIES: '["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]'
     labels:
       autoheal: "true"
-    # No published port, as for `api`.
+    # No published port: only the edge can reach the engines.
 
   web:
     <<: *restart
@@ -96,10 +72,6 @@ services:
     tmpfs:
       - /data:uid=1000,gid=1000
     depends_on:
-      # Not `healthy`: the page does not offer this server, so the site works
-      # without it.
-      api:
-        condition: service_started
       api-rust:
         condition: service_healthy
       web:

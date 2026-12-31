@@ -20,7 +20,7 @@ curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-all-e
 export GOMOKU_TEST_REGISTRY=localhost:$port/owner GOMOKU_TEST_SOURCES=file://$work/sources
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
-declare -A IMAGE=([gomoku]=gomoku-api [gomoku-rs]=gomoku-api-rust [gomoku-web]=gomoku-web)
+declare -A IMAGE=([gomoku-rs]=gomoku-api-rust [gomoku-web]=gomoku-web)
 
 source_of() { git -C "$work/sources/$1.git" "${@:2}"; }
 # The component in the message keeps the hashes of the components apart.

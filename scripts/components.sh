@@ -5,10 +5,10 @@
 
 MANIFEST=config/release.json
 CHANGES=config/changelog.json
-COMPONENTS=(gomoku gomoku-rs gomoku-web)
+COMPONENTS=(gomoku-rs gomoku-web)
 # Image and prefix of the variables of a component.
-declare -A IMAGE=([gomoku]=gomoku-api [gomoku-rs]=gomoku-api-rust [gomoku-web]=gomoku-web)
-declare -A PREFIX=([gomoku]=GOMOKU [gomoku-rs]=GOMOKU_RS [gomoku-web]=GOMOKU_WEB)
+declare -A IMAGE=([gomoku-rs]=gomoku-api-rust [gomoku-web]=gomoku-web)
+declare -A PREFIX=([gomoku-rs]=GOMOKU_RS [gomoku-web]=GOMOKU_WEB)
 # The tests put their own here.
 SOURCES=${GOMOKU_TEST_SOURCES:-https://github.com/dominik-skorka}
 REGISTRY=${GOMOKU_TEST_REGISTRY:-ghcr.io/dominik-skorka}
