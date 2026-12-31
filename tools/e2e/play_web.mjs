@@ -84,6 +84,11 @@ async function withPage(browser, config, name, run, { allowed = [], storage = {}
     // A reload keeps what the page has saved since.
     for (const [key, value] of entries) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
   }, Object.entries(storage).map(([key, value]) => [key, JSON.stringify(value)]));
+  // Playwright cannot answer the dialogs in which the page asks where to save a
+  // game.  Without them the page downloads it, as in browsers that have none.
+  await context.addInitScript(() => {
+    Object.assign(window, { showSaveFilePicker: undefined, showOpenFilePicker: undefined });
+  });
   await page.route("**/config/config.json", (route) => route.fulfill({ json: config }));
   const moves = [];
   const problems = [];
