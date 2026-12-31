@@ -28,6 +28,8 @@ ZONE=Europe/Warsaw
 FROM=22 UNTIL=12 # hours of the evening and of the day after it
 ATTEMPTS=2       # failed runs, after which the evening has no version
 KEEP=7           # days
+AGAIN=5          # more questions for an image that the registry should have
+PAUSE=${GOMOKU_TEST_PAUSE:-12} # seconds before each of them
 KIND=${KIND:-nightly}
 case $KIND in
   nightly) VERSION=$NIGHTLY ;;
@@ -125,21 +127,45 @@ due() {
   output "day=$day"
 }
 
+# Whether the registry shows the image of a commit.
+has_image() { # COMPONENT COMMIT
+  docker buildx imagetools inspect --raw "$REGISTRY/${IMAGE[$1]}:sha-$2" >/dev/null 2>"$work/error" && return
+  # Anything else says nothing about the image.
+  grep --quiet --ignore-case 'not found' "$work/error" || fail "$1: the registry does not answer for $2: $(cat "$work/error")"
+  return 1
+}
+
 # The newest commit of a component that has an image, not older than the one
 # that `main` has.  Its CI publishes the image when all checks have passed.
+# The registry sometimes says "not found" for an image that exists, so the
+# check `publish-image` decides whether an older commit may be taken (#114).
+# All its attempts count: a later one that failed does not take the image away.
 newest() {
-  local component=$1 pinned commit
+  local component=$1 pinned commit published again
   pinned=$(jq --raw-output --arg component "$component" '.components[$component].revision' "$MANIFEST")
   on_default_branch "$component" "$pinned"
   history "$component" rev-list --first-parent "$pinned..HEAD" >"$work/commits"
   while read -r commit; do
-    if docker buildx imagetools inspect --raw "$REGISTRY/${IMAGE[$component]}:sha-$commit" >/dev/null 2>"$work/error"; then
+    if has_image "$component" "$commit"; then
       echo "$commit"
       return
     fi
-    # Anything else says nothing about the image.
-    grep --quiet --ignore-case 'not found' "$work/error" || fail "$component: the registry does not answer for $commit: $(cat "$work/error")"
-    echo "      $component: $commit has no image, trying the one before" >&2
+    published=$(gh api "repos/${GITHUB_REPOSITORY%/*}/$component/commits/$commit/check-runs?check_name=publish-image&filter=all" |
+      jq --exit-status --raw-output '.check_runs | map(.conclusion == "success") | if any then "yes" else "no" end') ||
+      fail "$component: the checks of $commit cannot be read"
+    if [ "$published" = no ]; then
+      echo "      $component: $commit has no image, trying the one before" >&2
+      continue
+    fi
+    for ((again = 0; again < AGAIN; again++)); do
+      echo "      $component: the registry does not show the image of $commit yet, asking again" >&2
+      sleep "$PAUSE"
+      if has_image "$component" "$commit"; then
+        echo "$commit"
+        return
+      fi
+    done
+    fail "$component: the registry does not show the image of $commit, which its CI has published"
   done <"$work/commits"
   echo "$pinned"
 }
