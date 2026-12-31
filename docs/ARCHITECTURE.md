@@ -154,7 +154,7 @@ system inside.  Why:
 | `TRUSTED_PROXIES` | empty | Addresses of the proxy in front, as ranges separated by spaces |
 | `SITE_ADDRESS` | `:8080` | A domain name if the edge gets the certificate itself |
 | `HSTS_SECONDS` | `86400` | How long a browser insists on HTTPS; it cannot be told to forget it at once |
-| `DEFRAG_ENABLED` | empty | `false` turns the idle defragmentation of the start screen off. Otherwise `idleDefragSeconds` in `config/config.json` counts |
+| `DEFRAG_ENABLED` | empty | `true` turns the idle defragmentation of the start screen on, after 30 s if neither `DEFRAG_IDLE_SECONDS` nor `idleDefragSeconds` in `config/config.json` sets a time; `false` turns it off. Otherwise `idleDefragSeconds` counts, which is 0 (off) |
 | `DEFRAG_IDLE_SECONDS` | empty | Seconds without activity until it starts, 0 (never) to 86400, in place of `idleDefragSeconds`. Any other value is ignored |
 | `API_HOST`, `API_PORT` | `api`, `8000` | The Python server |
 | `API_RUST_HOST`, `API_RUST_PORT` | `api-rust`, `8000` | The Rust server |
