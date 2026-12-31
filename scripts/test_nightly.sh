@@ -16,16 +16,27 @@ export STATE=$work/state
 mkdir "$work/bin" "$STATE" "$STATE/files"
 echo '[]' >"$STATE/releases"
 echo 0 >"$STATE/failed"
+# check_of COMMIT CONCLUSION...: what GitHub says about `publish-image` of it;
+# there is no such check of the others.
+check_of() { echo "$1" >"$STATE/checked-commit" && shift && jq --null-input '{check_runs: ($ARGS.positional | map({name: "publish-image", conclusion: (if . == "" then null else . end)}))}' --args "$@" >"$STATE/checks"; }
+check_of none
+export GOMOKU_TEST_PAUSE=0
 cat >"$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
 # State: releases (JSON, as GitHub gives them), failed (runs of this evening),
-# asked (the request for them), notes and files/ of the last release.
+# asked (the request for them), notes and files/ of the last release,
+# checks (what GitHub says about `publish-image` of the commit in checked-commit).
 set -euo pipefail
 change() { jq "$@" "$STATE/releases" >"$STATE/new" && mv "$STATE/new" "$STATE/releases"; }
 case "$*" in
   "api repos/owner/site/actions/workflows/nightly.yml/runs?"*)
     echo "$2" >"$STATE/asked"
     [ ! -s "$STATE/failed" ] || jq --null-input --argjson count "$(cat "$STATE/failed")" '{total_count: $count}' ;;
+  "api repos/owner/gomoku"*"/commits/"*"/check-runs?check_name=publish-image")
+    echo "$2" >>"$STATE/checked"
+    [[ $2 == *"/$(cat "$STATE/checked-commit")/"* ]] || { echo '{"check_runs": []}' && exit; }
+    [ -s "$STATE/checks" ] || { echo "HTTP 502" >&2; exit 1; }
+    cat "$STATE/checks" ;;
   # Two pages of the answer.
   "api --paginate repos/owner/site/releases?per_page=100") jq '.[:1], .[1:]' "$STATE/releases" ;;
   "api --method DELETE repos/owner/site/releases/"*) change --argjson id "${4##*/}" 'map(select(.id != $id))' ;;
@@ -47,7 +58,18 @@ case "$*" in
   *) echo "fake gh: unexpected: $*" >&2; exit 64 ;;
 esac
 GH
-chmod +x "$work/bin/gh"
+# The real docker, but the registry hides the image of the commit in `hidden`
+# as many times as `times` says.
+cat >"$work/bin/docker" <<DOCKER
+#!/usr/bin/env bash
+if [[ -s \$STATE/hidden && "\$*" == "buildx imagetools inspect --raw "*":sha-\$(cat "\$STATE/hidden")" ]] && [ "\$(cat "\$STATE/times")" -gt 0 ]; then
+  echo \$((\$(cat "\$STATE/times") - 1)) >"\$STATE/times"
+  echo "ERROR: \${!#}: not found" >&2
+  exit 1
+fi
+exec $(command -v docker) "\$@"
+DOCKER
+chmod +x "$work/bin/gh" "$work/bin/docker"
 export PATH="$work/bin:$PATH"
 
 at() { GOMOKU_TEST_NOW=$(date --date="TZ=\"Europe/Warsaw\" $1" +%s) && export GOMOKU_TEST_NOW; }
@@ -159,8 +181,40 @@ newer=$(commit gomoku-web "without an image")
 name="compose: not a commit whose checks have not passed"
 expect ok "gomoku-web: $newer has no image" nightly compose
 same "$(git rev-parse HEAD)" "$first"
+for conclusion in failure skipped cancelled ""; do
+  checkout
+  name="compose: not a commit whose check is '$conclusion'"
+  check_of "$newer" "$conclusion"
+  expect ok "gomoku-web: $newer has no image" nightly compose
+  same "$(git rev-parse HEAD)" "$first"
+done
+check_of none
 source_of gomoku-web reset --quiet --hard HEAD^
 rm "$GITHUB_OUTPUT"
+
+# The registry sometimes says "not found" for an image that exists (#114).
+echo "$head_of_web" >"$STATE/hidden"
+checkout
+name="compose: the registry hides a published image for a while"
+echo 5 >"$STATE/times" && check_of "$head_of_web" failure success && rm -f "$STATE/checked"
+expect ok "gomoku-web: the registry does not show the image of $head_of_web yet" nightly compose
+same "$(git rev-parse HEAD)" "$first"
+same "$(grep --count --fixed-strings "repos/owner/gomoku-web/commits/$head_of_web/" "$STATE/checked")" 1
+rm "$GITHUB_OUTPUT"
+checkout
+before=$(remote 'refs/heads/nightly/*')
+name="compose: the registry goes on hiding a published image"
+echo 6 >"$STATE/times"
+GITHUB_RUN_ID=9 expect fail "gomoku-web: the registry does not show the image of $head_of_web, which its CI has published" nightly compose
+output_is ""
+same "$(remote 'refs/heads/nightly/*')" "$before"
+checkout
+name="compose: no image, and GitHub does not answer"
+echo 1 >"$STATE/times" && : >"$STATE/checks"
+GITHUB_RUN_ID=9 expect fail "gomoku-web: the checks of $head_of_web cannot be read" nightly compose
+output_is ""
+same "$(remote 'refs/heads/nightly/*')" "$before"
+rm "$STATE/hidden" && check_of none
 
 checkout
 name="compose: the registry does not answer"

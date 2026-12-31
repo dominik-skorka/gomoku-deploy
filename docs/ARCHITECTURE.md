@@ -264,12 +264,17 @@ steps (`scripts/nightly.sh`):
 
 1. `due`: it is between 22:00 and 12:00 in Warsaw, the evening has no version
    yet, and has not failed twice.  A run every hour asks this, because GitHub
-   starts scheduled runs hours late.
+   starts scheduled runs hours late.  A scheduled task of the project, outside
+   this repository, starts the workflow by hand at 22:02; the hourly runs are
+   the reserve.
 2. `compose`: each component at its newest commit that has an image, committed on
    top of `main` to a temporary branch `nightly/…`.  The commit also puts an
    entry for the version first in `config/changelog.json`: the titles of the
    `feat` and `fix` commits of the components since the last full release, in
-   English only.
+   English only.  If the registry does not show the image of a commit, an older
+   commit is taken only when the check `publish-image` of that commit has not
+   succeeded.  Otherwise the script asks for about a minute more, and then
+   fails.
 3. All checks of `ci.yml`, the same as for `main`.
 4. `publish`: the image of the edge, the tag, and the release with its files:
    the manifest, `config.json` and `gomoku-VERSION.yaml`, which starts the version
