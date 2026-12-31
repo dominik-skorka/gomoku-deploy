@@ -21,7 +21,11 @@ scripts/measure_levels.sh --pair medium/reference-2 --games 40
 
 `--seed 2` plays other openings.  The engines play with the settings of the
 levels, those of `gomoku.toml` in the server's image, and the server's limit of
-10 s for a move.  How `gomoku match` plays and counts:
+10 s for a move.  One setting differs: `threat` (Master) searches on one thread,
+the server's on four, because the games already use all cores.  A level that
+changes a nested table (`fallback`, `threats`) is refused: the server replaces
+such a table whole, `gomoku match` only the keys that are named.  How
+`gomoku match` plays and counts:
 [CLI.md of gomoku-rs](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/CLI.md#match).
 
 ## Read the report
@@ -41,6 +45,10 @@ players and stay unchanged when the levels change:
 | `reference-1` | `negamax` depth 2 with the evaluator `pattern_open3` |
 | `reference-2` | `alphabeta` depth 1 without any search for forced wins, 5 candidate moves |
 
+Settings that they do not name come from `gomoku.toml`.  So results can be
+compared only for the same commit of gomoku-rs, which the report names: after a
+new one, measure the old levels again too.
+
 A new Medium is compared with `reference-2`, before and after the change.
 
 ## Limits
@@ -53,7 +61,8 @@ A new Medium is compared with `reference-2`, before and after the change.
   opening is played with both colours, so this is fair, but it pulls scores
   towards 50%.
 - Hard and Master stop thinking after a time, so they play a little weaker on a
-  slower computer.  Compare runs from similar machines, with the same `--jobs`.
+  slower computer.  Master may also be a little stronger on the website, with its
+  four threads.  Compare runs from similar machines, with the same `--jobs`.
 
 ## Games of people
 
@@ -98,9 +107,28 @@ gomoku-rs 0.2.1 (`f829069`), 200 games per pair, seed 1, board 15x15, 4 games at
 
 medium/easy over the reference engines: about 707 Elo (sum of the three steps, an estimate)
 
-- Easy and Medium are about 700 Elo apart: Easy won 3 of 200 games.  Between Medium and
-  Hard it is about half of that.
-- **Master is not measurably stronger than Hard** here, although it thinks more
-  than twice as long.  A difference of a few tens of Elo could still be there.
+The same with other openings:
+
+gomoku-rs 0.2.1 (`f829069`), 200 games per pair, seed 2, board 15x15, 4 games at once, x86_64 with 4 cores
+
+| Pair (A/B) | A won | B won | Drawn | Score of A (95% interval) | Elo A - B (95% interval) | ms per move, A / B |
+|---|---|---|---|---|---|---|
+| medium/easy | 191 | 8 | 1 | 95.8% (92.5% to 99%) | +541 (+436 to +800) | 13 / 36 |
+| hard/medium | 169 | 29 | 2 | 85% (80.3% to 89.7%) | +301 (+244 to +376) | 500 / 32 |
+| master/hard | 106 | 93 | 1 | 53.3% (48.9% to 57.6%) | +23 (-8 to +53) | 917 / 350 |
+| reference-1/easy | 100 | 74 | 26 | 56.5% (49.9% to 63.1%) | +45 (0 to +93) | 69 / 68 |
+| reference-2/reference-1 | 182 | 18 | 0 | 91% (86.6% to 95.4%) | +402 (+325 to +526) | 1 / 39 |
+| medium/reference-2 | 169 | 31 | 0 | 84.5% (79.7% to 89.3%) | +295 (+237 to +369) | 6 / 0 |
+
+medium/easy over the reference engines: about 742 Elo (sum of the three steps, an estimate)
+
+- Medium is far above Easy, which won 11 of 400 games: +541 and +700 measured directly,
+  about 707 and 742 over the reference engines.
+- Hard is 300 to 350 Elo above Medium, about half of that distance.
+- **Master is not measurably stronger than Hard**: 205 to 194 games in both runs
+  together, although it thinks more than twice as long.  A difference of a few
+  tens of Elo could still be there.
+- The two runs differ by up to 160 Elo for Medium against Easy and by at most 50
+  for the other pairs, always within the intervals.
 - Medium has `vcf_depth` 0 but takes `qs_vcf_depth` 6 and `threat_extensions` 2
   from `gomoku.toml`, so it still looks for forced wins at the end of each line.

@@ -34,9 +34,9 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 
-# Engines between the two lowest levels, weaker first.  They are not levels:
-# one wins every game against the other, which gives no difference.  Keep them
-# unchanged, or older results can no longer be compared.
+# Engines between the two lowest levels, weaker first, because the higher one of
+# those wins nearly every game and the direct difference is uncertain.  Keep
+# them unchanged, or older results can no longer be compared.
 references='[
   {"id": "reference-1", "brain": "negamax", "overrides": {"depth": 2, "evaluator": "pattern_open3"}},
   {"id": "reference-2", "brain": "alphabeta", "overrides": {"depth": 1, "vcf_depth": 0, "qs_vcf_depth": 0,
@@ -44,6 +44,8 @@ references='[
 ]'
 jq --exit-status '(.levels | length) > 1 and all(.levels[]; .api == "rust")' config/config.json >/dev/null ||
   fail "config/config.json needs two levels or more, all on the Rust server"
+jq --exit-status 'all(.levels[].overrides // {} | .[]; type != "object")' config/config.json >/dev/null ||
+  fail "a level changes a nested table: the server replaces it whole, \`gomoku match\` only the named keys"
 
 # Lines "A B spec-of-A spec-of-B", A the higher one.  As on the server, a move
 # takes at most 10 s.  threat gets one thread, because the games use all cores.
@@ -51,8 +53,7 @@ pairs=$(jq --raw-output --argjson references "$references" '
   def spec:
     (.overrides // {})
     | .time_limit_s |= (if (. // 0) > 0 then ([., 10] | min) else 10 end)
-    | . as $settings
-    | [paths(type != "object")] | map("," + join(".") + "=" + (. as $path | $settings | getpath($path) | tostring)) | add;
+    | to_entries | map(",\(.key)=\(.value)") | add;
   def engine: .brain + spec + (if .brain == "threat" then ",probe_threads=1" else "" end);
   def pair($a; $b): [$a.id, $b.id, ($a | engine), ($b | engine)] | join(" ");
   def steps: . as $all | range(1; length) | pair($all[.]; $all[. - 1]);
@@ -94,10 +95,11 @@ while read -r a b spec_a spec_b; do
     --out "$work/match.json" >&2 </dev/null || fail "the match $a/$b"
   jq --raw-output --arg a "$a" --arg b "$b" '
     def percent: . * 1000 | round / 10 | "\(.)%";
-    def elo: round | if . == 0 then "0" elif . > 0 then "+\(.)" else "\(.)" end;
+    def elo: if . == null then "no limit" else round | if . == 0 then "0" elif . > 0 then "+\(.)" else "\(.)" end end;
     .summary | "| \($a)/\($b) | \(.wins_a) | \(.wins_b) | \(.draws) | " +
       "\(.score | percent) (\(.score_low | percent) to \(.score_high | percent)) | " +
       (if .elo != null then "\(.elo | elo) (\(if .elo_low then .elo_low | elo else "no lower limit" end) to \(if .elo_high then .elo_high | elo else "no upper limit" end))"
+       elif .elo_low == null and .elo_high == null then "no estimate"
        elif .score > 0.5 then "at least \(.elo_low | elo)"
        else "at most \(.elo_high | elo)" end) +
       " | \(.a_ms_per_move | round) / \(.b_ms_per_move | round) |"' "$work/match.json"
