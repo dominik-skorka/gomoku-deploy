@@ -107,14 +107,15 @@ gomoku-rs 0.2.1 (`f829069`), 200 games per pair, seed 1, board 15x15, 4 games at
 
 medium/easy over the reference engines: about 707 Elo (sum of the three steps, an estimate)
 
-The same with other openings:
+The same with other openings.  The match hard/medium was repeated, because the
+computer had other work during the first one (+301, +244 to +376):
 
 gomoku-rs 0.2.1 (`f829069`), 200 games per pair, seed 2, board 15x15, 4 games at once, x86_64 with 4 cores
 
 | Pair (A/B) | A won | B won | Drawn | Score of A (95% interval) | Elo A - B (95% interval) | ms per move, A / B |
 |---|---|---|---|---|---|---|
 | medium/easy | 191 | 8 | 1 | 95.8% (92.5% to 99%) | +541 (+436 to +800) | 13 / 36 |
-| hard/medium | 169 | 29 | 2 | 85% (80.3% to 89.7%) | +301 (+244 to +376) | 500 / 32 |
+| hard/medium | 169 | 30 | 1 | 84.8% (80% to 89.5%) | +298 (+241 to +373) | 398 / 17 |
 | master/hard | 106 | 93 | 1 | 53.3% (48.9% to 57.6%) | +23 (-8 to +53) | 917 / 350 |
 | reference-1/easy | 100 | 74 | 26 | 56.5% (49.9% to 63.1%) | +45 (0 to +93) | 69 / 68 |
 | reference-2/reference-1 | 182 | 18 | 0 | 91% (86.6% to 95.4%) | +402 (+325 to +526) | 1 / 39 |
@@ -122,13 +123,13 @@ gomoku-rs 0.2.1 (`f829069`), 200 games per pair, seed 2, board 15x15, 4 games at
 
 medium/easy over the reference engines: about 742 Elo (sum of the three steps, an estimate)
 
-- Medium is far above Easy, which won 11 of 400 games: +541 and +700 measured directly,
-  about 707 and 742 over the reference engines.
+- Medium is far above Easy, which won 11 of 400 games: +541 and
+  +700 measured directly, about 707 and 742 over the reference engines.
 - Hard is 300 to 350 Elo above Medium, about half of that distance.
 - **Master is not measurably stronger than Hard**: 205 to 194 games in both runs
   together, although it thinks more than twice as long.  A difference of a few
   tens of Elo could still be there.
-- The two runs differ by up to 160 Elo for Medium against Easy and by at most 50
-  for the other pairs, always within the intervals.
+- The two runs differ by up to 160 Elo for Medium against Easy and by about 50 at
+  most for the other pairs, always within the intervals.
 - Medium has `vcf_depth` 0 but takes `qs_vcf_depth` 6 and `threat_extensions` 2
   from `gomoku.toml`, so it still looks for forced wins at the end of each line.
