@@ -1,0 +1,106 @@
+# How far apart the difficulty levels are
+
+The levels of the website are in [`config/config.json`](../config/config.json).
+This document says how the distance between them is measured, what the
+measurement cannot tell, and what it gave.
+
+## Measure
+
+```bash
+scripts/measure_levels.sh > levels.md
+```
+
+It needs Git, `jq` and Cargo.  The first run builds the engines, from the commit
+of gomoku-rs in `config/release.json`.  A full run takes about half an hour on four
+cores; the progress is on the screen, the report in the file.  For a quick look
+at one pair:
+
+```bash
+scripts/measure_levels.sh --pair medium/reference-2 --games 40
+```
+
+`--seed 2` plays other openings.  The engines play with the settings of the
+levels, those of `gomoku.toml` in the server's image, and the server's limit of
+10 s for a move.  How `gomoku match` plays and counts:
+[CLI.md of gomoku-rs](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/CLI.md#match).
+
+## Read the report
+
+The Elo difference is a score on another scale: +100 is 64% of the points, +200
+is 76%, +400 is 91%.  A draw counts as half a point.  The interval in brackets
+holds the true value in 95 of 100 such measurements.  If two intervals overlap
+widely, the difference between them is not shown.
+
+Between neighbouring levels one engine can win nearly every game.  The
+difference is then uncertain, or has only a lower limit ("at least").  So two
+reference engines stand between the two lowest levels.  They are not offered to
+players and stay unchanged when the levels change:
+
+| Engine | Settings |
+|---|---|
+| `reference-1` | `negamax` depth 2 with the evaluator `pattern_open3` |
+| `reference-2` | `alphabeta` depth 1 without any search for forced wins, 5 candidate moves |
+
+A new Medium is compared with `reference-2`, before and after the change.
+
+## Limits
+
+- **It is not how often a person wins.**  It says which engine is stronger, not
+  how hard it feels.  That needs [games of people](#games-of-people).
+- The sum over the reference engines is an estimate: strength does not add up
+  exactly from one pair to the next.
+- Some openings favour one colour so much that both engines win with it.  Each
+  opening is played with both colours, so this is fair, but it pulls scores
+  towards 50%.
+- Hard and Master stop thinking after a time, so they play a little weaker on a
+  slower computer.  Compare runs from similar machines, with the same `--jobs`.
+
+## Games of people
+
+The target for Medium (Dominik, 2026-12-31): the player wins about every other
+game.  The player of this target is Dominik.  Easy stays as it is.
+
+1. Play 20 games on the level, 10 with each colour, without undo, and save each
+   one to one directory when it is over.
+2. Count them there:
+
+   ```bash
+   jq --slurp --arg level medium '
+     map(select(any(.players[]; .settings.level_id == $level))
+         | .result.winner as $winner
+         | if .result == null then "not finished"
+           elif $winner == null then "drawn"
+           elif any(.players[]; .stone == $winner and .settings.level_id == $level) then "level won"
+           else "player won" end)
+     | group_by(.) | map({(.[0]): length}) | add' *.json
+   ```
+
+20 games are few.  With 10 wins the true share is between about 30% and 70%, so
+they tell "about half" from "almost never", but not 45% from 55%.
+
+## Results
+
+### Baseline, 2026-12-31
+
+The levels of the website 0.6.0-dev: easy = `negamax` depth 2, medium =
+`alphabeta` depth 2 with `vcf_depth` 0, hard = `alphabeta`, master = `threat`.
+
+gomoku-rs 0.2.1 (`f829069`), 200 games per pair, seed 1, board 15x15, 4 games at once, x86_64 with 4 cores
+
+| Pair (A/B) | A won | B won | Drawn | Score of A (95% interval) | Elo A - B (95% interval) | ms per move, A / B |
+|---|---|---|---|---|---|---|
+| medium/easy | 196 | 3 | 1 | 98.3% (95.7% to 100%) | +700 (+538 to no upper limit) | 17 / 35 |
+| hard/medium | 176 | 23 | 1 | 88.3% (83.8% to 92.7%) | +350 (+285 to +442) | 291 / 11 |
+| master/hard | 99 | 101 | 0 | 49.5% (44.8% to 54.2%) | -3 (-36 to +29) | 917 / 394 |
+| reference-1/easy | 105 | 68 | 27 | 59.3% (52.6% to 65.9%) | +65 (+18 to +115) | 73 / 72 |
+| reference-2/reference-1 | 179 | 21 | 0 | 89.5% (85.2% to 93.8%) | +372 (+304 to +473) | 1 / 42 |
+| medium/reference-2 | 165 | 35 | 0 | 82.5% (77.4% to 87.6%) | +269 (+214 to +340) | 8 / 0 |
+
+medium/easy over the reference engines: about 707 Elo (sum of the three steps, an estimate)
+
+- Easy and Medium are about 700 Elo apart: Easy won 3 of 200 games.  Between Medium and
+  Hard it is about half of that.
+- **Master is not measurably stronger than Hard** here, although it thinks more
+  than twice as long.  A difference of a few tens of Elo could still be there.
+- Medium has `vcf_depth` 0 but takes `qs_vcf_depth` 6 and `threat_extensions` 2
+  from `gomoku.toml`, so it still looks for forced wins at the end of each line.
