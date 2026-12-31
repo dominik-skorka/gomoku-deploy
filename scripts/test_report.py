@@ -226,7 +226,7 @@ def scanned(label: str, log: Path) -> tuple[str, str | None]:
 
 def exceptions(path: Path, today: datetime.date) -> list[str]:
     try:
-        ignored = tomllib.loads(path.read_text(encoding="utf-8"))["IgnoredVulns"]
+        ignored = tomllib.loads(path.read_text(encoding="utf-8")).get("IgnoredVulns", [])
         days: dict[datetime.date, list[str]] = {}
         for entry in ignored:
             if entry["effectiveUntil"] > today:

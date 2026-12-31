@@ -6,6 +6,7 @@
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -139,6 +140,10 @@ class Release(unittest.TestCase):
             case = list(ET.fromstring(archive.read("website/play.xml")).iter("testcase"))[1]
         self.assertEqual((case.get("name"), case.get("time")), ("a game: won after 9 moves", "2.8"))
 
+    def test_no_accepted_exceptions(self) -> None:
+        self.write(str(test_report.EXCEPTIONS), "# nothing\n")
+        self.assertNotIn("Accepted exceptions", self.make(0))
+
     def test_manual_test_not_needed(self) -> None:
         self.statement["manual"] = [{"change": "News | more.", "result": "not needed", "reason": "Only for hosts"}]
         self.assertIn("| not needed | Only for hosts |", self.make(0))
@@ -263,6 +268,48 @@ class Release(unittest.TestCase):
     def test_version_for_tests(self) -> None:
         self.write("config/release.json", {"version": "0.8.0-beta.1", "components": {}})
         self.broken("is not a full version")
+
+
+class Preview(unittest.TestCase):
+    """check_preview.sh, with a `gh` that answers from files."""
+
+    def check(
+        self, status: int, says: str, *, artifact: str = "head", conclusions: tuple[str | None, ...] = ("success",)
+    ) -> None:
+        pull = {"merge_commit_sha": "merge", "merged_at": "2027-01-10", "head": {"sha": "head"}}
+        answers = {
+            "commits/merge/pulls": [pull, pull | {"merged_at": None}],
+            "actions/artifacts": {"artifacts": [{"workflow_run": {"head_sha": artifact}}]},
+            "commits/head/check-runs": {
+                "check_runs": [{"status": "in_progress", "conclusion": c} for c in conclusions]
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            gh = Path(directory) / "gh"
+            gh.write_text(
+                f"#!{sys.executable}\nimport json, sys\npath = sys.argv[2].removeprefix('repos/o/r/').split('?')[0]\n"
+                f"print(json.dumps(json.loads({json.dumps(answers)!r})[path]))\n"
+            )
+            gh.chmod(0o755)
+            environment = {"PATH": f"{directory}:{os.environ['PATH']}", "GITHUB_REPOSITORY": "o/r"}
+            command = [str(SCRIPT.with_name("check_preview.sh")), "merge"]
+            done = subprocess.run(command, env=environment, capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, status, done.stdout + done.stderr)
+        self.assertIn(says, done.stdout + done.stderr)
+
+    def test_passed(self) -> None:
+        self.check(0, "passed the job report at head")
+
+    def test_rejected(self) -> None:
+        self.check(1, "failure, success", conclusions=("success", "failure"))
+
+    def test_skipped_running_or_missing(self) -> None:
+        self.check(1, "skipped", conclusions=("skipped",))
+        self.check(1, "in_progress", conclusions=(None,))
+        self.check(1, "did not run", conclusions=())
+
+    def test_passed_under_another_title(self) -> None:
+        self.check(1, "had no test report", artifact="another")
 
 
 if __name__ == "__main__":

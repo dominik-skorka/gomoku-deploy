@@ -39,8 +39,16 @@ know: tests by hand, known problems, what nobody tested.
   `not needed` and `not tested` have a reason.
 - Dominik accepts the preview in the summary of the CI run.  On `main` the open
   bugs are not read again: one reported in between neither changes nor stops
-  what he accepted.  The scans are repeated, so a new vulnerability stops the
-  publication until it is repaired or he accepts an exception.
+  what he accepted.  Therefore the job there first checks that `report` made a
+  report and passed at the last commit of the pull request
+  (`scripts/check_preview.sh`); it is not a required check.
+- The scans are repeated on `main`, so a new vulnerability stops the
+  publication.  Then the release is reverted, the vulnerability repaired or
+  an exception accepted, and the release prepared again: running the job again
+  would use the files of the old commit.
+- P1 is a problem with which the website must not be published: a game cannot be
+  started or finished, a wrong result, a saved game or a level is lost, or a
+  security risk for players or hosts.  Dominik decides in case of doubt.
 - The components attach their own results to their releases, so nothing is
   tested twice.
 - The checks of the website write `ok` and `FAILED` lines, which become JUnit
@@ -61,4 +69,5 @@ know: tests by hand, known problems, what nobody tested.
 
 ## Validation
 
-`scripts/test_test_report.py` tries every rule of the result.
+`scripts/test_test_report.py` tries every rule of the result, and the check of
+the pull request.
