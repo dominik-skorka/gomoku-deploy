@@ -16,7 +16,7 @@ cores; the progress is on the screen, the report in the file.  For a quick look
 at one pair:
 
 ```bash
-scripts/measure_levels.sh --pair medium/reference-2 --games 40
+scripts/measure_levels.sh --pair hard/medium --games 40
 ```
 
 `--seed 2` plays other openings.  The engines play with the settings of the
@@ -153,5 +153,6 @@ medium/easy over the reference engines: about 742 Elo (sum of the three steps, a
   tens of Elo could still be there.
 - The two runs differ by up to 160 Elo for Medium against Easy and by about 50 at
   most for the other pairs, always within the intervals.
-- Medium has `vcf_depth` 0 but takes `qs_vcf_depth` 6 and `threat_extensions` 2
-  from `gomoku.toml`, so it still looks for forced wins at the end of each line.
+- The Medium of that time had `vcf_depth` 0 but took `qs_vcf_depth` 6 and
+  `threat_extensions` 2 from `gomoku.toml`, so it still looked for forced wins at
+  the end of each line.
