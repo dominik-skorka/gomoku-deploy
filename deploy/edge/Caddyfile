@@ -132,11 +132,15 @@
 				}
 				respond <<JSON
 					{{- $config := readFile "config.json" | fromJson -}}
+					{{- $enabled := env "DEFRAG_ENABLED" | lower -}}
 					{{- $seconds := env "DEFRAG_IDLE_SECONDS" -}}
+					{{- if and (eq $enabled "true") (not $config.idleDefragSeconds) -}}
+					{{- $_ := set $config "idleDefragSeconds" 30 -}}
+					{{- end -}}
 					{{- if and (regexMatch "^[0-9]{1,5}$" $seconds) (le (atoi $seconds) 86400) -}}
 					{{- $_ := set $config "idleDefragSeconds" (atoi $seconds) -}}
 					{{- end -}}
-					{{- if eq (env "DEFRAG_ENABLED" | lower) "false" -}}
+					{{- if eq $enabled "false" -}}
 					{{- $_ := set $config "idleDefragSeconds" 0 -}}
 					{{- end -}}
 					{{- toPrettyJson $config }}

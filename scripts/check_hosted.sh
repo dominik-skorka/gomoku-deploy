@@ -157,6 +157,7 @@ settings=http://localhost:$(port edge 8080)/config/config.json
 curl --silent --show-error --fail --max-time 30 "${https[@]}" "$settings" | cmp --silent - config/config.json ||
   fail "config.json is changed without a variable"
 shipped=$(jq .idleDefragSeconds config/config.json)
+same "idleDefragSeconds of config.json, off by default" "$shipped" 0
 number=0
 # defrag SECONDS VARIABLE=VALUE...: what the page gets with these variables.
 defrag() {
@@ -173,12 +174,13 @@ defrag() {
 }
 defrag 0 DEFRAG_ENABLED=false
 defrag 0 DEFRAG_ENABLED=false DEFRAG_IDLE_SECONDS=120
-defrag "$shipped" DEFRAG_ENABLED=true
+defrag 30 DEFRAG_ENABLED=true
+defrag 120 DEFRAG_ENABLED=true DEFRAG_IDLE_SECONDS=120
 defrag 120 DEFRAG_IDLE_SECONDS=120
 defrag 0 DEFRAG_IDLE_SECONDS=0
 defrag 86400 DEFRAG_IDLE_SECONDS=86400
 for wrong in abc -1 86401 1.5; do defrag "$shipped" DEFRAG_IDLE_SECONDS="$wrong"; done
-echo "ok    variables turn the idle defragmentation off or set its time, and a wrong value changes nothing"
+echo "ok    the idle defragmentation is off, variables turn it on or set its time, and a wrong value changes nothing"
 
 if scripts/check_site.sh "http://localhost:$(port edge-other 8080)" >"$work/log" 2>&1; then
   fail "check_site.sh takes a policy with another hash"
