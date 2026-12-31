@@ -1,7 +1,7 @@
 # Edge proxy: the only container that publishes a port.
 #
-#   /api/*      -> gomoku-api replicas (prefix stripped; FastAPI sees /v1/...)
-#   /api-rust/* -> gomoku-api of gomoku-rs, the same API (prefix stripped)
+#   /api-rust/* -> gomoku-api of gomoku-rs, its replicas (prefix stripped)
+#   /api/*      -> 404: the Python server was here up to version 0.7.0
 #   /config/*   -> the files of config/, beside this file's repository
 #   /*          -> gomoku-web (static SPA)
 #
@@ -33,7 +33,7 @@
 (api) {
 	handle_path {args[0]} {
 		reverse_proxy {
-			# Every replica behind the DNS name (docker compose --scale api=N).
+			# Every replica behind the DNS name (docker compose --scale api-rust=N).
 			dynamic a {args[1]} {args[2]} {
 				refresh 5s
 			}
@@ -42,8 +42,8 @@
 			# Passive health: a replica that fails is skipped for 30 s.
 			fail_duration 30s
 			unhealthy_status 502 503 504
-			# Exactly one address, the client's: the Python server believes the
-			# first one.
+			# Exactly one address, the client's: the server need not know which
+			# proxies stand in front of this one.
 			header_up X-Forwarded-For {client_ip}
 			# Brains think for seconds; never cut a move off at the proxy.
 			transport http {
@@ -73,18 +73,18 @@
 	header @secure Strict-Transport-Security "max-age={$HSTS_SECONDS:86400}"
 
 	@closed {
-		path /api/* /api-rust/*
+		path /api-rust/*
 		not {
 			method POST
-			path /api/v1/move /api-rust/v1/move
+			path /api-rust/v1/move
 		}
 		not {
 			method GET
-			path /api/v1/brains /api-rust/v1/brains
+			path /api-rust/v1/brains
 		}
 		not {
 			method GET POST
-			path_regexp ^/api(-rust)?/v1/brains/[^/]+/settings$
+			path_regexp ^/api-rust/v1/brains/[^/]+/settings$
 		}
 	}
 	respond @closed 404
@@ -109,14 +109,15 @@
 			respond "ok"
 		}
 
-		import api /api/* {$API_HOST:api} {$API_PORT:8000}
+		# Otherwise the page would answer, as it does for every unknown path.
+		respond /api/* 404
 		import api /api-rust/* {$API_RUST_HOST:api-rust} {$API_RUST_PORT:8000}
 
 		handle {
 			# Only the page's own files and requests.  The hash is that of the
 			# inline script in the page's index.html, which sets the theme
-			# before the first paint; scripts/check_site.sh compares them.  Not
-			# for the API: its interactive docs load files from another site.
+			# before the first paint; scripts/check_site.sh compares them.  The
+			# API has none: it serves no pages.
 			header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-IuANuNHGUtGjIG966gUStdYEcsD0ZKqLzr2ROzeSHd8='; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 			# config.json with the variables for the idle defragmentation, for

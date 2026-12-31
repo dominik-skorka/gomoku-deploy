@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Starts the site and checks it through the edge: every service is healthy and
 # runs the image of config/release.json, each component names its commit, the
-# page gets the configuration of this repository, and each server answers a
-# move.  The site keeps running; stop it with `docker compose down`.
+# page gets the configuration of this repository, and the server answers
+# a move.  The site keeps running; stop it with `docker compose down`.
 #
 #   scripts/check_site.sh [URL]
 #
@@ -40,7 +40,7 @@ if [ -n "$started" ]; then
   docker compose up --detach --wait --wait-timeout 120 || fail "the site did not start"
   echo "ok    every service is up"
 
-  for service in api:gomoku api-rust:gomoku-rs web:gomoku-web; do
+  for service in api-rust:gomoku-rs web:gomoku-web; do
     IFS=: read -r service component <<<"$service"
     expected=$(built "$service" .image)
     expected=${expected:-$(pinned "$component" image)}
@@ -57,19 +57,24 @@ if [ -n "$started" ]; then
 fi
 get() { curl --silent --show-error --fail --max-time 30 --retry 10 --retry-delay 1 --retry-all-errors "$site$1"; }
 
-for server in "api:/api:gomoku" "api-rust:/api-rust:gomoku-rs"; do
-  IFS=: read -r service path engine <<<"$server"
-  expected="$engine at $(revision "$service" "$engine")"
-  actual=$(get "$path/v1/brains/alphabeta/settings" | jq --raw-output '.engine | "\(.name) at \(.revision)"')
-  [ "$actual" = "$expected" ] || fail "$path is '$actual', expected '$expected'"
-  echo "ok    $path is $actual"
+api=/api-rust
+expected="gomoku-rs at $(revision api-rust gomoku-rs)"
+actual=$(get "$api/v1/brains/alphabeta/settings" | jq --raw-output '.engine | "\(.name) at \(.revision)"')
+[ "$actual" = "$expected" ] || fail "$api is '$actual', expected '$expected'"
+echo "ok    $api is $actual"
 
-  body='{"board": {"size": 9}, "side_to_move": 1, "brain": "alphabeta"}'
-  curl --silent --show-error --fail --max-time 30 --header 'Content-Type: application/json' \
-    --data "$body" "$site$path/v1/move" | jq --exit-status '.move | has("row") and has("col")' >/dev/null ||
-    fail "$path does not answer a move"
-  echo "ok    $path answers a move"
+body='{"board": {"size": 9}, "side_to_move": 1, "brain": "alphabeta"}'
+curl --silent --show-error --fail --max-time 30 --header 'Content-Type: application/json' \
+  --data "$body" "$site$api/v1/move" | jq --exit-status '.move | has("row") and has("col")' >/dev/null ||
+  fail "$api does not answer a move"
+echo "ok    $api answers a move"
+
+# Without its rule in the Caddyfile the page would answer, with status 200.
+for route in /api/v1/brains /api/v1/move; do
+  actual=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "$site$route")
+  [ "$actual" = 404 ] || fail "$route answers with status $actual, expected 404"
 done
+echo "ok    nothing answers under /api"
 
 # The page keeps the first 12 characters.
 expected=$(revision web gomoku-web)

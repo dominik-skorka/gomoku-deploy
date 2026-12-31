@@ -7,7 +7,7 @@
 #   scripts/pin.sh gomoku-web HEAD      # the newest commit
 #   scripts/pin.sh gomoku-rs v0.1.0     # a release
 #
-# COMPONENT is gomoku, gomoku-rs or gomoku-web.  The commit has to be on the
+# COMPONENT is gomoku-rs or gomoku-web.  The commit has to be on the
 # default branch and to have an image, which its CI publishes after all checks
 # have passed.  Needs git, jq and docker (to ask the registry).
 set -euo pipefail

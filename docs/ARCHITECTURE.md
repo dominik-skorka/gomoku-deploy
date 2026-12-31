@@ -15,11 +15,11 @@ whole.  Why: [ADR 0001](adr/0001-separate-repositories.md) and
 | Goal | How it is met |
 |---|---|
 | Runs on a laptop and on any host | One `compose.yaml`; the same images everywhere; the [hosted form](#the-hosted-form) needs nothing but images and variables |
-| Modular, each part replaceable | Four images (`api`, `api-rust`, `web`, `edge`), each upgraded and restarted alone |
+| Modular, each part replaceable | Three images (`api-rust`, `web`, `edge`), each upgraded and restarted alone |
 | Survives failures | Stateless API replicas; restart policies + healthchecks + autoheal; the proxy retries another replica |
-| Scales | `docker compose up --scale api-rust=N` (or `api=N`); the edge balances over every replica |
-| Versioned | One manifest, `config/release.json`, names the version, commit and image of each component; the page and both servers name their commit |
-| Observable | `/healthz` per container, request IDs end to end, Logfire traces (see [DIAGNOSTICS](https://github.com/dominik-skorka/gomoku/blob/master/docs/DIAGNOSTICS.md)) |
+| Scales | `docker compose up --scale api-rust=N`; the edge balances over every replica |
+| Versioned | One manifest, `config/release.json`, names the version, commit and image of each component; the page and the server name their commit |
+| Observable | `/healthz` per container, request IDs end to end |
 
 ## Components
 
@@ -31,28 +31,24 @@ flowchart LR
   subgraph Host["docker compose"]
     E["edge<br/>Caddy: TLS, routing,<br/>load balancing"]
     W["web<br/>Caddy: static files"]
-    A1["api #1<br/>FastAPI + brains"]
-    A2["api #N"]
-    R["api-rust<br/>gomoku-rs: axum + brains"]
+    R["api-rust #1<br/>gomoku-rs: axum + brains"]
+    R2["api-rust #N"]
     H["autoheal"]
   end
   UI -- "HTTPS /" --> E
-  UI -- "HTTPS /api/v1/move<br/>/api-rust/v1/move" --> E
+  UI -- "HTTPS /api-rust/v1/move" --> E
   E -- "/*" --> W
-  E -- "/api/* (prefix stripped)" --> A1
-  E -.-> A2
   E -- "/api-rust/* (prefix stripped)" --> R
-  H -. "restart if unhealthy" .-> A1
+  E -.-> R2
+  H -. "restart if unhealthy" .-> R
   H -.-> W
-  H -.-> R
 ```
 
 | Component | Image | Technology | Responsibility |
 |---|---|---|---|
 | `web` | `gomoku-web` | React, built once into static files served by Caddy (`Dockerfile` of gomoku-web) | The game: board, rules and game state are in the browser |
-| `api` | `gomoku-api` | Python 3.14 free-threaded, FastAPI, uvicorn (`packages/gomoku-fastapi/Dockerfile` of gomoku) | Asks a brain for a move (`POST /v1/move`); stateless; Numba kernels precompiled in the image |
-| `api-rust` | `gomoku-api-rust` | Rust, axum (`Dockerfile` of gomoku-rs) | The same API with the engines of the Rust port |
-| `edge` | `caddy`, or `gomoku-edge` on a host that runs images only | Caddy 2.11 | The only published port: TLS (automatic certificates), `/api` and `/api-rust` routing, load balancing, security headers, the client's address, and the files of `config/` |
+| `api-rust` | `gomoku-api-rust` | Rust, axum (`Dockerfile` of gomoku-rs) | Asks an engine for a move (`POST /v1/move`); stateless |
+| `edge` | `caddy`, or `gomoku-edge` on a host that runs images only | Caddy 2.11 | The only published port: TLS (automatic certificates), `/api-rust` routing, load balancing, security headers, the client's address, and the files of `config/` |
 | `autoheal` | `willfarrell/autoheal` | — | Restarts containers whose healthcheck turns `unhealthy` |
 
 The path of a move from the browser to a server is drawn in
@@ -67,18 +63,17 @@ decisions about the deployment go to [adr/](adr/).
 
 ### ADR-3: Same origin through an edge proxy
 
-**Decision.** Caddy serves the site and proxies `/api/*` to the API and
-`/api-rust/*` to the Rust API on the same origin; uvicorn runs with
-`--root-path /api`.
+**Decision.** Caddy serves the site and proxies `/api-rust/*` to the Rust
+server on the same origin.
 
 **Why.** No CORS configuration, one certificate, one place for security
 headers.  Caddy obtains and renews TLS certificates by itself, so moving
 from the laptop (`SITE_ADDRESS=:8080`) to a domain is one more Compose file
 (`compose.https.yaml`).
 
-**Client addresses.** Both APIs count their rate limits per client, whom the
+**Client addresses.** The server counts its rate limits per client, whom the
 edge names in `X-Forwarded-For`.  Caddy replaces that header when a client
-sends it.  The Rust server believes it only from private networks
+sends it.  The server believes it only from private networks
 (`GOMOKU_API__TRUSTED_PROXIES` in `compose.yaml`): if Docker is set up to use
 other addresses, add them, or all players share one limit.
 
@@ -86,8 +81,8 @@ Another proxy in front of the edge, as hosts have, is named in
 `TRUSTED_PROXIES`; without it all players share the limit of that proxy.  Keep
 it to the proxy's addresses: whoever is in the list can invent a client.  The
 edge reads `X-Forwarded-For` from the right, because a client may write its
-left part itself, and passes exactly one address on, because the Python server
-believes the first one.  So neither server has to know that proxy.
+left part itself, and passes exactly one address on.  So the server does not
+have to know that proxy.
 
 ### ADR-5: Docker Compose, not Kubernetes
 
@@ -105,43 +100,41 @@ there the site runs without `autoheal`, in its [hosted form](#the-hosted-form).
 
 ### ADR-6: Free-threaded Python in the API image
 
-**Decision.** The image runs CPython 3.14t (no GIL) installed by `uv`, and
-uvicorn's pure-Python `h11` parser.
-
-**Why.** It is the project's interpreter (`.python-version` of gomoku): brains that
-probe in parallel really run in parallel.  `httptools` has not declared
-free-threading support, and importing it would turn the GIL back on.
+Without effect since version 0.8.0: the website has no Python server any more
+([gomoku-deploy#97](https://github.com/dominik-skorka/gomoku-deploy/issues/97)).
+The decision still holds for the image that `gomoku` publishes.
 
 ### ADR-8: Several API servers, chosen per level
 
-**Decision.** Both servers always run.  `config/config.json` lists those that
-the page offers: since 0.6.0 only the Rust one.  A level names the server it plays on; the
+**Decision.** `config/config.json` can list several servers, and a level names
+the one it plays on; the
 [page's part](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#adr-8-several-api-servers-chosen-per-level)
-describes the format and the alternatives.
+describes the format and the alternatives.  Since version 0.8.0 there is only one,
+the Rust server
+([gomoku-deploy#97](https://github.com/dominik-skorka/gomoku-deploy/issues/97)).
+
+**Why no Python server.**  The page has offered none of its engines since 0.6.0
+([gomoku-deploy#87](https://github.com/dominik-skorka/gomoku-deploy/issues/87)),
+because they need up to ten seconds for an easy move where the CPU is scarce
+([gomoku-deploy#65](https://github.com/dominik-skorka/gomoku-deploy/issues/65)).
+It was still started, deployed and checked, and it kept the API from changing.
 
 **Consequences.**
 
 - This repository pins each component, so the website changes only with a
   change here.  Following a default branch would change it unnoticed.
-- The shipped levels play on the Rust server, which answers faster.  Where the
-  CPU is scarce the Python server needs up to ten seconds for an easy move
-  ([gomoku-deploy#65](https://github.com/dominik-skorka/gomoku-deploy/issues/65)).
-- So the edge waits for the Rust server to be healthy, but not for the Python
-  one: the site works without that.
-- The Python server keeps running and answers under `/api`, but the page does
-  not offer its engines and "About" does not name it
-  ([gomoku-deploy#87](https://github.com/dominik-skorka/gomoku-deploy/issues/87)).
-  An entry in `apis` brings it back:
-  `{ "id": "python", "label": "Python", "base": "/api" }`.
+- The edge waits for the server to be healthy.  `/api`, the path of the Python
+  server, answers 404.
+- An engine that exists only in Python, such as `mcts`, cannot be on the website.
 - A level that a browser saved for a server that is not listed is hidden, not
-  deleted: it returns with the server.  A changed shipped level plays as shipped.
-- Both servers have to serve the API that the pinned page expects
+  deleted.  A changed shipped level plays as shipped.
+- The server has to serve the API that the pinned page expects
   ([checks](#checks-of-the-whole-site)).
 
 ## The hosted form
 
 A host that runs containers may have no mounted files, no Docker socket and
-a proxy of its own that ends TLS.  The site needs four images there: the three
+a proxy of its own that ends TLS.  The site needs three images there: the two
 of the components and `gomoku-edge` (`deploy/edge/Dockerfile`), which is the
 Caddy of `compose.yaml` with the Caddyfile, `config/` and the updates of its
 system inside.  Why:
@@ -156,17 +149,14 @@ system inside.  Why:
 | `HSTS_SECONDS` | `86400` | How long a browser insists on HTTPS; it cannot be told to forget it at once |
 | `DEFRAG_ENABLED` | empty | `true` turns the idle defragmentation of the start screen on, after 30 s if neither `DEFRAG_IDLE_SECONDS` nor `idleDefragSeconds` in `config/config.json` sets a time; `false` turns it off. Otherwise `idleDefragSeconds` counts, which is 0 (off) |
 | `DEFRAG_IDLE_SECONDS` | empty | Seconds without activity until it starts, 0 (never) to 86400, in place of `idleDefragSeconds`. Any other value is ignored |
-| `API_HOST`, `API_PORT` | `api`, `8000` | The Python server |
 | `API_RUST_HOST`, `API_RUST_PORT` | `api-rust`, `8000` | The Rust server |
 | `WEB_HOST`, `WEB_PORT` | `web`, `8080` | The page |
 
 Leave out a variable to get its default: an empty one stays empty, and an empty
 `HSTS_SECONDS` gives a header that browsers ignore.
 
-The Python server needs `UVICORN_ROOT_PATH=/api` only for its interactive docs,
-and the Rust server the addresses of the edge in `GOMOKU_API__TRUSTED_PROXIES`.
-Only the edge may be reachable from outside: the Python server believes any
-sender of `X-Forwarded-For`.
+The Rust server needs the addresses of the edge in `GOMOKU_API__TRUSTED_PROXIES`.
+Only the edge may be reachable from outside.
 
 `SITE_FORM=public` changes three things:
 
@@ -176,14 +166,14 @@ sender of `X-Forwarded-For`.
   Behind such a proxy `/healthz` answers over HTTP too, for the health check of
   the host; an edge with its own certificate redirects it as well.
 - **HSTS**, over HTTPS only.
-- **Open routes.**  Of both APIs only those that the page uses: `POST /v1/move`,
-  `GET /v1/brains`, `GET` and `POST /v1/brains/{name}/settings`.  All others,
-  the interactive docs and `/v1/games` among them, answer 404.  A page that
+- **Open routes.**  Only those that the page uses: `POST /v1/move`,
+  `GET /v1/brains`, `GET` and `POST /v1/brains/{name}/settings`.  All others
+  of the API answer 404.  A page that
   needs another route needs it in the Caddyfile first.
 
 In every form the page has a Content Security Policy: only its own files and
-requests, and its one inline script by its hash.  The API has none, because the
-interactive docs load files from another site.  When a new page has another
+requests, and its one inline script by its hash.  The API has none: it
+serves no pages.  When a new page has another
 inline script, `scripts/check_site.sh` fails and names the new hash.
 
 ## Versioning
@@ -192,9 +182,9 @@ inline script, `scripts/check_site.sh` fails and names the new hash.
 |---|---|---|
 | Website | `version` in `config/release.json`; between releases the next one with `-dev`; `X.Y.Z-nightly.YYYYMMDDTHHMM` for a [nightly version](#nightly-versions), `X.Y.Z-snapshot.YYYYMMDDTHHMM` for a [snapshot version](#snapshot-versions) | "About", `GET /config/release.json` |
 | Web | `package.json` of gomoku-web + commit | "About", `GET /version.json` |
-| API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
-| API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
-| Engines | The commit each server was built from | "About" for the servers that the page offers, `engine` in `GET /api/v1/brains/{name}/settings` and under `/api-rust` |
+| API (server) | `Cargo.toml` of gomoku-rs | "About", `engine` in `GET /api-rust/v1/brains/{name}/settings` |
+| API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api-rust/versions` |
+| Engines | The commit the server was built from | As for the server |
 | Images | The digest in `config/release.json` | Column `IMAGE` of `docker compose ps`; the label `org.opencontainers.image.revision` has the commit |
 
 ### The manifest
@@ -329,9 +319,9 @@ when they run together is checked here, in CI on every pull request:
 
 - **Contract** (`scripts/check_contract.sh`): the page is built from a copy of
   the OpenAPI document, `openapi/v1.json` in gomoku-web.  oasdiff compares the
-  copy at the pinned commit with the document of each running server, for the
+  copy at the pinned commit with the document of the running server, for the
   routes that the page uses.  A removed or newly required field fails; an added
-  one passes, because the servers are updated before the page.
+  one passes, because the server is updated before the page.
 - **Play** (`scripts/check_play.sh`, `tools/e2e/play_web.mjs`): Playwright plays
   the page against each server in `config.json` and compares "About" with the
   manifest. If there are several, the script gives its own browser a
@@ -345,15 +335,16 @@ when they run together is checked here, in CI on every pull request:
 - **Hosted form** (`scripts/check_hosted.sh`): starts the images as plain
   containers, without Compose, mounts and Docker socket, the edge read-only and
   without capabilities, behind a second Caddy that ends TLS.  It checks HTTPS,
-  the open and closed routes and the client's address on both servers, then
+  the open and closed routes and the client's address, then
   plays the same games.
 - **Deployment** (`scripts/test_deploy.sh`): brings two versions with different
   components to a stand-in for a host, goes back, and tries versions that cannot
   work: not published, without an edge, with a server that does not start, with
-  an edge that shows another version.
+  an edge that shows another version.  It also goes from the published 0.6.0 to
+  a version without the Python server, and back.
 
 Apart from that, a daily run looks for known vulnerabilities
-(`actions/known-vulnerabilities`): in the four images, in the crates of the Rust
+(`actions/known-vulnerabilities`): in the three images, in the crates of the Rust
 server (its program does not name them, so from `Cargo.lock` of the commit in
 `config/release.json`), and in the packages of the browser check.  It has two
 sources.  osv-scanner asks the database [OSV](https://osv.dev); but in 2026 an advisory reached it a median of 11.5 days
@@ -362,7 +353,7 @@ reads the advisories in the repositories of the packages on GitHub, for PyPI, np
 crates.io and Go modules on `github.com`.  Where OSV knows an advisory for a
 package, OSV decides: its version ranges are data, those of the authors free
 text.  Packages of Debian and Alpine, and those without a known repository, are
-looked up only in OSV.  The Python in an image belongs to no package, so the
+looked up only in OSV.  The Python in an image, such as that of `gomoku`, belongs to no package, so the
 action starts it, reads its version and those of the OpenSSL and SQLite inside it,
 and asks OSV for these releases of `python/cpython`, `openssl/openssl` and
 `sqlite/sqlite`.  For SQLite it compares the version ranges in the entries itself: most
@@ -387,17 +378,16 @@ is always red would soon be ignored; those are listed.  Packages in a lock file 
 | Task | Command |
 |---|---|
 | Status of every container | `docker compose ps` |
-| Logs of one component | `docker compose logs -f api` |
+| Logs of one component | `docker compose logs -f api-rust` |
 | Put the site on the internet from one machine | `SITE_ADDRESS=gomoku.example.com docker compose -f compose.yaml -f compose.https.yaml up -d` |
 | Bring a version to a host, or go back | [DEPLOYMENT.md](DEPLOYMENT.md) |
-| Restart one component | `docker compose restart api` |
+| Restart one component | `docker compose restart api-rust` |
 | Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
 | Go back to the version before | `git revert` that change, then `docker compose up -d` |
 | Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
 | Start the newest nightly version, or make a snapshot | [README](../README.md#try-the-newest-changes) |
 | Update Caddy or autoheal | Change its tag and digest in `compose.yaml`, that of Caddy also in `compose.https.yaml` and `deploy/edge/Dockerfile` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
-| Run without the Python engine | `docker compose stop api` |
-| Run three replicas of the server of the shipped levels | `docker compose up -d --scale api-rust=3` |
+| Run three replicas of the server | `docker compose up -d --scale api-rust=3` |
 | Run three replicas of the Python server | `docker compose up -d --scale api=3` |
 
 Rate limits are kept in each replica's memory, so with N replicas a client

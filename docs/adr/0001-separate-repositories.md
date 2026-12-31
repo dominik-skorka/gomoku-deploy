@@ -2,6 +2,9 @@
 
 - Status: Accepted (by Dominik on 2026-12-24)
 - Issue: [gomoku#265](https://github.com/dominik-skorka/gomoku/issues/265)
+- Since version 0.8.0 the website no longer runs the server of `gomoku`, so its
+  components are `gomoku-rs` and `gomoku-web`
+  ([gomoku-deploy#97](https://github.com/dominik-skorka/gomoku-deploy/issues/97))
 
 ## Context
 

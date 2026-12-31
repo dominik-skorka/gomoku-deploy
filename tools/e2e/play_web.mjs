@@ -42,7 +42,7 @@ const BLACK = 1;
 const WHITE = 2;
 
 /** The servers of the site by component; the page may offer only some of them. */
-const SERVERS = { gomoku: "/api", "gomoku-rs": "/api-rust" };
+const SERVERS = { "gomoku-rs": "/api-rust" };
 
 const requestMove = (api, body) =>
   fetch(`${api}/v1/move`, {

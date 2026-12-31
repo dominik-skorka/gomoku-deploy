@@ -31,7 +31,7 @@ elif [[ $version =~ ^($FOR_TESTS)$ ]]; then
 else
   fail "'$version' is not X.Y.Z, X.Y.Z-beta.N, X.Y.Z-rc.N, X.Y.Z-nightly.YYYYMMDDTHHMM, X.Y.Z-snapshot.YYYYMMDDTHHMM or X.Y.Z-dev"
 fi
-[ "$(jq --compact-output '.components | keys' "$MANIFEST")" = '["gomoku","gomoku-rs","gomoku-web"]' ] ||
+[ "$(jq --compact-output '.components | keys' "$MANIFEST")" = '["gomoku-rs","gomoku-web"]' ] ||
   fail "$MANIFEST does not have exactly the components ${COMPONENTS[*]}"
 
 moving=$(sed -nE 's/^ +image: //p' compose.yaml compose.https.yaml | grep --invert-match --extended-regexp '@sha256:[0-9a-f]{64}$' || true)
