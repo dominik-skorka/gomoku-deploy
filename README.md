@@ -200,11 +200,12 @@ The format is described in
 "Export" in the page's level settings writes the levels of that browser as
 such a file.
 
-Left idle for 30 s, the start screen turns into a disk being defragmented.  To
-turn that off, or to change the time, without editing the file:
+The start screen can turn into a disk being defragmented when it is left idle.
+That is off by default.  To turn it on, after 30 s or after another time,
+without editing the file:
 
 ```bash
-DEFRAG_ENABLED=false docker compose up -d
+DEFRAG_ENABLED=true docker compose up -d
 DEFRAG_IDLE_SECONDS=120 docker compose up -d
 ```
 
@@ -298,8 +299,8 @@ to read `deploy/edge/Caddyfile` and `config/`: after a clone with a strict
 | `SITE_FORM` | `local` | `public`: HTTPS only, HSTS, and only the API routes that the page uses |
 | `TRUSTED_PROXIES` | empty | Addresses of a proxy in front of the site, as ranges separated by spaces.  Whoever is in it can name any address as the client's |
 | `HSTS_SECONDS` | `86400` | With `SITE_FORM=public`: how long a browser insists on HTTPS |
-| `DEFRAG_ENABLED` | empty | `false` turns the idle defragmentation of the start screen off |
-| `DEFRAG_IDLE_SECONDS` | empty | Seconds without activity until it starts, 0 (never) to 86400.  Empty or any other value: `idleDefragSeconds` in `config/config.json` counts |
+| `DEFRAG_ENABLED` | empty | `true` turns the idle defragmentation of the start screen on, after 30 s if nothing else sets the time; `false` turns it off, whatever else is set |
+| `DEFRAG_IDLE_SECONDS` | empty | Seconds without activity until it starts, 0 (never) to 86400.  Enough to turn it on.  Empty or any other value: `idleDefragSeconds` in `config/config.json` counts, which is 0 |
 | `GOMOKU_RATE_LIMIT_DEFAULT` | `240/minute` | Per-IP limit on every endpoint of both APIs, per server and replica |
 | `GOMOKU_RATE_LIMIT_COMPUTE` | `60/minute` | Per-IP limit on `/v1/move` of both APIs, per server and replica |
 | `GOMOKU_MAX_TIME_LIMIT_S` | `10` | Upper bound on a brain's think time per request in seconds, both APIs |
