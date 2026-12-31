@@ -54,6 +54,7 @@ at() { GOMOKU_TEST_NOW=$(date --date="TZ=\"Europe/Warsaw\" $1" +%s) && export GO
 output_is() { same "$(cat "$GITHUB_OUTPUT" 2>/dev/null)" "$1"; rm -f "$GITHUB_OUTPUT"; }
 remote() { git ls-remote origin "$1" | sed 's|.*refs/[a-z]*/||' | sort | paste -sd ' '; }
 nightly() { scripts/nightly.sh "$@"; }
+snapshot() { KIND=snapshot scripts/nightly.sh "$@"; }
 # main COMMAND...: a commit on `main`, in the origin too.
 main() { "$@" && git add --all && git commit --quiet --allow-empty --message "feat: $*" && git push --quiet origin main; }
 # The state of a new run: the newest `main`, with all tags.
@@ -365,6 +366,96 @@ checkout
 at "2027-01-13 22:13"
 expect ok "nothing has changed since v0.2.0-nightly.20270112T2335" nightly compose
 git push --quiet origin :refs/tags/v0.1.2 :refs/tags/v0.2.0-nightly.20270112T2335
+
+# --- snapshots ---------------------------------------------------------------
+
+rm -f "$GITHUB_OUTPUT"
+export GITHUB_EVENT_NAME=workflow_dispatch
+name="another kind of version"
+KIND=weekly expect fail "KIND is nightly or snapshot" nightly due
+name="snapshot due: at any time, also after failures"
+echo 2 >"$STATE/failed"
+at "2027-01-13 15:00"
+expect ok "a snapshot, asked for by hand" snapshot due
+output_is "day=20270113"
+echo 0 >"$STATE/failed"
+name="snapshot compose: although nothing has changed since the nightly version"
+at "2027-01-13 15:01"
+checkout
+expect ok "v0.2.0-snapshot.20270113T1501 is on snapshot/20270113T1501-7" snapshot compose
+third=$(git rev-parse HEAD)
+output_is "commit=$third"$'\n'"version=0.2.0-snapshot.20270113T1501"
+same "$(git log -1 --format=%s)" "chore(snapshot): v0.2.0-snapshot.20270113T1501"
+name="snapshot check: its version, date and changes"
+expect ok "the website is 0.2.0-snapshot.20270113T1501" scripts/check_release.sh
+set_manifest '.date = "2027-01-12"'
+expect fail "is not of '2027-01-12'" scripts/check_release.sh
+git checkout --quiet -- config/release.json
+edit_changes 'del(.versions[0])'
+expect fail "needs the changes of 0.2.0-snapshot.20270113T1501" scripts/check_release.sh
+git checkout --quiet -- config/changelog.json
+name="snapshot publish: each kind only its own versions"
+edge_of "$third"
+expect fail "is not a nightly version" nightly publish
+name="snapshot publish: not on another branch"
+GITHUB_REF=refs/heads/feature expect fail "only for" snapshot publish
+name="snapshot publish: the draft of a nightly run that is still going stays"
+cp "$STATE/releases" "$work/before"
+jq '. + [{id: 50, draft: true, tag_name: "v0.2.0-nightly.20270113T1500", author: {login: "github-actions[bot]"}},
+  {id: 51, draft: true, tag_name: "v0.2.0-snapshot.20270113T1400", author: {login: "github-actions[bot]"}}]' "$work/before" >"$STATE/releases"
+expect ok "v0.2.0-snapshot.20270113T1501 is published at $third" snapshot publish
+same "$(jq --compact-output '[.[] | select(.draft) | .id]' "$STATE/releases")" "[50]"
+cp "$work/before" "$STATE/releases"
+says "made on demand for tests. It is deleted after about 7 days."
+says "docker compose -f gomoku-0.2.0-snapshot.20270113T1501.yaml up -d"
+says "Changed since v0.2.0-nightly.20270112T0013: "
+name="snapshot publish: again"
+expect fail "is already published" snapshot publish
+name="snapshot: a second one on the same day, compared with the first"
+at "2027-01-13 15:30"
+checkout
+main touch config/another.json
+expect ok "v0.2.0-snapshot.20270113T1530 is on" snapshot compose
+fourth=$(git rev-parse HEAD)
+edge_of "$fourth"
+expect ok "v0.2.0-snapshot.20270113T1530 is published" snapshot publish
+says "Changed since v0.2.0-snapshot.20270113T1501: [site](https://github.com/owner/site/compare/$(git rev-parse "$third^")...$(git rev-parse "$fourth^"))"
+rm "$GITHUB_OUTPUT"
+export GITHUB_EVENT_NAME=schedule
+name="snapshot: the evening after it still needs its nightly version"
+due_at "2027-01-13 22:13" 20270113
+name="snapshot: what it has already is new for the nightly version"
+checkout
+expect ok "v0.2.0-nightly.20270113T2213 is on" nightly compose
+name="snapshot: the nightly version is compared with the nightly one before"
+edge_of "$(git rev-parse HEAD)"
+expect ok "v0.2.0-nightly.20270113T2213 is published" nightly publish
+says "Changed since v0.2.0-nightly.20270112T0013: [site]"
+rm "$GITHUB_OUTPUT"
+name="snapshot compose: a release whose tag is not there yet is an error"
+checkout
+set_manifest '.version = "0.3.0" | .date = "2027-01-13"'
+git commit --quiet --all --message "release"
+expect fail "is being released" snapshot compose
+checkout
+name="snapshot clean: only its own temporary branches"
+git push --quiet origin origin/main:refs/heads/nightly/20270113T2213-99
+REHEARSAL=true expect ok "deleted the branch snapshot/20270113T1501-7" snapshot clean
+same "$(remote 'refs/heads/snapshot/*')" ""
+[[ $(remote 'refs/heads/nightly/*') == *20270113T2213-99* ]] || same "$(remote 'refs/heads/nightly/*')" "20270113T2213-99"
+name="snapshot clean: both kinds clean the old ones of both, the newest of each stays"
+cp "$STATE/releases" "$work/before"
+at "2027-02-01 15:00"
+expect ok "deleted v0.2.0-snapshot.20270113T1501" snapshot clean
+same "$(remote 'refs/tags/v*-snapshot.*') $(remote 'refs/tags/v*-nightly.*')" "v0.2.0-snapshot.20270113T1530 v0.2.0-nightly.20270113T2213"
+name="snapshot clean: by a nightly run, the newest one goes after a full release"
+jq '. + [{id: 60, tag_name: "v0.2.0", draft: false, prerelease: false, published_at: "2027-01-20T10:00:00Z"}]' "$STATE/releases" >"$work/r" && cp "$work/r" "$STATE/releases"
+expect ok "deleted v0.2.0-snapshot.20270113T1530" nightly clean
+same "$(remote 'refs/tags/*')" "v0.1.0"
+# The state from before the snapshots, for the tests of the nightly versions.
+jq 'map(select(.tag_name | test("snapshot|20270113") | not))' "$work/before" >"$STATE/releases"
+git push --quiet origin "$first:refs/tags/v0.1.1-nightly.20270110T2313" "$second:refs/tags/v0.2.0-nightly.20270112T0013"
+git push --quiet origin origin/main:refs/heads/nightly/20270110T2213-7
 
 # --- clean -----------------------------------------------------------------
 

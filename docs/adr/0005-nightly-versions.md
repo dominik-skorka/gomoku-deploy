@@ -2,6 +2,7 @@
 
 - Status: Accepted (by Dominik on 2026-12-29, with the plan of #72)
 - Issue: [#72](https://github.com/dominik-skorka/gomoku-deploy/issues/72)
+- Versions on demand: [ADR 0006](0006-snapshot-versions.md)
 
 ## Context
 

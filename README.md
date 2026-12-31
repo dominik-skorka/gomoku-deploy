@@ -113,6 +113,11 @@ On evenings after a change, after 22:00 in Warsaw, a nightly version with the ne
 checked state of all components is published, for tests.  It has passed the same
 checks as every release, but nobody has tried it.
 
+A snapshot version is the same on demand, at any hour: start the workflow
+[Snapshot](https://github.com/dominik-skorka/gomoku-deploy/actions/workflows/snapshot.yml)
+with "Run workflow".  Its name has `snapshot` in place of `nightly`; everything
+below is true of both.
+
 Each has one file that starts it, `gomoku-VERSION.yaml`, on the page of its
 [release](https://github.com/dominik-skorka/gomoku-deploy/releases).  It needs
 only Docker with Compose; the page has the commands with its own name, such as:
@@ -129,7 +134,7 @@ changed there.  For that, use a clone of this repository:
 
 ```bash
 git fetch --prune --prune-tags origin
-git checkout "$(git tag --list 'v*-nightly.*' --sort=-creatordate | head -n 1)"
+git checkout "$(git tag --list 'v*-nightly.*' 'v*-snapshot.*' --sort=-creatordate | head -n 1)"
 docker compose up -d
 ```
 
