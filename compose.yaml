@@ -21,7 +21,7 @@ services:
   # The API and the engines: the server that the page asks (config/config.json).
   api-rust:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:13dd57e7f57fd6ba8b1c7fad49f6f3a87e37d8f9a893f477d39e355d8e4b7cc1
+    image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:f4e9f29553581f6f97105b0d8b45c998b7f5e6d5443951550859e6aaf202e85b
     environment:
       # Rate limits, per IP and per replica; an empty string here disables a tier.
       GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}
@@ -38,7 +38,7 @@ services:
 
   web:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-web@sha256:b0038dec4b3294ebd40d91d963b726a83276d4af4dbf7e717141f660876d4ad6
+    image: ghcr.io/dominik-skorka/gomoku-web@sha256:ded9344cea3c3784ccee79b9f30e80b3a94048ca290bef7f125fa1aa751be26a
     # The texts are in the image; mount a directory over /srv/locales to
     # change them.
     labels:

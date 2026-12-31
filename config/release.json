@@ -4,15 +4,15 @@
   "components": {
     "gomoku-rs": {
       "version": "0.2.1",
-      "commits_after": 0,
-      "revision": "f829069dd241993e2487f5e95d1f4fe586517fec",
-      "image": "ghcr.io/dominik-skorka/gomoku-api-rust@sha256:13dd57e7f57fd6ba8b1c7fad49f6f3a87e37d8f9a893f477d39e355d8e4b7cc1"
+      "commits_after": 7,
+      "revision": "df02edf3689a651d09487890103418261c6840e1",
+      "image": "ghcr.io/dominik-skorka/gomoku-api-rust@sha256:f4e9f29553581f6f97105b0d8b45c998b7f5e6d5443951550859e6aaf202e85b"
     },
     "gomoku-web": {
       "version": "0.5.0",
-      "commits_after": 0,
-      "revision": "142e3e74b91f87d1a5b8208045b292ee50669b24",
-      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:b0038dec4b3294ebd40d91d963b726a83276d4af4dbf7e717141f660876d4ad6"
+      "commits_after": 2,
+      "revision": "f8b8d3040f772d00c5184545352b7195e4f72085",
+      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:ded9344cea3c3784ccee79b9f30e80b3a94048ca290bef7f125fa1aa751be26a"
     }
   }
 }

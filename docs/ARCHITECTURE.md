@@ -36,9 +36,9 @@ flowchart LR
     H["autoheal"]
   end
   UI -- "HTTPS /" --> E
-  UI -- "HTTPS /api-rust/v1/move" --> E
+  UI -- "HTTPS /v1/move" --> E
   E -- "/*" --> W
-  E -- "/api-rust/* (prefix stripped)" --> R
+  E -- "/v1/*, /versions" --> R
   E -.-> R2
   H -. "restart if unhealthy" .-> R
   H -.-> W
@@ -48,7 +48,7 @@ flowchart LR
 |---|---|---|---|
 | `web` | `gomoku-web` | React, built once into static files served by Caddy (`Dockerfile` of gomoku-web) | The game: board, rules and game state are in the browser |
 | `api-rust` | `gomoku-api-rust` | Rust, axum (`Dockerfile` of gomoku-rs) | Asks an engine for a move (`POST /v1/move`); stateless |
-| `edge` | `caddy`, or `gomoku-edge` on a host that runs images only | Caddy 2.11 | The only published port: TLS (automatic certificates), `/api-rust` routing, load balancing, security headers, the client's address, and the files of `config/` |
+| `edge` | `caddy`, or `gomoku-edge` on a host that runs images only | Caddy 2.11 | The only published port: TLS (automatic certificates), routing of `/v1`, load balancing, security headers, the client's address, and the files of `config/` |
 | `autoheal` | `willfarrell/autoheal` | — | Restarts containers whose healthcheck turns `unhealthy` |
 
 The path of a move from the browser to a server is drawn in
@@ -63,8 +63,10 @@ decisions about the deployment go to [adr/](adr/).
 
 ### ADR-3: Same origin through an edge proxy
 
-**Decision.** Caddy serves the site and proxies `/api-rust/*` to the Rust
-server on the same origin.
+**Decision.** Caddy serves the site and proxies `/v1/*` and `/versions` to the Rust
+server on the same origin, with the path as it is.  Which routes the internet
+gets, and how the API may change once there are apps for phones:
+[ADR 0007](adr/0007-public-api.md).
 
 **Why.** No CORS configuration, one certificate, one place for security
 headers.  Caddy obtains and renews TLS certificates by itself, so moving
@@ -123,8 +125,8 @@ It was still started, deployed and checked, and it kept the API from changing.
 
 - This repository pins each component, so the website changes only with a
   change here.  Following a default branch would change it unnoticed.
-- The edge waits for the server to be healthy.  `/api`, the path of the Python
-  server, answers 404.
+- The edge waits for the server to be healthy.  `/api` and
+  `/api-rust`, the paths up to version 0.7.0, answer 404.
 - An engine that exists only in Python, such as `mcts`, cannot be on the website.
 - A level that a browser saved for a server that is not listed is hidden, not
   deleted.  A changed shipped level plays as shipped.
@@ -182,8 +184,8 @@ inline script, `scripts/check_site.sh` fails and names the new hash.
 |---|---|---|
 | Website | `version` in `config/release.json`; between releases the next one with `-dev`; `X.Y.Z-nightly.YYYYMMDDTHHMM` for a [nightly version](#nightly-versions), `X.Y.Z-snapshot.YYYYMMDDTHHMM` for a [snapshot version](#snapshot-versions) | "About", `GET /config/release.json` |
 | Web | `package.json` of gomoku-web + commit | "About", `GET /version.json` |
-| API (server) | `Cargo.toml` of gomoku-rs | "About", `engine` in `GET /api-rust/v1/brains/{name}/settings` |
-| API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api-rust/versions` |
+| API (server) | `Cargo.toml` of gomoku-rs | "About", `engine` in `GET /v1/brains/{name}/settings` |
+| API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /versions` |
 | Engines | The commit the server was built from | As for the server |
 | Images | The digest in `config/release.json` | Column `IMAGE` of `docker compose ps`; the label `org.opencontainers.image.revision` has the commit |
 

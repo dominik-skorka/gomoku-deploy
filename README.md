@@ -57,7 +57,7 @@ between them is in the [changelog](CHANGELOG.md).
 | How does an engine choose its move? | gomoku: [the brains](https://github.com/dominik-skorka/gomoku#ai-brains), [threats](https://github.com/dominik-skorka/gomoku/blob/master/docs/THREATS.md) and its [other documents](https://github.com/dominik-skorka/gomoku#documentation) |
 | How do I write an engine? | [WRITING_A_BRAIN.md](https://github.com/dominik-skorka/gomoku/blob/master/docs/WRITING_A_BRAIN.md) of gomoku |
 | How is the Rust port built, and where may it differ from Python? | [ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/ARCHITECTURE.md) and [PARITY.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/PARITY.md) of gomoku-rs |
-| What does the REST API look like? | [Endpoints](https://github.com/dominik-skorka/gomoku/blob/master/packages/gomoku-fastapi/README.md#endpoints) in gomoku, the reference; its [OpenAPI document](https://github.com/dominik-skorka/gomoku-web/blob/main/openapi/v1.json) as the page uses it |
+| What does the REST API look like? | [API.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/API.md) of gomoku-rs; a running site has it under `/v1`, its OpenAPI document at `/v1/openapi.json`. Its versions: [ADR 0007](docs/adr/0007-public-api.md) |
 | How far apart are the difficulty levels, and how is that measured? | [docs/LEVELS.md](docs/LEVELS.md) |
 | How does the page work? | [WEB_ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md) of gomoku-web |
 | What is in a saved game? | [RECORDING.md](https://github.com/dominik-skorka/gomoku/blob/master/packages/gomoku/docs/RECORDING.md) of gomoku |
@@ -232,7 +232,7 @@ SITE_ADDRESS=gomoku.example.com docker compose -f compose.yaml -f compose.https.
 ```
 
 Caddy gets the certificate and renews it.  HTTP redirects to HTTPS, and only
-the API routes that the page uses are open.
+the [public routes](docs/adr/0007-public-api.md) of the API are open.
 
 If a proxy that ends TLS stands in front of the site, use `compose.yaml` alone
 with `SITE_FORM=public` and the proxy's addresses in `TRUSTED_PROXIES`.  A host
@@ -298,7 +298,7 @@ to read `deploy/edge/Caddyfile` and `config/`: after a clone with a strict
 |---|---|---|
 | `HTTP_PORT` | `8080` | Port published on the host |
 | `SITE_ADDRESS` | `:8080` | Caddy site address inside the container (`:80` up to version 0.1.0: remove that value).  A domain name enables automatic HTTPS and needs [`compose.https.yaml`](#on-the-internet) |
-| `SITE_FORM` | `local` | `public`: HTTPS only, HSTS, and only the API routes that the page uses |
+| `SITE_FORM` | `local` | `public`: HTTPS only, HSTS, and only the public routes of the API |
 | `TRUSTED_PROXIES` | empty | Addresses of a proxy in front of the site, as ranges separated by spaces.  Whoever is in it can name any address as the client's |
 | `HSTS_SECONDS` | `86400` | With `SITE_FORM=public`: how long a browser insists on HTTPS |
 | `DEFRAG_ENABLED` | empty | `true` turns the idle defragmentation of the start screen on, after 30 s if nothing else sets the time; `false` turns it off, whatever else is set |
