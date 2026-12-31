@@ -326,6 +326,11 @@ jobs:
             push) title=$(git log -1 --format=%s) ;;
             *) title= ;;
           esac
+          # TEMPORARY: the way of a release, with 0.7.0's components.
+          title="chore(release): v0.8.0"
+          jq '.version = "0.8.0" | .date = "2026-12-31"' config/release.json >r && mv r config/release.json
+          jq '.versions[0].version = "0.8.0"' config/changelog.json >r && mv r config/changelog.json
+          jq --slurpfile c config/changelog.json '.manual = [$c[0].versions[0].changes.en[] | {change: ., result: "not tested", reason: "a trial"}]' config/test-report.json >r && mv r config/test-report.json
           if [[ $title =~ ^chore\(release\):\ v([0-9]+\.[0-9]+\.[0-9]+)(\ |$) ]]; then
             echo "version=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
           fi
@@ -353,6 +358,7 @@ jobs:
           status=0
           scripts/test_report.py --results results --output report --commit "$COMMIT" \
             --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${options[@]}" || status=$?
+          cat report/test-report.md; unzip -l report/test-results.zip # TEMPORARY
           [ ! -f report/test-report.md ] || cat report/test-report.md >>"$GITHUB_STEP_SUMMARY"
           exit "$status"
       - name: Save the report
