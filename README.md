@@ -173,7 +173,7 @@ docker compose up -d
    | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, both servers answer a move |
    | `check_contract.sh` | The API of both running servers is what the page was built for; additions are allowed |
    | `check_hosted.sh` | The images alone, behind a proxy that ends TLS, as on a host: HTTPS, open routes, the limit of each client, then the games of `check_play.sh`.  Removes its containers |
-   | `check_play.sh` | In a browser: "About" names the components of the manifest, a whole game on each shipped level on each server, changed level settings, and the wait after too many requests |
+   | `check_play.sh` | In a browser: "About" names the page and the servers that it offers, as in the manifest, a whole game on each shipped level on each server that the page offers, changed level settings, levels saved for a server that is no longer offered, and the wait after too many requests |
 
    They need `curl`, `jq`, `openssl` and Git.  `check_site.sh`,
    `check_contract.sh` and `check_play.sh` leave the site running.
