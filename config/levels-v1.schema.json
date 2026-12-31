@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Difficulty levels of Gomoku, version 1",
+  "description": "The levels that every client offers, in this order. Version 1 may get optional fields: ignore those that you do not know. An id is used once, and defaultLevel is one of them.",
+  "type": "object",
+  "required": ["defaultLevel", "levels"],
+  "properties": {
+    "defaultLevel": {
+      "description": "The id of the level to offer first.",
+      "$ref": "#/$defs/id"
+    },
+    "levels": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/level" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+    "level": {
+      "type": "object",
+      "required": ["id", "brain", "overrides"],
+      "properties": {
+        "id": {
+          "description": "Stays the same when the level changes. Clients have its name in each language.",
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "description": "The name in every language, for a level whose id a client does not know. Without it: the id.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "brain": {
+          "description": "The engine: `brain` of POST /v1/move.",
+          "type": "string",
+          "minLength": 1
+        },
+        "overrides": {
+          "description": "Settings of the engine that differ from its own: `brain_overrides` of POST /v1/move.",
+          "type": "object"
+        },
+        "typicalSeconds": {
+          "description": "How long a move usually takes on the server.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

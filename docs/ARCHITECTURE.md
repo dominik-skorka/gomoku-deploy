@@ -108,8 +108,8 @@ The decision still holds for the image that `gomoku` publishes.
 
 ### ADR-8: Several API servers, chosen per level
 
-**Decision.** `config/config.json` can list several servers, and a level names
-the one it plays on; the
+**Decision.** `config/config.json` can list several servers; the shipped levels
+play on the first, a player's own level may name another.  The
 [page's part](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#adr-8-several-api-servers-chosen-per-level)
 describes the format and the alternatives.  Since version 0.8.0 there is only one,
 the Rust server
@@ -237,7 +237,7 @@ themselves: the last job of their CI calls the action
   except the revert of a release that was not published.
 - A failed or cancelled job can be run again on the same commit.
 - A release of the website has its manifest attached, `release.json`, and its
-  servers and levels, `config.json`, the same files as in the tag; with the
+  servers and levels, `config.json` and `levels-v1.json`, the same files as in the tag; with the
   images they are all that a deployment needs.  GitHub keeps such a release as
   a draft until the files are there: an immutable release takes no files afterwards.  A run that was stopped
   leaves the draft, and the next one replaces it.
@@ -269,7 +269,7 @@ steps (`scripts/nightly.sh`):
    fails.
 3. All checks of `ci.yml`, the same as for `main`.
 4. `publish`: the image of the edge, the tag, and the release with its files:
-   the manifest, `config.json` and `gomoku-VERSION.yaml`, which starts the version
+   the manifest, `config.json`, `levels-v1.json` and `gomoku-VERSION.yaml`, which starts the version
    without this repository.  `scripts/standalone.sh` makes the last one from
    `compose.yaml`, with the image of the edge in place of the mounted files.
    The text lists the commits since the last full release.
@@ -330,15 +330,17 @@ when they run together is checked here, in CI on every pull request:
   routes that the page uses.  A removed or newly required field fails; an added
   one passes, because the server is updated before the page.
 - **Play** (`scripts/check_play.sh`, `tools/e2e/play_web.mjs`): Playwright plays
-  the page against each server in `config.json` and compares "About" with the
-  manifest. If there are several, the script gives its own browser a
-  `config.json` with each level on each server. It also opens the page with
+  the page on each level of `levels-v1.json` and compares "About" with the
+  manifest. It also opens the page with
   levels saved for a server that is not listed. It keeps its own board and
   compares it with the one in every move request; the "human" plays the moves
   of `negamax` at depth 1. Engines have time limits, so it checks the rules and
   what is shown, not who wins. The games run with raised rate limits, the last
   check with the normal ones. An error in the console fails the check, so
   a violation of the Content Security Policy does too.
+- **Levels** (`tools/e2e/check_levels.mjs`, `scripts/check_release.sh`,
+  `scripts/check_site.sh`): `levels-v1.json` is as its schema says, no `id` is used
+  twice, and the running server takes the engine and settings of each level.
 - **Hosted form** (`scripts/check_hosted.sh`): starts the images as plain
   containers, without Compose, mounts and Docker socket, the edge read-only and
   without capabilities, behind a second Caddy that ends TLS.  It checks HTTPS,

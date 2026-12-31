@@ -322,7 +322,7 @@ publish() {
   while read -r id; do gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done <"$work/drafts"
   # The image gets its number last, so that few numbers are used up without a
   # release; a published version always has its image.
-  gh release create "$tag" "$MANIFEST" config/config.json "$work/$standalone" --repo "$GITHUB_REPOSITORY" --target "$commit" \
+  gh release create "$tag" "$MANIFEST" config/config.json config/levels-v1.json "$work/$standalone" --repo "$GITHUB_REPOSITORY" --target "$commit" \
     --title "$tag" --notes-file "$work/notes" --prerelease --draft
   found=$(env IMAGE="$IMAGE_OF_EDGE" COMMIT="$commit" actions/component-image/component-image.sh version "$version")
   [ "$found" = "$digest" ] || fail "the image of the edge got the number as $found, not as $digest"
@@ -331,7 +331,7 @@ publish() {
   gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$work/notes" --draft=false --prerelease --latest=false
   found=$(tagged "$tag")
   [ "$found" = "$commit" ] || fail "$tag names '$found' after publishing, not $commit"
-  for file in "$MANIFEST" config/config.json "$work/$standalone"; do
+  for file in "$MANIFEST" config/config.json config/levels-v1.json "$work/$standalone"; do
     gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$file")" --output - >"$work/attached" ||
       fail "$tag is published, but $file cannot be downloaded from it"
     cmp --silent "$work/attached" "$file" || fail "$(basename "$file") attached to $tag is not the one of this commit"

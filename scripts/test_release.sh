@@ -161,6 +161,16 @@ name="check: no list of changes"
 echo '[]' >config/changelog.json
 rejected "there is no list of versions"
 
+name="check: levels in config.json"
+jq '.levels = []' config/config.json >"$work/edited" && cp "$work/edited" config/config.json
+rejected "config/config.json has levels"
+name="check: a level that is there twice"
+jq '.levels += .levels[:1]' config/levels-v1.json >"$work/edited" && cp "$work/edited" config/levels-v1.json
+rejected "an id is used twice"
+name="check: an unknown default level"
+jq '.defaultLevel = "gone"' config/levels-v1.json >"$work/edited" && cp "$work/edited" config/levels-v1.json
+rejected "the default level gone is not one of the levels"
+
 name="check: a full version of released components"
 set_manifest '.version = "0.1.0" | .date = "2027-01-02"'
 set_changes 0.1.0 2027-01-02 0.0.10 2027-01-01 0.0.9 2027-01-01

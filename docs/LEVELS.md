@@ -1,6 +1,6 @@
 # How far apart the difficulty levels are
 
-The levels of the website are in [`config/config.json`](../config/config.json).
+The levels of the website are in [`config/levels-v1.json`](../config/levels-v1.json).
 This document says how the distance between them is measured, what the
 measurement cannot tell, and what it gave.
 

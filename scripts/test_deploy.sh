@@ -42,7 +42,8 @@ release() {
   mkdir -p "$work/releases/v$1"
   jq --arg version "$1" ".version = \$version | .date = \"2027-01-02\" | del(.components.gomoku) | ${3:-.}" "$2" >"$work/releases/v$1/release.json"
   # Each version has levels of its own.
-  jq --arg version "$1" '.test = $version' config/config.json >"$work/releases/v$1/config.json"
+  cp config/config.json "$work/releases/v$1/"
+  jq --arg version "$1" '.test = $version' config/levels-v1.json >"$work/releases/v$1/levels-v1.json"
 }
 # edge VERSION [FILES]: its edge, with the files of the version FILES.
 edge() {
@@ -70,6 +71,9 @@ release 0.2.4 "$newer" ".components[\"gomoku-web\"].image = \"$broken\"" && edge
 release 0.2.5 "$newer" ".components[\"gomoku-rs\"].revision = \"another\"" && edge 0.2.5
 release 0.2.6-snapshot.20270102T1005 "$newer" && edge 0.2.6-snapshot.20270102T1005
 release 0.2.6-nightly.20270102T2213 "$newer" && edge 0.2.6-nightly.20270102T2213
+release 0.2.7 "$newer" && rm "$work/releases/v0.2.7/levels-v1.json"
+jq '.levels = []' config/config.json >"$work/releases/v0.2.7/config.json"
+release 0.2.8 "$newer" && rm "$work/releases/v0.2.8/levels-v1.json"
 
 passed=0
 # expect ok|fail VERSION TEXT...: the result of deploying it, and parts of what
@@ -99,6 +103,10 @@ name="a snapshot version that is not published"
 expect fail 9.9.9-snapshot.20270102T1005 "v9.9.9-snapshot.20270102T1005 is not published"
 name="a version from before the hosted form"
 expect fail 0.1.0 "its release has no config.json"
+name="a version with the levels in config.json"
+expect fail 0.2.7 "has other services, addresses or files" "scripts/go_back.sh runner 0.2.7"
+name="a version without its levels"
+expect fail 0.2.8 "its release has no levels-v1.json"
 name="a version without an image of the edge"
 expect fail 0.2.1 "v0.2.1 has no image of the edge"
 docker network inspect gomoku-runner >/dev/null 2>&1 && fail "these changed the host"

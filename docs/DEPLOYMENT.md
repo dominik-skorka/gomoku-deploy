@@ -39,8 +39,9 @@ page, because an old server may lack what a newer page needs.  It does so too
 when the address already shows the wanted version: after a deployment that
 stopped halfway, some services may be newer.
 
-A version whose services or addresses are not those of `main` is refused before
-any change; versions up to 0.7.0, which have a Python server, are such.  Its own
+A version whose services, addresses or files are not those of `main` is refused
+before any change; versions up to 0.7.0, which have a Python server and the levels
+in `config.json`, are such.  Its own
 scripts know it, and this takes them from its tag:
 
 ```bash
@@ -63,8 +64,8 @@ going back there is a deployment with a consent of its own.
 
 | Message | What is running | What to do |
 |---|---|---|
-| `is not published`, `has no config.json`, `has no image of the edge` | As before | Choose another version; the job `release` of that version may have failed |
-| `has other services or addresses` | As before | Run the command that the message names |
+| `is not published`, `has no config.json`, `has no levels-v1.json`, `has no image of the edge` | As before | Choose another version; the job `release` of that version may have failed |
+| `has other services, addresses or files` | As before | Run the command that the message names |
 | `cannot be read`, `the registry does not give` | As before | Try again; if it stays, look whether the package is public |
 | `was not changed, or does not work`, after `Changed to …` | A mix: the services named there are new | Read the reason above it. Run the same version again, or the version before |
 | `does not show` | All services were changed, but the address shows something else | Look at the services on the host; run it again |

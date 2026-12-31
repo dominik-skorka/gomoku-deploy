@@ -12,11 +12,11 @@ mkdir "$work/site"
 cp -R scripts config "$work/site"
 cd "$work/site"
 # Levels of the test, so that new levels of the website do not break it.
-cat >config/config.json <<'JSON'
+cat >config/levels-v1.json <<'JSON'
 {"levels": [
-  {"id": "low", "api": "rust", "brain": "negamax", "overrides": {"depth": 2}},
-  {"id": "middle", "api": "rust", "brain": "alphabeta", "overrides": {"depth": 2, "lmr": false, "time_limit_s": 3}},
-  {"id": "high", "api": "rust", "brain": "threat", "overrides": {"time_limit_s": 60, "threat_search": "vct"}}
+  {"id": "low", "brain": "negamax", "overrides": {"depth": 2}},
+  {"id": "middle", "brain": "alphabeta", "overrides": {"depth": 2, "lmr": false, "time_limit_s": 3}},
+  {"id": "high", "brain": "threat", "overrides": {"time_limit_s": 60, "threat_search": "vct"}}
 ]}
 JSON
 # Writes the summary in the file `summary` as the result, or fails.
@@ -72,7 +72,7 @@ expect "the sum over the references" ok "middle/low over the reference engines: 
 expect "one pair" ok "| high/middle |" --pair high/middle --games 40 --seed 7 --jobs 2
 called "match --a threat,time_limit_s=10,threat_search=vct,probe_threads=1 --b alphabeta,depth=2,lmr=false,time_limit_s=3 --games 40 --seed 7 --jobs 2 --out $(sed 's/.*--out //' "$work/calls")" \
   "settings of the levels, false ones too, and the limit of the server"
-sed -i 's/{"depth": 2}/{"depth": 4}/' config/config.json
+sed -i 's/{"depth": 2}/{"depth": 4}/' config/levels-v1.json
 expect "one pair with a changed level" ok "| middle/low |" --pair middle/low
 [[ $(cat "$work/calls") = *"--b negamax,depth=4,time_limit_s=10 "* ]] || { echo "FAILED: the changed level: $(cat "$work/calls")" >&2; exit 1; }
 
@@ -96,10 +96,10 @@ rm "$work/broken"
 expect "an unknown pair" fail "there is no pair low/middle" --pair low/middle
 expect "an unknown option" fail "unknown option --game" --game 2
 expect "an option without a value" fail "--games needs a value" --games
-cp config/config.json "$work/config"
-jq '.levels[2].overrides.fallback = {}' "$work/config" >config/config.json
+cp config/levels-v1.json "$work/config"
+jq '.levels[2].overrides.fallback = {}' "$work/config" >config/levels-v1.json
 expect "a level with a nested table" fail "changes a nested table"
-cp "$work/config" config/config.json
-sed -i '0,/"rust"/s//"python"/' config/config.json
-expect "a level on another server" fail "all on the Rust server"
+cp "$work/config" config/levels-v1.json
+jq 'del(.levels[1:])' "$work/config" >config/levels-v1.json
+expect "a single level" fail "needs two levels or more"
 echo "$passed checks passed"

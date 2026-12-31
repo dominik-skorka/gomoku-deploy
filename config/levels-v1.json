@@ -1,0 +1,9 @@
+{
+  "defaultLevel": "hard",
+  "levels": [
+    { "id": "easy", "brain": "negamax", "overrides": { "depth": 2 }, "typicalSeconds": 0.5 },
+    { "id": "medium", "brain": "alphabeta", "overrides": { "depth": 1, "vcf_depth": 0, "qs_vcf_depth": 0, "threat_extensions": 0, "early_game_max_candidates": 5, "max_candidates": 5 }, "typicalSeconds": 0.5 },
+    { "id": "hard", "brain": "alphabeta", "overrides": {}, "typicalSeconds": 1 },
+    { "id": "master", "brain": "threat", "overrides": {}, "typicalSeconds": 6 }
+  ]
+}

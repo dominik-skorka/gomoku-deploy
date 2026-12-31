@@ -11,7 +11,7 @@
 | `config/release.json` | Manifest: version of the website; version, commit and image of each component |
 | `config/changelog.json` | Changes of each version for players, in English and Polish, shown by the page; its format belongs to `gomoku-web` |
 | `compose.yaml`, `compose.build.yaml`, `compose.dev.yaml`, `compose.https.yaml` | Services, images by digest, limits; build from source; port for development; one machine on the internet with its own certificate |
-| `config/config.json` | Servers and levels of the website |
+| `config/config.json`, `config/levels-v1.json` | Server of the website; levels for every client |
 | `deploy/edge/` | Caddyfile: routes, TLS, load balancing, security headers; Dockerfile: the same as an image for hosts that run images only |
 | `deploy/hosts/`, `scripts/deploy.sh` | Deployment of a published version; one script per host (`docs/DEPLOYMENT.md`) |
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
@@ -40,7 +40,7 @@ A full release `X.Y.Z` pins released components only. A pre-release (`-beta.N`, 
 
 A nightly version `X.Y.Z-nightly.YYYYMMDDTHHMM` is made by `nightly.yml` without a release PR. Dominik gave a standing consent to publish it, only as a pre-release and only after all checks passed; it does not cover a deployment. A snapshot version `X.Y.Z-snapshot.YYYYMMDDTHHMM` is the same on demand: run `snapshot.yml` only when Dominik asks for one; that is the consent to publish it. Both workflows delete the release and the tag of nightly and snapshot versions older than 7 days, except the newest of each kind while no later full release exists; no other tag or release is ever deleted, and no image. He can withdraw the consent at any time: disable the workflow. No other version is published without the acceptance of its PR.
 
-After publishing, check in addition that `release.json` and `config.json` attached to the release equal those in `config/` at the tag, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
+After publishing, check in addition that `release.json`, `config.json` and `levels-v1.json` attached to the release equal those in `config/` at the tag, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
 
 ## P2. Engineering conventions
 
@@ -53,7 +53,7 @@ After publishing, check in addition that `release.json` and `config.json` attach
 - After a release, the first PR that changes Compose, `config/` or `deploy/` also sets the next `X.Y.Z-dev` with `date` null in `config/release.json`.
 - A PR that changes a pinned commit lists what the component changed since the old one (link to the comparison on GitHub).
 - If a new page breaks `tools/e2e/play_web.mjs` only because its texts or roles changed, change the script in the same PR. Never loosen a check of the rules, the board or the API to get green.
-- The format of `config.json` belongs to `gomoku-web` (ADR-7 and ADR-8 there). A new field needs a pinned page that knows it.
+- The format of `config.json` belongs to `gomoku-web` (ADR-7 and ADR-8 there). A new field needs a pinned page that knows it. `levels-v1.json` gets only optional fields (ADR 0008).
 - The site must run from images and environment variables alone (ADR 0003): what a host needs to change is a variable with the laptop's value as default. The public form opens only the API routes listed in ADR 0007.
 - Only the edge publishes a port.
 - A change of the services, or of the addresses in `config.json`, cuts the way back: `scripts/deploy.sh` then refuses older versions, and `scripts/go_back.sh` deploys them. `scripts/test_deploy.sh` has to try both ways over that change.
@@ -92,7 +92,7 @@ The scripts need `curl`, `jq`, `openssl` and a free port 8080 (or `HTTP_PORT`); 
 
 | Workflow | Trigger | Runs |
 |---|---|---|
-| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of the actions; `site`: starts the published images and checks it through the edge, compares the API of the server with the page's copy, plays in a browser; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `deploy`: versions brought to a stand-in for a host, and back; `source`: builds the components from source and checks the site through the edge; `publish-image` (push to `main` only, after all others): keeps the checked image of the edge; `release` (after it): publishes a merged `chore(release): vX.Y.Z` with `config/release.json` and `config/config.json` attached and names the image, skips any other commit |
+| `ci.yml` | PR, push to `main`, manual | `config`: the version against the PR title, Compose and Caddyfile valid, the manifest against Compose, components and registry, `shellcheck`, tests of the scripts and of the actions; `site`: starts the published images and checks it through the edge, compares the API of the server with the page's copy, plays in a browser; `hosted`: the images as plain containers behind a proxy that ends TLS, the same games, and `compose.https.yaml` with a local certificate; `deploy`: versions brought to a stand-in for a host, and back; `source`: builds the components from source and checks the site through the edge; `publish-image` (push to `main` only, after all others): keeps the checked image of the edge; `release` (after it): publishes a merged `chore(release): vX.Y.Z` with `release.json`, `config.json` and `levels-v1.json` attached and names the image, skips any other commit |
 | `nightly.yml` | hourly, manual (rehearsal) | Composes, checks with `ci.yml` and publishes a nightly version after 22:00 in Warsaw; deletes old ones |
 | `snapshot.yml` | manual only | The same for a snapshot version, at any hour |
 | `deploy.yml` | manual only | Brings a published version to a host, with the environment of that name |

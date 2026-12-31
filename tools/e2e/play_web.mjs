@@ -3,9 +3,9 @@
 //   node tools/e2e/play_web.mjs games|rate-limit [URL]
 //
 // `games` compares "About" with the manifest, plays a game on each shipped
-// level on each server that the page offers, changes level settings and opens the
+// level, changes level settings and opens the
 // page with levels saved for a server that it no longer offers; it needs a site
-// without rate limits.  `rate-limit` uses up the limit of each offered server
+// without rate limits.  `rate-limit` uses up the limit of the server
 // and needs one with limits.  scripts/check_play.sh
 // starts the site for both.  URL is http://localhost:8080 unless given.
 //
@@ -70,14 +70,13 @@ async function getJson(url) {
 /**
  * Runs `run` on a new page (with its own storage) and returns its result.
  *
- * The page gets `config` instead of the site's config.json, and finds
- * `storage` as what an earlier visit saved in the browser.
+ * The page finds `storage` as what an earlier visit saved in the browser.
  *
  * `run` also gets `moves`, the replies to the page's move requests. It fails
  * at once on what must not happen: a status of 400 or more that is not in
  * `allowed`, a failed request, an exception, or an error in the console.
  */
-async function withPage(browser, config, name, run, { allowed = [], storage = {} } = {}) {
+async function withPage(browser, name, run, { allowed = [], storage = {} } = {}) {
   const context = await browser.newContext({
     locale: "en-US",
     viewport: { width: 1280, height: 900 },
@@ -93,7 +92,6 @@ async function withPage(browser, config, name, run, { allowed = [], storage = {}
   await context.addInitScript(() => {
     Object.assign(window, { showSaveFilePicker: undefined, showOpenFilePicker: undefined });
   });
-  await page.route("**/config/config.json", (route) => route.fulfill({ json: config }));
   const moves = [];
   const problems = [];
   const firstProblem = Promise.withResolvers();
@@ -386,13 +384,12 @@ const REMOVED_SERVER = {
   },
 };
 
-async function checkRemovedServer(page, moves, { config, servers, texts }) {
-  const label = (id) => config.levels.find((level) => level.id === id).label ?? texts.levels[id].label;
-  const master = config.levels.find(({ id }) => id === "master");
-  const dialog = await openLevels(page, label("master"));
-  await expect(dialog.getByRole("tab")).toHaveText(config.levels.map(({ id }) => new RegExp(label(id))));
+async function checkRemovedServer(page, moves, { servers, levels, defaultLevel }) {
+  const master = levels.find(({ id }) => id === "master");
+  const dialog = await openLevels(page, master.label);
+  await expect(dialog.getByRole("tab")).toHaveText(levels.map(({ label }) => new RegExp(label)));
   const algorithm = dialog.getByLabel("Algorithm");
-  await expect(algorithm).toHaveValue(servers.length > 1 ? `${master.api}/${master.brain}` : master.brain);
+  await expect(algorithm).toHaveValue(servers.length > 1 ? `${master.server.id}/${master.brain}` : master.brain);
   // Only the engines of the offered servers.
   const engines = [];
   for (const { base } of servers) {
@@ -410,11 +407,11 @@ async function checkRemovedServer(page, moves, { config, servers, texts }) {
   await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
   await expect(moveItems(page)).toHaveCount(1, { timeout: MOVE_TIMEOUT });
   await expect.poll(() => moves.length).toBe(1);
-  const level = config.levels.find(({ id }) => id === config.defaultLevel);
-  assertServer(moves[0], { server: servers.find(({ id }) => id === level.api) });
+  const level = levels.find(({ id }) => id === defaultLevel);
+  assertServer(moves[0], level);
   assert.equal(moves[0].request.brain, level.brain);
   assert.deepEqual(moves[0].request.brain_overrides, level.overrides);
-  return `${config.levels.length} levels as shipped, and ${label(level.id)} plays`;
+  return `${levels.length} levels as shipped, and ${level.label} plays`;
 }
 
 /** The page waits and goes on by itself when the limit of the server is used up. */
@@ -438,35 +435,34 @@ async function checkRateLimit(page, moves, level) {
   return `429 after ${used} moves, then a move without a click`;
 }
 
-/** The site's configuration with each level on each server, and those levels. */
-async function levelsOnAllServers() {
-  const config = await getJson(new URL("config/config.json", site));
+/** The servers that the page offers, and the shipped levels, which play on the first. */
+async function offered() {
+  const { apis: servers } = await getJson(new URL("config/config.json", site));
   const texts = await getJson(new URL("locales/en.json", site));
-  const levels = config.apis.flatMap((server) =>
-    config.levels.map((level) => ({
+  const { defaultLevel, levels } = await getJson(new URL("config/levels-v1.json", site));
+  const [server] = servers;
+  return {
+    servers,
+    defaultLevel,
+    levels: levels.map((level) => ({
       ...level,
-      id: `${level.id}-${server.id}`,
-      label: `${level.label ?? texts.levels[level.id].label} (${server.label})`,
-      api: server.id,
+      label: level.label ?? texts.levels[level.id].label,
+      server,
+      api: address(server.base),
     })),
-  );
-  const page = { ...config, defaultLevel: levels[0].id, levels };
-  const played = levels.map((level) => {
-    const server = config.apis.find(({ id }) => id === level.api);
-    return { ...level, server, api: address(server.base) };
-  });
-  return { config: page, shipped: { config, servers: config.apis, texts }, servers: config.apis, levels: played };
+  };
 }
 
 async function main() {
   mkdirSync(out, { recursive: true });
-  const { config, shipped, servers, levels } = await levelsOnAllServers();
+  const shipped = await offered();
+  const { servers, levels } = shipped;
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });
 
   let failed = false;
-  const check = async (name, run, { site: served = config, ...options } = {}) => {
+  const check = async (name, run, options) => {
     const start = Date.now();
-    const outcome = await withPage(browser, served, name, run, options).then(
+    const outcome = await withPage(browser, name, run, options).then(
       (text) => `ok    ${name}: ${text}`,
       (error) => {
         failed = true;
@@ -477,15 +473,9 @@ async function main() {
   };
 
   if (mode === "rate-limit") {
-    // Mostly waiting, so side by side.
-    await Promise.all(
-      servers.map((server) => {
-        const level = levels.find((level) => level.server === server);
-        return check(`rate limit of ${server.label}`, (page, moves) => checkRateLimit(page, moves, level), {
-          allowed: [429],
-        });
-      }),
-    );
+    await check(`rate limit of ${servers[0].label}`, (page, moves) => checkRateLimit(page, moves, levels[0]), {
+      allowed: [429],
+    });
   } else {
     await check("about", (page) => checkAbout(page, servers));
     for (const [index, level] of levels.entries()) {
@@ -493,21 +483,18 @@ async function main() {
       const name = `game on ${level.label}, human ${colour === BLACK ? "black" : "white"}`;
       await check(name, (page, moves) => playGame(page, moves, level, colour));
     }
-    for (const server of servers) {
-      for (const [brain, setting, value] of [
-        ["negamax", ["depth"], 1],
-        ["alphabeta", ["max_candidates"], 7],
-        ["threat", ["threats", "own", "fours"], false],
-      ]) {
-        const level = levels.findLast((level) => level.brain === brain && level.server === server);
-        assert(level, `no level plays ${brain}`);
-        await check(`settings of ${level.label} (${brain})`, (page, moves) =>
-          checkSettings(page, moves, level, setting, value, servers),
-        );
-      }
+    for (const [brain, setting, value] of [
+      ["negamax", ["depth"], 1],
+      ["alphabeta", ["max_candidates"], 7],
+      ["threat", ["threats", "own", "fours"], false],
+    ]) {
+      const level = levels.findLast((level) => level.brain === brain);
+      assert(level, `no level plays ${brain}`);
+      await check(`settings of ${level.label} (${brain})`, (page, moves) =>
+        checkSettings(page, moves, level, setting, value, servers),
+      );
     }
     await check("levels saved for a removed server", (page, moves) => checkRemovedServer(page, moves, shipped), {
-      site: shipped.config,
       storage: REMOVED_SERVER,
     });
   }
