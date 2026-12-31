@@ -139,6 +139,7 @@ has_image() { # COMPONENT COMMIT
 # that `main` has.  Its CI publishes the image when all checks have passed.
 # The registry sometimes says "not found" for an image that exists, so the
 # check `publish-image` decides whether an older commit may be taken (#114).
+# All its attempts count: a later one that failed does not take the image away.
 newest() {
   local component=$1 pinned commit published again
   pinned=$(jq --raw-output --arg component "$component" '.components[$component].revision' "$MANIFEST")
@@ -149,7 +150,7 @@ newest() {
       echo "$commit"
       return
     fi
-    published=$(gh api "repos/${GITHUB_REPOSITORY%/*}/$component/commits/$commit/check-runs?check_name=publish-image" |
+    published=$(gh api "repos/${GITHUB_REPOSITORY%/*}/$component/commits/$commit/check-runs?check_name=publish-image&filter=all" |
       jq --exit-status --raw-output '.check_runs | map(.conclusion == "success") | if any then "yes" else "no" end') ||
       fail "$component: the checks of $commit cannot be read"
     if [ "$published" = no ]; then

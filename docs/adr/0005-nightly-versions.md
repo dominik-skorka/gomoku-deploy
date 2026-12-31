@@ -62,7 +62,7 @@ the reserve, for example when the task cannot run.
 - A tag can no longer be relied on for ever if it is a nightly one.  Its name is
   never used again: GitHub does not allow that for an immutable release.
 - An evening has no version if nothing changed that the website runs, or if
-  the checks failed twice.
+  two scheduled runs failed, be it a check or an image that the registry hides.
 - A second try has a number of its own.  So the image of the edge can have a
   number for which there is no release, if publishing failed after that step.
 - A change that is merged after 22:00 may still get into that evening's version.

@@ -32,7 +32,7 @@ case "$*" in
   "api repos/owner/site/actions/workflows/nightly.yml/runs?"*)
     echo "$2" >"$STATE/asked"
     [ ! -s "$STATE/failed" ] || jq --null-input --argjson count "$(cat "$STATE/failed")" '{total_count: $count}' ;;
-  "api repos/owner/gomoku"*"/commits/"*"/check-runs?check_name=publish-image")
+  "api repos/owner/gomoku"*"/commits/"*"/check-runs?check_name=publish-image&filter=all")
     echo "$2" >>"$STATE/checked"
     [[ $2 == *"/$(cat "$STATE/checked-commit")/"* ]] || { echo '{"check_runs": []}' && exit; }
     [ -s "$STATE/checks" ] || { echo "HTTP 502" >&2; exit 1; }
