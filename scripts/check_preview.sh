@@ -29,5 +29,5 @@ previews=$(get "actions/artifacts?name=test-report&per_page=100" |
 results=$(get "commits/$head/check-runs?check_name=report&filter=latest" |
   jq --raw-output '[.check_runs[] | .conclusion // .status] | unique | join(", ")')
 [ "$results" = success ] ||
-  fail "the job report at the last commit $head of the pull request: ${results:-did not run}. If it still runs, wait and run this job again; otherwise revert the release and prepare it again"
+  fail "the job report at the last commit $head of the pull request: ${results:-did not run}. If one still runs, wait; if an older run is red and a newer one green, run the job of the older one again; then run this job again. Otherwise revert the release and prepare it again"
 echo "ok    the pull request passed the job report at $head"

@@ -48,7 +48,7 @@ know: tests by hand, known problems, what nobody tested.
   would use the files of the old commit.
 - P1 is a problem with which the website must not be published: a game cannot be
   started or finished, a wrong result, a saved game or a level is lost, or a
-  security risk for players or hosts.  Dominik decides in case of doubt.
+  security risk for players or hosts without an accepted exception.  Dominik decides in case of doubt.
 - The components attach their own results to their releases, so nothing is
   tested twice.
 - The checks of the website write `ok` and `FAILED` lines, which become JUnit
