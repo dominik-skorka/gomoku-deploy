@@ -1,6 +1,6 @@
 {
-  "version": "0.6.0-dev",
-  "date": null,
+  "version": "0.6.0",
+  "date": "2026-12-31",
   "components": {
     "gomoku": {
       "version": "0.7.1",
@@ -15,10 +15,10 @@
       "image": "ghcr.io/dominik-skorka/gomoku-api-rust@sha256:13dd57e7f57fd6ba8b1c7fad49f6f3a87e37d8f9a893f477d39e355d8e4b7cc1"
     },
     "gomoku-web": {
-      "version": "0.3.0",
+      "version": "0.4.0",
       "commits_after": 0,
-      "revision": "cc0009429b0be9eee6a5e202ba9739f99b0c2ad2",
-      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:85e4706bbcfc0f8f3b59cf82f793e933bd0e6784053b58065379d4ac01803578"
+      "revision": "d9f69f123b5176caf2a171126105fc2624262f8b",
+      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:758f501e68744afbd5440d21b757c2589e6286b97a7fe18614f2a3a304869dcb"
     }
   }
 }

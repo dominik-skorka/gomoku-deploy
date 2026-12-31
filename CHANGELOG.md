@@ -2,6 +2,46 @@
 
 What changes on the website, newest version first: first what a player notices, then the versions of the components. A version has a section `## X.Y.Z - YYYY-MM-DD`, written by the pull request that releases it; its text becomes the text of the [GitHub Release](https://github.com/dominik-skorka/gomoku-deploy/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.6.0 - 2026-12-31
+
+The page shows the result of a game in a window, has a choice of language, and offers only the engines of the Rust server. The four levels play as before.
+
+**Before you update:**
+
+- If you changed `config/config.json`, make your changes in the new file. The old one would offer the Python engines again and turn the defragmentation of the start screen on.
+- If a level of yours in that file has `"api": "python"`, also add the Python server to `apis` (see below). Without it the page ignores the whole file and uses its built-in settings.
+
+For players:
+
+- At the end of a game a window says who won and how, and who played whom. "Rematch" starts the same game with the colours swapped.
+- A menu with a globe at the top changes the language: English or Polish, or as in the browser. A game in progress goes on. Without a choice the page takes the first language of the browser that it has, so a browser with German, then Polish, now gets Polish.
+- The page no longer offers the Python engines. A level of your own that plays on the Python server is hidden, not deleted. A built-in level that you moved to it plays as built in.
+- The start screen no longer turns into a disk being defragmented when it is left idle.
+- On the home screen of an iPhone the page has the Gomoku icon. If you added it before, remove it and add it again.
+
+For those who run the site:
+
+- The defragmentation is off by default. `DEFRAG_ENABLED=true` turns it on after 30 s, `DEFRAG_IDLE_SECONDS=N` after N seconds ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.6.0/README.md#configuration)).
+- The Python server still runs and answers under `/api`. The page does not use it and "About" does not name it. To offer its engines again, add `{ "id": "python", "label": "Python", "base": "/api" }` to `apis` in `config/config.json`.
+- Still open, as in 0.5.0: if Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). A site behind a proxy that ends TLS is not affected.
+- The library `regexp2` in the same Caddy has a published fault as well ([GHSA-v7h7-2qgc-qrhh](https://github.com/advisories/GHSA-v7h7-2qgc-qrhh)). The site does not use the function that needs it.
+
+| Component | Version |
+|---|---|
+| Page | [gomoku-web 0.4.0](https://github.com/dominik-skorka/gomoku-web/releases/tag/v0.4.0) |
+| Python server | [gomoku 0.7.1](https://github.com/dominik-skorka/gomoku/releases/tag/v0.7.1) |
+| Rust server | [gomoku-rs 0.2.1](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.2.1) |
+
+To start it (needs Docker with Compose, on `linux/amd64`):
+
+```bash
+git clone --branch v0.6.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.6.0
+cd gomoku-0.6.0
+docker compose up -d
+```
+
+Then open <http://localhost:8080>.
+
 ## 0.5.0 - 2026-12-30
 
 A new version of the page. The levels and the way the engines play did not change.
