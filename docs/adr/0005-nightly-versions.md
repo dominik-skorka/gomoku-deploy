@@ -28,14 +28,19 @@ For the hour:
 
 ## Decision
 
-Option A in both.
+Option A in both.  Since 2026-12-29 also option C for the hour, by Dominik's
+decision in #72: a scheduled task of the project, which needs no new service or
+token, starts the workflow by hand at 22:02 in Warsaw.  The hourly runs stay as
+the reserve, for example when the task cannot run.
 
 - The number is `X.Y.Z-nightly.YYYYMMDDTHHMM`: the next expected version and the
   minute in Warsaw in which this one was composed (#78).  After midnight that is
   already the next day; the version still counts for the evening before.  With
   `T`, because SemVer allows no part such as `.0013`.  The number had only the
   day at first, and that form is still read.  Each component is at its newest commit that has an
-  image, so whose own checks have passed.
+  image, so whose own checks have passed.  An image that its CI has published,
+  but the registry does not show, stops the version: a component must not be
+  older without a word (#114).
 - The commit has `main` as its parent and is on no branch for long; its tag
   keeps it.
 - Dominik's consent to publish is a standing one.  It does not cover a
@@ -57,7 +62,7 @@ Option A in both.
 - A tag can no longer be relied on for ever if it is a nightly one.  Its name is
   never used again: GitHub does not allow that for an immutable release.
 - An evening has no version if nothing changed that the website runs, or if
-  the checks failed twice.
+  two scheduled runs failed, be it a check or an image that the registry hides.
 - A second try has a number of its own.  So the image of the edge can have a
   number for which there is no release, if publishing failed after that step.
 - A change that is merged after 22:00 may still get into that evening's version.
@@ -68,5 +73,5 @@ Option A in both.
 - `scripts/test_nightly.sh` tries the hours, the composition, publishing and
   the clean-up with a registry in a container and a fake `gh`.
 - The job `hosted` starts the site from such a file alone.
-- The delay after 22:00 is measured on the first seven evenings (#72).  Over two
-  hours in the median, option C for the hour is proposed.
+- The delay of the hourly runs after 22:00 is measured on the first seven
+  evenings (#72).

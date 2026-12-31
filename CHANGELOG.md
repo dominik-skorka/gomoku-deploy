@@ -2,6 +2,44 @@
 
 What changes on the website, newest version first: first what a player notices, then the versions of the components. A version has a section `## X.Y.Z - YYYY-MM-DD`, written by the pull request that releases it; its text becomes the text of the [GitHub Release](https://github.com/dominik-skorka/gomoku-deploy/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.7.0 - 2026-12-31
+
+"Medium" is easier. In Chrome and Edge you choose where a game is saved.
+
+**Before you update:**
+
+- If you changed `config/config.json` and want the easier "Medium", make your changes in the new file. With the old one "Medium" plays as in 0.6.0, although its hint says "one move ahead".
+
+For players:
+
+- "Medium" is easier: it looks one move ahead instead of two and considers fewer moves. "Easy", "Hard" and "Master" play as before. A "Medium" that you changed in this browser stays as you set it.
+- "Save game" asks for the folder and the name of the file, and "Load game" opens in the folder that was used last. This works in Chrome and Edge, over HTTPS or on localhost. Elsewhere, as in Safari and Firefox, the game is downloaded as before.
+- Buttons and options under the mouse are highlighted, also in windows such as "New game".
+- With the theme "System" on a dark device the stopped clock, the error texts and the red buttons under the mouse have the right colours.
+
+For those who run the site:
+
+- A snapshot version with the newest state of all components can be published for tests at any hour, as a pre-release like the nightly versions ([README](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.7.0/README.md#try-the-newest-changes)). It is not meant for a public site.
+- `scripts/measure_levels.sh` measures how far apart the levels in `config/config.json` are, if all play on the Rust server ([docs/LEVELS.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.7.0/docs/LEVELS.md)). In these measurements "Master" was not measurably stronger than "Hard".
+- Still open, as in 0.6.0: if Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). A site behind a proxy that ends TLS is not affected.
+- The library `regexp2` in the same Caddy has a published fault as well ([GHSA-v7h7-2qgc-qrhh](https://github.com/advisories/GHSA-v7h7-2qgc-qrhh)). The site does not use the function that needs it.
+
+| Component | Version |
+|---|---|
+| Page | [gomoku-web 0.5.0](https://github.com/dominik-skorka/gomoku-web/releases/tag/v0.5.0) |
+| Python server | [gomoku 0.7.1](https://github.com/dominik-skorka/gomoku/releases/tag/v0.7.1) |
+| Rust server | [gomoku-rs 0.2.1](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.2.1) |
+
+To start it (needs Docker with Compose, on `linux/amd64`):
+
+```bash
+git clone --branch v0.7.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.7.0
+cd gomoku-0.7.0
+docker compose up -d
+```
+
+Then open <http://localhost:8080>.
+
 ## 0.6.0 - 2026-12-31
 
 The page shows the result of a game in a window, has a choice of language, and offers only the engines of the Rust server. The four levels play as before.
