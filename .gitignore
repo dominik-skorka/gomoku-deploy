@@ -5,3 +5,7 @@ compose.ca.yaml
 # The browser check.
 node_modules/
 screenshots/
+# The test report (scripts/test_report.py) and what it is made from.
+results/
+report/
+checks/

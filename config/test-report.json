@@ -1,0 +1,13 @@
+{
+  "version": "0.8.0",
+  "manual": [],
+  "known_problems": [],
+  "irrelevant": [],
+  "not_tested": [
+    "Safari and WebKit, and Firefox",
+    "A real phone",
+    "A screen reader",
+    "linux/arm64",
+    "Load by many players at once"
+  ]
+}

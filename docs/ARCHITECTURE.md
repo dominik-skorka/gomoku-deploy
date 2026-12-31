@@ -239,6 +239,9 @@ themselves: the last job of their CI calls the action
   images they are all that a deployment needs.  GitHub keeps such a release as
   a draft until the files are there: an immutable release takes no files afterwards.  A run that was stopped
   leaves the draft, and the next one replaces it.
+- A full release of the website also has a test report, `test-report.md` and
+  `test-results.zip`, made by the job `report`.  It stops a release that it rejects:
+  [ADR 0007](adr/0007-test-report.md).
 - Only here may an ordinary pull request change the version, and only to the
   next `X.Y.Z-dev`, which is never published, or by a revert back from it.
 

@@ -87,6 +87,7 @@ the published images (`linux/amd64`), without a login.
 | `compose.https.yaml` | [The site on the internet](#on-the-internet) from one machine, with a certificate |
 | `compose.dev.yaml` | Publishes the port of the server for development |
 | `config/config.json` | The servers and levels the page offers |
+| `config/test-report.json` | What was tested by hand, known problems and what was not tested, for the [test report](docs/adr/0007-test-report.md) of a release |
 | `deploy/edge/` | Proxy: routes, TLS, load balancing, security headers; and its image for hosts that run images only |
 | `deploy/hosts/`, `scripts/deploy.sh` | [Deployment](docs/DEPLOYMENT.md) of a published version to a host |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
@@ -98,7 +99,9 @@ the published images (`linux/amd64`), without a login.
 
 Every version has a tag and a
 [release](https://github.com/dominik-skorka/gomoku-deploy/releases) with its
-manifest.  A clone of the tag starts exactly the images of that version:
+manifest.  From 0.8.0 on a full version also has `test-report.md`: what was
+tested, known problems and what nobody tested; `test-results.zip` has every
+single test.  A clone of the tag starts exactly the images of that version:
 
 ```bash
 git clone --branch v0.2.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.2.0
