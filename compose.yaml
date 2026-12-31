@@ -43,8 +43,7 @@ services:
     # No published port: only the edge can reach the engine (which is also
     # why the API may trust X-Forwarded-For).
 
-  # The same API in Rust; the page offers its engines beside those of `api`
-  # (config/config.json).
+  # The same API in Rust: the server that the page offers (config/config.json).
   api-rust:
     <<: *restart
     image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:13dd57e7f57fd6ba8b1c7fad49f6f3a87e37d8f9a893f477d39e355d8e4b7cc1
@@ -97,8 +96,8 @@ services:
     tmpfs:
       - /data:uid=1000,gid=1000
     depends_on:
-      # Not `healthy`: without this server the site works, only without its
-      # engines.  The levels of config/config.json play on the other one.
+      # Not `healthy`: the page does not offer this server, so the site works
+      # without it.
       api:
         condition: service_started
       api-rust:

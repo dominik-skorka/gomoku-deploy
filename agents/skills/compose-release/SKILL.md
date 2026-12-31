@@ -38,7 +38,7 @@ The image of the edge, `gomoku-edge`, belongs to the product and gets its versio
    - `config/release.json`: `version` and `date`;
    - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release;
    - `config/changelog.json`: a first entry with the same version and date, and in `changes` what a player notices, as short plain texts in English and Polish, the same changes in both. Take them from the player part of `CHANGELOG.md`, never more than it says. Remove the entry of an earlier pre-release of this version.
-7. Run the checks of P3 on the images named by digest; do not test a local build instead. `scripts/check_play.sh` compares "About" with the manifest and plays on both servers; open its screenshot `about.png` and check that it names the new versions.
+7. Run the checks of P3 on the images named by digest; do not test a local build instead. `scripts/check_play.sh` compares "About" with the manifest and plays on the servers that the page offers; open its screenshot `about.png` and check that it names the new versions of the page and of these servers. The others are not in "About": `scripts/check_site.sh` checks their commit.
 8. Open a Draft PR `chore(release): vX.Y.Z` with the table of step 2, the comparison link of every changed component, the evidence and known problems. Run `verify-change` and the independent review: this PR changes what runs.
 
 ## Output

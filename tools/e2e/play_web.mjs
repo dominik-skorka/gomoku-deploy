@@ -378,8 +378,10 @@ async function checkRemovedServer(page, moves, { config, servers, texts }) {
   for (const { base } of servers) {
     engines.push(...(await getJson(new URL(`${base}/v1/brains`.slice(1), site))).brains.map(({ name }) => name));
   }
-  const options = await algorithm.locator("option").evaluateAll((all) => all.map(({ value }) => value.split("/").at(-1)));
-  assert.deepEqual(options.sort(), engines.sort());
+  // Until a server answers, the page lists only the engine of the level.
+  const options = () =>
+    algorithm.locator("option").evaluateAll((all) => all.map(({ value }) => value.split("/").at(-1)).sort());
+  await expect.poll(options).toEqual(engines.sort());
   await screenshot(page, "removed-server");
   await dialog.getByRole("button", { name: "Close" }).click();
 
