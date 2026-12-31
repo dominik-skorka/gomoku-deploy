@@ -57,24 +57,35 @@ if [ -n "$started" ]; then
 fi
 get() { curl --silent --show-error --fail --max-time 30 --retry 10 --retry-delay 1 --retry-all-errors "$site$1"; }
 
-api=/api-rust
 expected="gomoku-rs at $(revision api-rust gomoku-rs)"
-actual=$(get "$api/v1/brains/alphabeta/settings" | jq --raw-output '.engine | "\(.name) at \(.revision)"')
-[ "$actual" = "$expected" ] || fail "$api is '$actual', expected '$expected'"
-echo "ok    $api is $actual"
+actual=$(get /v1/brains/alphabeta/settings | jq --raw-output '.engine | "\(.name) at \(.revision)"')
+[ "$actual" = "$expected" ] || fail "/v1 is '$actual', expected '$expected'"
+echo "ok    /v1 is $actual"
 
 body='{"board": {"size": 9}, "side_to_move": 1, "brain": "alphabeta"}'
 curl --silent --show-error --fail --max-time 30 --header 'Content-Type: application/json' \
-  --data "$body" "$site$api/v1/move" | jq --exit-status '.move | has("row") and has("col")' >/dev/null ||
-  fail "$api does not answer a move"
-echo "ok    $api answers a move"
+  --data "$body" "$site/v1/move" | jq --exit-status '.move | has("row") and has("col")' >/dev/null ||
+  fail "/v1 does not answer a move"
+echo "ok    /v1 answers a move"
+
+# The path that the server names is the one that a client can use.
+get /versions | jq --exit-status 'any(.versions[]; .path == "/v1")' >/dev/null || fail "/versions does not name /v1"
+get /v1/openapi.json | jq --exit-status '.paths | has("/v1/move")' >/dev/null || fail "/v1/openapi.json does not name /v1/move"
+echo "ok    /versions and the OpenAPI document name the paths of the site"
+
+# The public form closes it.
+if [ -n "$started" ] && [ "$(jq --raw-output '.services.edge.environment.SITE_FORM // "local"' <<<"$compose")" = local ]; then
+  actual=$(curl --silent --show-error --max-time 30 "$site/v2/brains" | jq --raw-output .code)
+  [ "$actual" = unsupported_version ] || fail "/v2/brains answers with the code '$actual', expected 'unsupported_version'"
+  echo "ok    /v2 is an unsupported version"
+fi
 
 # Without its rule in the Caddyfile the page would answer, with status 200.
-for route in /api/v1/brains /api/v1/move; do
+for route in /api/v1/brains /api-rust/v1/brains /api-rust/v1/move; do
   actual=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "$site$route")
   [ "$actual" = 404 ] || fail "$route answers with status $actual, expected 404"
 done
-echo "ok    nothing answers under /api"
+echo "ok    nothing answers under /api and /api-rust"
 
 # The page keeps the first 12 characters.
 expected=$(revision web gomoku-web)

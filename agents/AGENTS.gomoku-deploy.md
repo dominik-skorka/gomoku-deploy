@@ -54,7 +54,7 @@ After publishing, check in addition that `release.json` and `config.json` attach
 - A PR that changes a pinned commit lists what the component changed since the old one (link to the comparison on GitHub).
 - If a new page breaks `tools/e2e/play_web.mjs` only because its texts or roles changed, change the script in the same PR. Never loosen a check of the rules, the board or the API to get green.
 - The format of `config.json` belongs to `gomoku-web` (ADR-7 and ADR-8 there). A new field needs a pinned page that knows it.
-- The site must run from images and environment variables alone (ADR 0003): what a host needs to change is a variable with the laptop's value as default. The public form opens only the API routes that the page uses.
+- The site must run from images and environment variables alone (ADR 0003): what a host needs to change is a variable with the laptop's value as default. The public form opens only the API routes listed in ADR 0007.
 - Only the edge publishes a port.
 - A change of the services, or of the addresses in `config.json`, cuts the way back: `scripts/deploy.sh` then refuses older versions, and `scripts/go_back.sh` deploys them. `scripts/test_deploy.sh` has to try both ways over that change.
 - Images of other projects have a version tag and a digest, actions a commit SHA. No secrets: tokens belong in `.env`, which Git ignores.

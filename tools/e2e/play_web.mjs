@@ -42,7 +42,11 @@ const BLACK = 1;
 const WHITE = 2;
 
 /** The servers of the site by component; the page may offer only some of them. */
-const SERVERS = { "gomoku-rs": "/api-rust" };
+const SERVERS = { "gomoku-rs": "/" };
+
+// `/` is the page's own origin: `${"/"}/v1` would be another host.
+const prefix = (base) => base.replace(/\/$/, "");
+const address = (base) => prefix(new URL(base, site).href);
 
 const requestMove = (api, body) =>
   fetch(`${api}/v1/move`, {
@@ -186,7 +190,7 @@ function wins(grid, { row, col }) {
 }
 
 const assertServer = ({ pathname }, level) =>
-  assert.equal(pathname, `${level.server.base}/v1/move`, "another server was asked");
+  assert.equal(pathname, `${prefix(level.server.base)}/v1/move`, "another server was asked");
 
 /**
  * From now on closes the window at the end of a game when it is in the way.
@@ -336,7 +340,7 @@ async function checkAbout(page, servers) {
   const built = JSON.parse(process.env.BUILT_REVISIONS || "{}");
   const rows = [["Page", "gomoku-web"]];
   for (const { base, label } of servers) {
-    const api = new URL(base, site).href;
+    const api = address(base);
     const [{ name }] = (await getJson(`${api}/v1/brains`)).brains;
     const { engine } = await getJson(`${api}/v1/brains/${name}/settings`);
     rows.push([`${label} server`, engine.name]);
@@ -392,7 +396,7 @@ async function checkRemovedServer(page, moves, { config, servers, texts }) {
   // Only the engines of the offered servers.
   const engines = [];
   for (const { base } of servers) {
-    engines.push(...(await getJson(new URL(`${base}/v1/brains`.slice(1), site))).brains.map(({ name }) => name));
+    engines.push(...(await getJson(`${address(base)}/v1/brains`)).brains.map(({ name }) => name));
   }
   // Until a server answers, the page lists only the engine of the level.
   const options = () =>
@@ -449,7 +453,7 @@ async function levelsOnAllServers() {
   const page = { ...config, defaultLevel: levels[0].id, levels };
   const played = levels.map((level) => {
     const server = config.apis.find(({ id }) => id === level.api);
-    return { ...level, server, api: new URL(server.base, site).href };
+    return { ...level, server, api: address(server.base) };
   });
   return { config: page, shipped: { config, servers: config.apis, texts }, servers: config.apis, levels: played };
 }

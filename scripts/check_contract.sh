@@ -40,7 +40,7 @@ else
 fi
 
 site=http://localhost:$(jq --raw-output '.services.edge.ports[0].published' <<<"$compose")
-get server "$site/api-rust/v1/openapi.json" || fail "/api-rust does not serve its contract"
+get server "$site/v1/openapi.json" || fail "the server does not serve its contract"
 
 # Without this a route missing on both sides would be no difference.
 for route in "${routes[@]}"; do
@@ -61,5 +61,5 @@ LEVELS
 report=$(docker run --rm --volume "$documents:/documents:ro" "$oasdiff" breaking \
   /documents/page.json /documents/server.json --match-path "^($pattern)\$" \
   --severity-levels /documents/levels --fail-on ERR 2>&1) ||
-  fail "/api-rust does not serve what the page was built for: $report"
-echo "ok    /api-rust serves what the page was built for"
+  fail "the server does not serve what the page was built for: $report"
+echo "ok    the server serves what the page was built for"

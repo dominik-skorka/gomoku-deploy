@@ -43,6 +43,8 @@ Option A.
 
 ## Consequences
 
+- The open routes are no longer only those of the page: see
+  [ADR 0007](0007-public-api.md).
 - A page that calls a new API route, or has another inline script, needs a
   change of the Caddyfile together with its new commit.  CI notices both.
 - Caddy's digest is in three files; `scripts/check_release.sh` compares them.
