@@ -16,7 +16,7 @@ cores; the progress is on the screen, the report in the file.  For a quick look
 at one pair:
 
 ```bash
-scripts/measure_levels.sh --pair medium/reference-2 --games 40
+scripts/measure_levels.sh --pair hard/medium --games 40
 ```
 
 `--seed 2` plays other openings.  The engines play with the settings of the
@@ -49,7 +49,8 @@ Settings that they do not name come from `gomoku.toml`.  So results can be
 compared only for the same commit of gomoku-rs, which the report names: after a
 new one, measure the old levels again too.
 
-A new Medium is compared with `reference-2`, before and after the change.
+A new Medium is compared with `reference-2`, before and after the change.  Medium
+now has the settings of `reference-2` itself, so that match ends 50% by design.
 
 ## Limits
 
@@ -89,7 +90,28 @@ they tell "about half" from "almost never", but not 45% from 55%.
 
 ## Results
 
-### Baseline, 2026-12-31
+### Easier Medium, 2026-12-31
+
+Medium is now `alphabeta` depth 1 without any search for forced wins and with 5
+candidate moves ([#99](https://github.com/dominik-skorka/gomoku-deploy/issues/99)).
+Easy, Hard and Master are unchanged.  gomoku-rs 0.2.1 (`f829069`), 200 games per
+pair and seed, on the same kind of computer as the baseline:
+
+| Pair (A/B) | Seed | A won | B won | Drawn | Score of A (95% interval) | Elo A - B (95% interval) | ms per move, A / B |
+|---|---|---|---|---|---|---|---|
+| medium/easy | 1 | 189 | 10 | 1 | 94.8% (91% to 98.5%) | +503 (+402 to +726) | 1 / 39 |
+| hard/medium | 1 | 183 | 17 | 0 | 91.5% (87.4% to 95.6%) | +413 (+337 to +534) | 152 / 0 |
+| medium/easy | 2 | 185 | 14 | 1 | 92.8% (88.9% to 96.6%) | +443 (+361 to +581) | 1 / 35 |
+| hard/medium | 2 | 184 | 16 | 0 | 92% (88% to 96%) | +424 (+346 to +552) | 202 / 0 |
+
+- The new Medium is weaker than the old one, against which it won 66 of 400 games
+  (medium/reference-2 in the baseline).
+- It is still clearly above Easy, which won 24 of 400 games.
+- Hard won 367 of 400 games against it, 345 of 400 against the old one.
+- Dominik played against it and found the level right.  The number of games and
+  the score were not recorded, so the share of games that he wins is not known.
+
+### Baseline, 2026-12-31, before the easier Medium
 
 The levels of the website 0.6.0-dev: easy = `negamax` depth 2, medium =
 `alphabeta` depth 2 with `vcf_depth` 0, hard = `alphabeta`, master = `threat`.
@@ -131,5 +153,6 @@ medium/easy over the reference engines: about 742 Elo (sum of the three steps, a
   tens of Elo could still be there.
 - The two runs differ by up to 160 Elo for Medium against Easy and by about 50 at
   most for the other pairs, always within the intervals.
-- Medium has `vcf_depth` 0 but takes `qs_vcf_depth` 6 and `threat_extensions` 2
-  from `gomoku.toml`, so it still looks for forced wins at the end of each line.
+- The Medium of that time had `vcf_depth` 0 but took `qs_vcf_depth` 6 and
+  `threat_extensions` 2 from `gomoku.toml`, so it still looked for forced wins at
+  the end of each line.
