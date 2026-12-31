@@ -23,6 +23,7 @@ cd "$(dirname "$0")/.."
 [[ $# = 2 && $1 =~ ^[a-z0-9-]+$ && $2 =~ ^($RELEASED|$FOR_TESTS)$ ]] || fail "usage: scripts/deploy.sh HOST VERSION, such as runner 0.2.0"
 version=$2 host=deploy/hosts/$1.sh
 again="scripts/deploy.sh $1"
+back="scripts/go_back.sh $1" # works for a version with other services too
 [ -x "$host" ] || fail "there is no host $1 in deploy/hosts"
 # The tests put their own here.
 RELEASES=${GOMOKU_TEST_RELEASES:-https://github.com/dominik-skorka/gomoku-deploy/releases/download}
@@ -98,7 +99,7 @@ echo "      $url shows ${before:-no version}, now ${order[*]}"
 changed=()
 broken() {
   echo "Changed to v$version: ${changed[*]:-nothing}.  To repair it, run '$again $version' again." >&2
-  [ -z "$before" ] || [ "$before" = "$version" ] || echo "To go back: $again $before" >&2
+  [ -z "$before" ] || [ "$before" = "$version" ] || echo "To go back: $back $before" >&2
   fail "$1"
 }
 for service in "${order[@]}"; do

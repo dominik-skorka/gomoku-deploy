@@ -114,7 +114,7 @@ expect ok 0.2.0-beta.1 "shows 0.2.0, now edge web api-rust" "runs v0.2.0-beta.1"
 shown 0.2.0-beta.1
 
 name="a server that does not start"
-expect fail 0.2.2 "api-rust does not start" "no server" "Changed to v0.2.2: nothing" "To go back: scripts/deploy.sh runner 0.2.0-beta.1"
+expect fail 0.2.2 "api-rust does not start" "no server" "Changed to v0.2.2: nothing" "To go back: scripts/go_back.sh runner 0.2.0-beta.1"
 name="the version before repairs it"
 expect ok 0.2.0-beta.1 "runs v0.2.0-beta.1"
 name="a page that does not start"

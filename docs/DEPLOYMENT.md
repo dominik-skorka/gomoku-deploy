@@ -89,6 +89,10 @@ It adds the settings that only it knows: for `edge` the addresses of the
 services and `TRUSTED_PROXIES`, for `api-rust` `GOMOKU_API__TRUSTED_PROXIES` if
 the edge is not in a private network.  Only the edge gets a public address.
 
+To go back to a version up to 0.7.0, its scripts also call `start api`, for the
+Python server.  So `start` takes any name of a service, and tells the edge the
+address of that one in `API_HOST` and `API_PORT` if it is not `api:8000`.
+
 Then add the name to the options in `.github/workflows/deploy.yml`, and in the
 [settings of the repository](https://github.com/dominik-skorka/gomoku-deploy/settings/environments)
 an environment of the same name: Dominik as required reviewer, only the branch

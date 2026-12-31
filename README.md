@@ -133,10 +133,11 @@ changed there.  For that, use a clone of this repository:
 ```bash
 git fetch --prune --prune-tags origin
 git checkout "$(git tag --list 'v*-nightly.*' 'v*-snapshot.*' --sort=-creatordate | head -n 1)"
-docker compose up -d
+docker compose up -d --remove-orphans
 ```
 
-The first command also removes tags that exist only in your clone, the deleted
+`--remove-orphans` stops services that the version does not have.  The first
+command also removes tags that exist only in your clone, the deleted
 versions among them.
 
 The number ends in the day and the time in Warsaw at which the version was put
@@ -145,7 +146,7 @@ release is deleted after 7 days, so do not build on it.  To go back, in a clone:
 
 ```bash
 git checkout main
-docker compose up -d
+docker compose up -d --remove-orphans
 ```
 
 ## Take a newer version of a component
