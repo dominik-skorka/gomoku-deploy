@@ -1,5 +1,18 @@
 {
   "versions": [
+    { "version": "0.6.0", "date": "2026-12-31", "changes": {
+      "en": ["At the end of a game a window says who won and how, and who played whom.",
+             "\"Rematch\" starts the same game with the colours swapped.",
+             "A menu with a globe at the top changes the language: English or Polish, or as in the browser.",
+             "The page no longer offers the Python engines. A level of your own that plays on the Python server is hidden, not deleted.",
+             "The start screen no longer turns into a disk being defragmented when it is left idle.",
+             "On the home screen of an iPhone the page has the Gomoku icon. If you added it before, remove it and add it again."],
+      "pl": ["Po zakończeniu partii okno pokazuje, kto i jak wygrał oraz kto z kim grał.",
+             "„Rewanż” zaczyna taką samą partię z zamienionymi kolorami.",
+             "Menu z globusem na górze zmienia język: angielski, polski albo taki jak w przeglądarce.",
+             "Strona nie oferuje już silników w Pythonie. Własny poziom, który gra na serwerze Python, jest ukryty, a nie usunięty.",
+             "Ekran startowy pozostawiony bez ruchu nie zmienia się już w defragmentację dysku.",
+             "Na ekranie głównym iPhone'a strona ma ikonę Gomoku. Jeśli strona już tam jest, usuń ją i dodaj ponownie."] } },
     { "version": "0.5.0", "date": "2026-12-30", "changes": {
       "en": ["\"About\" has a second tab, \"Changelog\", with the changes of each version.",
              "Before the first game a click or tap on the board opens \"New game\".",
