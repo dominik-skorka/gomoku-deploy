@@ -56,6 +56,8 @@ jobs:
         run: scripts/test_release.sh
       - name: The script for nightly versions
         run: scripts/test_nightly.sh
+      - name: The script for the test report
+        run: scripts/test_test_report.py
       - name: The script that measures the levels
         run: scripts/test_levels.sh
       - run: shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
@@ -72,24 +74,28 @@ jobs:
     name: site
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash # with `pipefail`: a check stays failed when `tee` keeps what it says
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.commit }} # empty: that of the event
+      - run: mkdir checks
       - run: docker compose pull --quiet
-      - run: scripts/check_site.sh
+      - run: scripts/check_site.sh 2>&1 | tee checks/site.log
       - name: An edited configuration is served without a restart
         run: |
           before=$(docker compose ps --quiet edge)
           # A value: check_site.sh compares the content, so white space would prove nothing.
           edited=$(jq '.defaultLevel = "edited"' config/config.json)
           echo "$edited" >config/config.json
-          scripts/check_site.sh
+          scripts/check_site.sh 2>&1 | tee checks/changed-config.log
           [ "$(docker compose ps --quiet edge)" = "$before" ]
           git checkout config/config.json
       - name: The server serves what the page was built for
-        run: scripts/check_contract.sh
+        run: scripts/check_contract.sh 2>&1 | tee checks/contract.log
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: tools/e2e/package.json
@@ -104,7 +110,16 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
       - name: Play in the browser on the servers that the page offers
-        run: scripts/check_play.sh
+        run: scripts/check_play.sh 2>&1 | tee checks/play.log
+      # For the job `report`.
+      - name: Save what the checks said
+        if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-site
+          path: checks
+          if-no-files-found: ignore
+          overwrite: true # by a rerun
       - name: Screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,11 +136,15 @@ jobs:
     name: hosted
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash # with `pipefail`: a check stays failed when `tee` keeps what it says
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.commit }} # empty: that of the event
+      - run: mkdir checks
       - run: docker compose pull --quiet api-rust web edge
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -140,7 +159,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
-      - run: scripts/check_hosted.sh
+      - run: scripts/check_hosted.sh 2>&1 | tee checks/hosted.log
         env:
           REVISION: ${{ inputs.commit || github.sha }}
       # The image that the site was checked with, for the job publish-image.
@@ -166,7 +185,7 @@ jobs:
           alone=$(mktemp -d)
           scripts/standalone.sh gomoku-edge:local >"$alone/gomoku.yaml"
           docker compose --project-directory "$alone" --file "$alone/gomoku.yaml" up --detach --wait --wait-timeout 120 --quiet-pull
-          scripts/check_site.sh http://localhost:8090
+          scripts/check_site.sh http://localhost:8090 2>&1 | tee checks/one-file.log
           docker compose --file "$alone/gomoku.yaml" down
       - name: A machine that gets its own certificate
         env:
@@ -187,8 +206,17 @@ jobs:
           docker compose pull --quiet
           docker compose up --detach --wait --wait-timeout 120
           docker compose cp edge:/data/caddy/pki/authorities/local/root.crt /tmp/root.crt
-          CURL_CA_BUNDLE=/tmp/root.crt scripts/check_site.sh https://localhost
+          CURL_CA_BUNDLE=/tmp/root.crt scripts/check_site.sh https://localhost 2>&1 | tee checks/certificate.log
           curl --silent --head http://localhost/ | grep --ignore-case '^location: https://localhost/'
+      # For the job `report`.
+      - name: Save what the checks said
+        if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-hosted
+          path: checks
+          if-no-files-found: ignore
+          overwrite: true # by a rerun
       - name: Logs
         if: failure()
         env:
@@ -201,6 +229,9 @@ jobs:
     name: source
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash # with `pipefail`: a check stays failed when `tee` keeps what it says
     env:
       COMPOSE_FILE: compose.yaml:compose.build.yaml
     steps:
@@ -208,8 +239,18 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.commit }} # empty: that of the event
+      - run: mkdir checks
       - run: docker compose build
-      - run: scripts/check_site.sh
+      - run: scripts/check_site.sh 2>&1 | tee checks/source.log
+      # For the job `report`.
+      - name: Save what the checks said
+        if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-source
+          path: checks
+          if-no-files-found: ignore
+          overwrite: true # by a rerun
       - name: Logs
         if: failure()
         run: docker compose logs --no-color
@@ -219,12 +260,25 @@ jobs:
     name: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash # with `pipefail`: a check stays failed when `tee` keeps what it says
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.commit }} # empty: that of the event
-      - run: scripts/test_deploy.sh
+      - run: mkdir checks
+      - run: scripts/test_deploy.sh 2>&1 | tee checks/deploy.log
+      # For the job `report`.
+      - name: Save what the checks said
+        if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-deploy
+          path: checks
+          if-no-files-found: ignore
+          overwrite: true # by a rerun
 
   # Keeps the image of the edge of every commit, for the releases.
   publish-image:
@@ -245,10 +299,81 @@ jobs:
           mode: publish
           image: ghcr.io/dominik-skorka/gomoku-edge
 
+  # The test report of a full release (docs/adr/0008-test-report.md): a preview
+  # in its pull request, the files for the release on `main`.  Ends at once for
+  # everything else.
+  report:
+    name: report
+    needs: [config, site, hosted, source, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.title.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.commit }} # empty: that of the event
+      # Asked now: a job that is run again keeps the title of its first run.
+      - name: Only for a full release
+        id: title
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: |
+          case $GITHUB_EVENT_NAME in
+            pull_request) title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST" --jq .title) ;;
+            push) title=$(git log -1 --format=%s) ;;
+            *) title= ;;
+          esac
+          if [[ $title =~ ^chore\(release\):\ v([0-9]+\.[0-9]+\.[0-9]+)(\ |$) ]]; then
+            echo "version=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
+          fi
+      # Only the pull request compares the open bugs.
+      - name: The pull request passed this job
+        if: steps.title.outputs.version && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check_preview.sh "$GITHUB_SHA"
+      - name: What the checks said
+        if: steps.title.outputs.version
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: checks-*
+          path: results/website
+          merge-multiple: true
+      - name: The results of the components, the scans and the open bugs
+        if: steps.title.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/report_inputs.sh results
+      # Dominik accepts the preview.  A bug reported after that does not change it.
+      - name: Make the report
+        if: steps.title.outputs.version
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          options=()
+          [ "$GITHUB_EVENT_NAME" != pull_request ] || options=(--issues --preview)
+          status=0
+          scripts/test_report.py --results results --output report --commit "$COMMIT" \
+            --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${options[@]}" || status=$?
+          [ ! -f report/test-report.md ] || cat report/test-report.md >>"$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Save the report
+        if: "!cancelled() && steps.title.outputs.version"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report
+          path: report
+          if-no-files-found: ignore
+          overwrite: true # by a rerun
+
   # Publishes a merged `chore(release): vX.Y.Z`; skips every other commit.
   release:
     name: release
-    needs: publish-image
+    needs: [publish-image, report]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -260,11 +385,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2 # the version is compared with the one before
+      - if: needs.report.outputs.version
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-report
       - uses: ./actions/component-release
         with:
           mode: publish
           image: ghcr.io/dominik-skorka/gomoku-edge
-          # All that scripts/deploy.sh needs to know of a version.
+          # All that scripts/deploy.sh needs to know of a version, and the test
+          # report, which only a full version has.
           files: |
             config/release.json
             config/config.json
+            ${{ needs.report.outputs.version && 'test-report.md' }}
+            ${{ needs.report.outputs.version && 'test-results.zip' }}

@@ -37,13 +37,18 @@ The image of the edge, `gomoku-edge`, belongs to the product and gets its versio
    - each changed component with `scripts/pin.sh COMPONENT COMMIT`, which writes `config/release.json`, `compose.yaml` and `compose.build.yaml`. If it finds no image of the commit, stop. Run it again for a component whose commit was released after it was pinned;
    - `config/release.json`: `version` and `date`;
    - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release;
-   - `config/changelog.json`: a first entry with the same version and date, and in `changes` what a player notices, as short plain texts in English and Polish, the same changes in both. Take them from the player part of `CHANGELOG.md`, never more than it says. Remove the entry of an earlier pre-release of this version.
-7. Run the checks of P3 on the images named by digest; do not test a local build instead. `scripts/check_play.sh` compares "About" with the manifest and plays on the server; open its screenshot `about.png` and check that it names the new versions of the page and of the server.
-8. Open a Draft PR `chore(release): vX.Y.Z` with the table of step 2, the comparison link of every changed component, the evidence and known problems. Run `verify-change` and the independent review: this PR changes what runs.
+   - `config/changelog.json`: a first entry with the same version and date, and in `changes` what a player notices, as short plain texts in English and Polish, the same changes in both. Take them from the player part of `CHANGELOG.md`, never more than it says. Remove the entry of an earlier pre-release of this version;
+   - only for a full release, `config/test-report.json`: see step 7, and in the section of `CHANGELOG.md` a line of its own with the result and the link of the test report. `scripts/test_report.py` names the line it wants.
+7. Only for a full release, fill in `config/test-report.json` for this version (rules: `docs/adr/0008-test-report.md`):
+   - `manual`: one entry for each English text in `changes` of `config/changelog.json`, word for word; more entries for other changes. `result` is `passed` or `failed` with `who` and `date`, or `not tested` or `not needed` with a `reason`. Write `passed` only for what somebody said they tested; ask Dominik for what is missing, in one list of what to try;
+   - the open issues with the label `bug` in the components and here: each is in `known_problems` (`issue`, `effect` for the player, `plan`, `p1`: true if the website must not be published with it, as the ADR defines; name each problem and your value to Dominik), or in `irrelevant` with the reason. Add known problems without that label;
+   - `not_tested`: what nobody tested. Read the old list again instead of keeping it.
+8. Run the checks of P3 on the images named by digest; do not test a local build instead. `scripts/check_play.sh` compares "About" with the manifest and plays on the server; open its screenshot `about.png` and check that it names the new versions of the page and of the server.
+9. Open a Draft PR `chore(release): vX.Y.Z` with the table of step 2, the comparison link of every changed component, the evidence and known problems. The job `report` is not a required check, but on `main` nothing is published unless it passed at the last commit of the PR: wait for it, and after a rename of the PR rerun it. Every run on that commit counts: rerun a red one in its own run, do not close and reopen the PR. It shows the test report in the summary of its run: link it. Read it, and correct `config/test-report.json` or the line in `CHANGELOG.md` if it fails for them; never leave out a bug or a missing test to change the result. Run `verify-change` and the independent review: this PR changes what runs.
 
 ## Output
 
-- Report to Dominik in Polish: product version and kind, component table (old and new version), what a player notices with the Polish and English texts of `config/changelog.json`, known problems, PR link and head SHA.
+- Report to Dominik in Polish: product version and kind, component table (old and new version), what a player notices with the Polish and English texts of `config/changelog.json`, the result of the test report with its link and what was not tested by hand, known problems, PR link and head SHA.
 - One question: "Accept PR #N at <sha> and publish vX.Y.Z?"
 
 ## Stop
