@@ -1,24 +1,24 @@
 {
-  "version": "0.6.0",
+  "version": "0.6.1-snapshot.20261231T1201",
   "date": "2026-12-31",
   "components": {
     "gomoku": {
       "version": "0.7.1",
-      "commits_after": 0,
-      "revision": "b8a184d8f5350645ad101a1a6279f37db0681aa6",
-      "image": "ghcr.io/dominik-skorka/gomoku-api@sha256:6eb2d468295988b2ddce9717cc5d723aac445e0adf8e1e10ceb7733caeacd217"
+      "commits_after": 4,
+      "revision": "3b3b0bccebd75fbbc8f87c6c39113b2b54f8a214",
+      "image": "ghcr.io/dominik-skorka/gomoku-api@sha256:99bf02c7b6297eba4db917b81781e9d2ada720a063574f73b7ed43629b78bd75"
     },
     "gomoku-rs": {
       "version": "0.2.1",
-      "commits_after": 0,
-      "revision": "f829069dd241993e2487f5e95d1f4fe586517fec",
-      "image": "ghcr.io/dominik-skorka/gomoku-api-rust@sha256:13dd57e7f57fd6ba8b1c7fad49f6f3a87e37d8f9a893f477d39e355d8e4b7cc1"
+      "commits_after": 5,
+      "revision": "2cd84a341a0622d0d2bb0b3d9226921b01c3036d",
+      "image": "ghcr.io/dominik-skorka/gomoku-api-rust@sha256:b4a9a82496e1d6fea74f0a8cbda727b99cb2ca9ee424cb3dddf021da154a7181"
     },
     "gomoku-web": {
       "version": "0.4.0",
-      "commits_after": 0,
-      "revision": "d9f69f123b5176caf2a171126105fc2624262f8b",
-      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:758f501e68744afbd5440d21b757c2589e6286b97a7fe18614f2a3a304869dcb"
+      "commits_after": 1,
+      "revision": "49385ea02282c9f92fa6e28aedf7ae33f6494ad6",
+      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:62e8f3df092270c83ce5ab6defce3b8218b02873e59e0ff23c94166abc5ddbd3"
     }
   }
 }

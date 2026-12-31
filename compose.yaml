@@ -20,7 +20,7 @@ x-restart: &restart
 services:
   api:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-api@sha256:6eb2d468295988b2ddce9717cc5d723aac445e0adf8e1e10ceb7733caeacd217
+    image: ghcr.io/dominik-skorka/gomoku-api@sha256:99bf02c7b6297eba4db917b81781e9d2ada720a063574f73b7ed43629b78bd75
     environment:
       # The edge strips /api, so the interactive docs live at /api/docs.
       UVICORN_ROOT_PATH: /api
@@ -46,7 +46,7 @@ services:
   # The same API in Rust: the server that the page offers (config/config.json).
   api-rust:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:13dd57e7f57fd6ba8b1c7fad49f6f3a87e37d8f9a893f477d39e355d8e4b7cc1
+    image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:b4a9a82496e1d6fea74f0a8cbda727b99cb2ca9ee424cb3dddf021da154a7181
     environment:
       # The same limits as for `api`, counted by each server for itself.
       GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}
@@ -62,7 +62,7 @@ services:
 
   web:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-web@sha256:758f501e68744afbd5440d21b757c2589e6286b97a7fe18614f2a3a304869dcb
+    image: ghcr.io/dominik-skorka/gomoku-web@sha256:62e8f3df092270c83ce5ab6defce3b8218b02873e59e0ff23c94166abc5ddbd3
     # The texts are in the image; mount a directory over /srv/locales to
     # change them.
     labels:
