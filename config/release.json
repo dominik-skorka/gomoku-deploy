@@ -1,6 +1,6 @@
 {
-  "version": "0.8.0-dev",
-  "date": null,
+  "version": "0.8.0-nightly.20261231T2202",
+  "date": "2026-12-31",
   "components": {
     "gomoku-rs": {
       "version": "0.2.1",
@@ -10,9 +10,9 @@
     },
     "gomoku-web": {
       "version": "0.5.0",
-      "commits_after": 3,
-      "revision": "2d04b1352cc2da323caba678003076ae0e56cd55",
-      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:42fd852384fd29b1af6ec50b7a25b095a71d01a1702b2ec47c1ec181bb263064"
+      "commits_after": 4,
+      "revision": "f1d6ed1e0e7d084ccedb3a7d6a1a12073f39bfe3",
+      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:2bd2b4dcdd95501a402c3ac420364bfa2e941151679ab147b02f4e85bd9e601e"
     }
   }
 }
