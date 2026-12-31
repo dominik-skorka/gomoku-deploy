@@ -335,12 +335,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/check_preview.sh "$GITHUB_SHA"
-      # TEMPORARY: what the token of a job may read
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          scripts/check_preview.sh 56aa79f87d5ea5290811b1c308f352cdfecd4bc8 || true
-          gh api "repos/$GITHUB_REPOSITORY/commits/577d07189edbbcfa0183d45e22b1241437a917ee/check-runs?check_name=report&filter=latest" --jq '.check_runs[].conclusion'
       - name: What the checks said
         if: steps.title.outputs.version
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
