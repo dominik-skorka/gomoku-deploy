@@ -103,7 +103,6 @@ async function withPage(browser, config, name, run, allowed = []) {
   });
   try {
     const work = async () => {
-      await closeGameOver(page);
       await page.goto(site);
       return run(page, moves);
     };
@@ -174,7 +173,11 @@ function wins(grid, { row, col }) {
 const assertServer = ({ pathname }, level) =>
   assert.equal(pathname, `${level.server.base}/v1/move`, "another server was asked");
 
-/** Closes the window at the end of a game when it is in the way; versions of the page up to 0.3.0 do not have it. */
+/**
+ * From now on closes the window at the end of a game when it is in the way.
+ * Only for a game that is over: anywhere else the window is a fault.  Versions
+ * of the page up to 0.3.0 do not have it.
+ */
 const closeGameOver = (page) =>
   page.addLocatorHandler(page.getByRole("dialog", { name: "Game over" }), (dialog) =>
     dialog.getByRole("button", { name: "Show board" }).click(),
@@ -213,6 +216,7 @@ async function playGame(page, moves, level, colour) {
     else if (played === SIZE * SIZE) result = "Draw — the board is full";
   }
   await expect(page.getByTestId("game-status")).toHaveText(result);
+  await closeGameOver(page);
   await expect(page.getByTestId("stone")).toHaveCount(played);
   if (!result.startsWith("Draw")) assert((await page.getByTestId("winning-stone").count()) >= 5);
   await screenshot(page, `game-${level.id}`);
