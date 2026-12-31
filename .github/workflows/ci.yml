@@ -56,6 +56,8 @@ jobs:
         run: scripts/test_release.sh
       - name: The script for nightly versions
         run: scripts/test_nightly.sh
+      - name: The script that measures the levels
+        run: scripts/test_levels.sh
       - run: shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
       - name: The action that publishes releases
         run: actions/component-release/test.sh

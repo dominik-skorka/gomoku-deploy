@@ -58,6 +58,7 @@ between them is in the [changelog](CHANGELOG.md).
 | How do I write an engine? | [WRITING_A_BRAIN.md](https://github.com/dominik-skorka/gomoku/blob/master/docs/WRITING_A_BRAIN.md) of gomoku |
 | How is the Rust port built, and where may it differ from Python? | [ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/ARCHITECTURE.md) and [PARITY.md](https://github.com/dominik-skorka/gomoku-rs/blob/main/docs/PARITY.md) of gomoku-rs |
 | What does the REST API look like? | [Endpoints](https://github.com/dominik-skorka/gomoku/blob/master/packages/gomoku-fastapi/README.md#endpoints) in gomoku, the reference; its [OpenAPI document](https://github.com/dominik-skorka/gomoku-web/blob/main/openapi/v1.json) as the page uses it |
+| How far apart are the difficulty levels, and how is that measured? | [docs/LEVELS.md](docs/LEVELS.md) |
 | How does the page work? | [WEB_ARCHITECTURE.md](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md) of gomoku-web |
 | What is in a saved game? | [RECORDING.md](https://github.com/dominik-skorka/gomoku/blob/master/packages/gomoku/docs/RECORDING.md) of gomoku |
 | How do we work with coding agents? | `AGENTS.md` of this repository and of each component; its general part comes from [agents-config](https://github.com/dominik-skorka/agents-config) |
@@ -197,7 +198,7 @@ Edit `config/config.json` and refresh the browser: nothing has to be rebuilt.
 The format is described in
 [ADR-7 and ADR-8 of gomoku-web](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#decisions).
 "Export" in the page's level settings writes the levels of that browser as
-such a file.
+such a file.  How a changed level is measured: [docs/LEVELS.md](docs/LEVELS.md).
 
 The start screen can turn into a disk being defragmented when it is left idle.
 That is off by default.  To turn it on, after 30 s or after another time,
