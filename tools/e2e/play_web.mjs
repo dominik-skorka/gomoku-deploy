@@ -103,6 +103,7 @@ async function withPage(browser, config, name, run, allowed = []) {
   });
   try {
     const work = async () => {
+      await closeGameOver(page);
       await page.goto(site);
       return run(page, moves);
     };
@@ -172,6 +173,12 @@ function wins(grid, { row, col }) {
 
 const assertServer = ({ pathname }, level) =>
   assert.equal(pathname, `${level.server.base}/v1/move`, "another server was asked");
+
+/** Closes the window at the end of a game when it is in the way; versions of the page up to 0.3.0 do not have it. */
+const closeGameOver = (page) =>
+  page.addLocatorHandler(page.getByRole("dialog", { name: "Game over" }), (dialog) =>
+    dialog.getByRole("button", { name: "Show board" }).click(),
+  );
 
 /** A whole game on a level, human against computer, the human with `colour`. */
 async function playGame(page, moves, level, colour) {
