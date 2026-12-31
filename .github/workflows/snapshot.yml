@@ -1,0 +1,99 @@
+name: Snapshot
+
+# Publishes a snapshot version of the website on demand: the newest checked
+# state of all components, at any hour (docs/adr/0006-snapshot-versions.md).
+# Its jobs are those of nightly.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      rehearsal:
+        description: Compose and check a version, but publish nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time, and none is cancelled halfway.  Not the group of nightly.yml:
+# its hourly run would cancel a snapshot that waits.
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+env:
+  KIND: snapshot
+  REHEARSAL: ${{ inputs.rehearsal }}
+  DEFAULT_BRANCH: main
+  GH_TOKEN: ${{ github.token }}
+
+# Third-party actions are pinned to commit SHAs.
+jobs:
+  compose:
+    name: compose
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # a temporary branch
+    outputs:
+      day: ${{ steps.due.outputs.day }}
+      commit: ${{ steps.compose.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # with the tags
+      - id: due
+        run: scripts/nightly.sh due
+      - id: compose
+        if: steps.due.outputs.day
+        run: scripts/nightly.sh compose
+
+  # The same checks as for `main`.  Its jobs that write run only for a push;
+  # GitHub wants their permissions here all the same.
+  check:
+    name: check
+    needs: compose
+    if: needs.compose.outputs.commit
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ needs.compose.outputs.commit }}
+
+  publish:
+    name: publish
+    needs: [compose, check]
+    # `ci.yml` skips its own jobs that write.  Without a status function GitHub
+    # would skip this job because of them, although every check passed.
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.compose.outputs.commit && !inputs.rehearsal }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.compose.outputs.commit }}
+          fetch-depth: 0
+      - uses: ./actions/component-image
+        with:
+          mode: publish
+          image: ghcr.io/dominik-skorka/gomoku-edge
+          commit: ${{ needs.compose.outputs.commit }}
+      - run: scripts/nightly.sh publish
+
+  clean:
+    name: clean
+    needs: [compose, check, publish]
+    # Also after a failure: the temporary branch goes in any case.
+    if: always() && needs.compose.outputs.day
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/nightly.sh clean

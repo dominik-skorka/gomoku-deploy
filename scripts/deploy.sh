@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/components.sh
 
-[[ $# = 2 && $1 =~ ^[a-z0-9-]+$ && $2 =~ ^($RELEASED|$NIGHTLY)$ ]] || fail "usage: scripts/deploy.sh HOST VERSION, such as runner 0.2.0"
+[[ $# = 2 && $1 =~ ^[a-z0-9-]+$ && $2 =~ ^($RELEASED|$FOR_TESTS)$ ]] || fail "usage: scripts/deploy.sh HOST VERSION, such as runner 0.2.0"
 version=$2 host=deploy/hosts/$1.sh
 again="scripts/deploy.sh $1"
 [ -x "$host" ] || fail "there is no host $1 in deploy/hosts"

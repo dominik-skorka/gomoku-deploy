@@ -190,7 +190,7 @@ inline script, `scripts/check_site.sh` fails and names the new hash.
 
 | Component | Version source | Where to see it |
 |---|---|---|
-| Website | `version` in `config/release.json`; between releases the next one with `-dev`; `X.Y.Z-nightly.YYYYMMDDTHHMM` for a [nightly version](#nightly-versions) | "About", `GET /config/release.json` |
+| Website | `version` in `config/release.json`; between releases the next one with `-dev`; `X.Y.Z-nightly.YYYYMMDDTHHMM` for a [nightly version](#nightly-versions), `X.Y.Z-snapshot.YYYYMMDDTHHMM` for a [snapshot version](#snapshot-versions) | "About", `GET /config/release.json` |
 | Web | `package.json` of gomoku-web + commit | "About", `GET /version.json` |
 | API (server) | `packages/gomoku-fastapi/pyproject.toml` of gomoku | `info.version` in `GET /api/openapi.json` |
 | API (contract) | URL major version `v1` (AIP-185) | `API-Version` response header, `GET /api/versions` |
@@ -238,7 +238,8 @@ themselves: the last job of their CI calls the action
 - A merged pull request `chore(release): vX.Y.Z` becomes the tag and the GitHub
   Release of exactly that commit, after all other jobs passed.  Its text is the
   section of the version in `CHANGELOG.md`.
-- Nothing else publishes, except the [nightly versions](#nightly-versions).  A commit with such a title whose sources or changelog
+- Nothing else publishes, except the [nightly](#nightly-versions) and
+  [snapshot versions](#snapshot-versions).  A commit with such a title whose sources or changelog
   do not fit fails; it does not publish something similar.
 - On pull requests the action rejects a changed version under any other title,
   except the revert of a release that was not published.
@@ -275,14 +276,24 @@ steps (`scripts/nightly.sh`):
    without this repository.  `scripts/standalone.sh` makes the last one from
    `compose.yaml`, with the image of the edge in place of the mounted files.
    The text lists the commits since the last full release.
-5. `clean`: the temporary branch, and the releases and tags of nightly versions
-   older than 7 days.  The newest one stays until a full release follows it.
+5. `clean`: the temporary branch, and the releases and tags of nightly and
+   snapshot versions older than 7 days.  The newest one of each kind stays until a full
+   release follows it.
 
 A run started by hand is a rehearsal: it composes and checks, but publishes and
 deletes nothing, apart from its branch.  Without the mark at "rehearsal" it
 publishes at any hour, also after two failures, if something has changed.  Until
 22:00 it counts for the evening before, and an evening has only one version.
 To stop nightly versions, disable the workflow on its page.
+
+### Snapshot versions
+
+`.github/workflows/snapshot.yml` publishes the same on demand, at any hour and as
+often as wanted ([ADR 0006](adr/0006-snapshot-versions.md)).  It is started only
+by hand, with "Run workflow", and uses the same script with `KIND=snapshot`.
+The steps are those of a nightly version, without the evening: `due` always
+wants one, and `compose` makes one even if nothing has changed.  With the mark at
+"rehearsal" it publishes nothing.  Nightly versions do not know of snapshots.
 
 ### Images of the components
 
@@ -301,7 +312,7 @@ starts these images.
 - So a number is used up once an image has it.  When a release fails after that,
   run its job again on the same commit, or revert it and release a newer
   version, not the same one.
-- Images are never deleted, those of nightly versions included.  A manifest of the whole may name one.
+- Images are never deleted, those of nightly and snapshot versions included.  A manifest of the whole may name one.
 
 The image of the edge, `gomoku-edge`, is kept in the same way by the CI of this
 repository: it is the one that the check of the hosted form has run, and a
@@ -383,7 +394,7 @@ is always red would soon be ignored; those are listed.  Packages in a lock file 
 | Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
 | Go back to the version before | `git revert` that change, then `docker compose up -d` |
 | Go back to a release | `git checkout v0.1.0`, then `docker compose up -d` |
-| Start the newest nightly version | [README](../README.md#try-the-newest-changes) |
+| Start the newest nightly version, or make a snapshot | [README](../README.md#try-the-newest-changes) |
 | Update Caddy or autoheal | Change its tag and digest in `compose.yaml`, that of Caddy also in `compose.https.yaml` and `deploy/edge/Dockerfile` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
 | Run without the Python engine | `docker compose stop api` |
 | Run three replicas of the server of the shipped levels | `docker compose up -d --scale api-rust=3` |
