@@ -78,7 +78,9 @@ authority=$(sed -n 's/^CA=//p' <<<"$address")
 # left newer servers and a newer page, so this is a way back too.
 before=$(curl --silent --fail --max-time 30 "$url/config/release.json" | jq --raw-output '.version // ""' 2>/dev/null) || before=
 order=(api api-rust web edge)
-if [ -n "$before" ] && [ "$(printf '%s\n' "$before" "$version" | highest)" = "$before" ]; then
+# Between a nightly and a snapshot version the time decides, not the name.
+by_time() { sed 's/-snapshot\./-nightly./' <<<"$1"; }
+if [ -n "$before" ] && [ "$({ by_time "$before" && by_time "$version"; } | highest)" = "$(by_time "$before")" ]; then
   order=(edge web api-rust api)
 fi
 echo "      $url shows ${before:-no version}, now ${order[*]}"

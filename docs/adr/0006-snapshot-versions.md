@@ -40,11 +40,12 @@ Option A.
 ## Consequences
 
 - SemVer puts every snapshot after the nightly versions of the same X.Y.Z,
-  whatever their times.  Which one is newer is seen from the times.
+  whatever their times.  `scripts/deploy.sh` therefore compares their times.
 - Only merged commits: the images of open pull requests are not published.
 - If a snapshot and a nightly run delete old versions at the same moment, the
   job `clean` of one can fail; its next run finds the rest.
 
 ## Validation
 
-`scripts/test_nightly.sh` tries both kinds, also on the same day.
+`scripts/test_nightly.sh` tries both kinds, also on the same day, and
+`scripts/test_deploy.sh` deploys one of each, forwards and back.
