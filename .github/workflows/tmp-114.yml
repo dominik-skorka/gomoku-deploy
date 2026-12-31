@@ -1,0 +1,20 @@
+name: Temporary check for issue 114
+on:
+  push:
+    branches: [claude/project-thread-s5ryfc]
+permissions:
+  contents: write # as in the job `compose` of snapshot.yml
+jobs:
+  token:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -euo pipefail
+          for at in gomoku/55bb458b gomoku-rs/2cd84a34 gomoku-web/613da525; do
+            commit=$(gh api "repos/$GITHUB_REPOSITORY_OWNER/${at%/*}/commits/${at#*/}" --jq .sha)
+            gh api "repos/$GITHUB_REPOSITORY_OWNER/${at%/*}/commits/$commit/check-runs?check_name=publish-image" |
+              jq --exit-status --raw-output --arg at "$at" '"RESULT \($at) \(.check_runs | map(.conclusion))"'
+          done
