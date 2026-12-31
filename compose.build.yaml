@@ -42,6 +42,6 @@ services:
   web:
     image: gomoku-web:local
     build:
-      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#613da525577c933052a8613d517194cd9abb19a8}
+      context: ${GOMOKU_WEB_CONTEXT:-https://github.com/dominik-skorka/gomoku-web.git#142e3e74b91f87d1a5b8208045b292ee50669b24}
       args:
-        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-613da525577c933052a8613d517194cd9abb19a8}}
+        REVISION: ${GOMOKU_WEB_REVISION:-${GOMOKU_WEB_CONTEXT:-142e3e74b91f87d1a5b8208045b292ee50669b24}}
