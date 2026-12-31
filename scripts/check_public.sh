@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks what a site on the internet has to do beyond scripts/check_site.sh:
-# HTTPS only, and only the API routes that the page uses
-# (docs/adr/0003-hosted-form.md).
+# HTTPS only, and only the public routes of the API
+# (docs/adr/0003-hosted-form.md, docs/adr/0007-public-api.md).
 #
 #   scripts/check_public.sh HTTPS-URL [HTTP-URL]
 #
@@ -33,18 +33,19 @@ echo "ok    HTTP redirects to HTTPS, and HSTS is sent over HTTPS only"
 
 move='{"board": {"size": 9}, "side_to_move": 1, "brain": "random"}'
 json=(--header 'Content-Type: application/json')
-api=/api-rust
-same "POST $api/v1/move" "$(status "${json[@]}" --data "$move" "$site$api/v1/move")" 200
-same "POST settings under $api" "$(status "${json[@]}" --data '{}' "$site$api/v1/brains/negamax/settings")" 200
-for route in /v1/brains /v1/brains/negamax/settings; do
-  same "GET $api$route" "$(status "$site$api$route")" 200
+same "POST /v1/move" "$(status "${json[@]}" --data "$move" "$site/v1/move")" 200
+same "POST settings" "$(status "${json[@]}" --data '{}' "$site/v1/brains/negamax/settings")" 200
+for route in /v1/brains /v1/brains/negamax/settings /v1/openapi.json /versions; do
+  same "GET $route" "$(status "$site$route")" 200
 done
-for route in /docs /redoc /openapi.json /versions /healthz /v1/games /v1%2Fgames /v1/brains/../games //v1/games /V1/games /v1/move /; do
-  same "GET $api$route" "$(status "$site$api$route")" 404
-  same "POST $api$route/" "$(status "${json[@]}" --data "$move" "$site$api$route/")" 404
-done
-for route in /api/v1/brains /api/v1/move /api/docs; do
+for route in /v1 /v1/ /v1/evaluate /V1/evaluate /v1%2Fevaluate /v1/brains/../evaluate //v1/evaluate /x/../v1/evaluate \
+  /v1/docs /v1/games /v1/move/x /v2/brains /V2/brains /v10/move /versions/x /api/v1/brains /api/v1/move /api/docs \
+  /api-rust/v1/brains /api-rust/v1/move /API-RUST/v1/move /api-rust/versions; do
   same "GET $route" "$(status "$site$route")" 404
   same "POST $route" "$(status "${json[@]}" --data "$move" "$site$route")" 404
 done
-echo "ok    only the routes of the page are open"
+same "GET /v1/move" "$(status "$site/v1/move")" 404
+for route in /v1/brains /v1/openapi.json /versions; do
+  same "POST $route" "$(status "${json[@]}" --data "$move" "$site$route")" 404
+done
+echo "ok    only the public routes of the API are open"

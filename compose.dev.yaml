@@ -1,5 +1,5 @@
 # Development overlay: the API on http://localhost:8001 without a prefix, so
-# `pnpm dev` in gomoku-web (which proxies /api-rust there) and curl talk to the
+# `pnpm dev` in gomoku-web (which proxies /v1 there) and curl talk to the
 # container directly.
 #
 #   docker compose -f compose.yaml -f compose.dev.yaml up api-rust

@@ -1,9 +1,9 @@
 # Edge proxy: the only container that publishes a port.
 #
-#   /api-rust/* -> gomoku-api of gomoku-rs, its replicas (prefix stripped)
-#   /api/*      -> 404: the Python server was here up to version 0.7.0
-#   /config/*   -> the files of config/, beside this file's repository
-#   /*          -> gomoku-web (static SPA)
+#   /v1/*, /versions   -> gomoku-api of gomoku-rs, its replicas
+#   /api/*, /api-rust/* -> 404: the servers were here up to version 0.7.0
+#   /config/*          -> the files of config/, beside this file's repository
+#   /*                 -> gomoku-web (static SPA)
 #
 # The same file serves a laptop and a host; environment variables say what
 # differs.  Without any it is a laptop's: plain HTTP on port 8080, every route
@@ -29,36 +29,12 @@
 	}
 }
 
-# An API server: `import api <path> <service name> <port>`.
-(api) {
-	handle_path {args[0]} {
-		reverse_proxy {
-			# Every replica behind the DNS name (docker compose --scale api-rust=N).
-			dynamic a {args[1]} {args[2]} {
-				refresh 5s
-			}
-			lb_policy least_conn
-			lb_retries 2
-			# Passive health: a replica that fails is skipped for 30 s.
-			fail_duration 30s
-			unhealthy_status 502 503 504
-			# Exactly one address, the client's: the server need not know which
-			# proxies stand in front of this one.
-			header_up X-Forwarded-For {client_ip}
-			# Brains think for seconds; never cut a move off at the proxy.
-			transport http {
-				dial_timeout 3s
-				response_header_timeout 60s
-			}
-		}
-	}
-}
-
 # What SITE_FORM adds: nothing on a laptop.
 (local) {
 }
 
-# On the internet: HTTPS only, and only the API routes that the page uses.
+# On the internet: HTTPS only, and only the API routes that the page and apps
+# need (docs/adr/0007-public-api.md).
 (public) {
 	# TLS ends here or at the proxy of the host, which then says so.  /healthz
 	# is for that host; with a certificate here Caddy redirects it before this.
@@ -73,18 +49,18 @@
 	header @secure Strict-Transport-Security "max-age={$HSTS_SECONDS:86400}"
 
 	@closed {
-		path /api-rust/*
+		path_regexp (?i)^/(v[0-9]+|versions)(/|$)
 		not {
 			method POST
-			path /api-rust/v1/move
+			path /v1/move
 		}
 		not {
 			method GET
-			path /api-rust/v1/brains
+			path /v1/brains /v1/openapi.json /versions
 		}
 		not {
 			method GET POST
-			path_regexp ^/api-rust/v1/brains/[^/]+/settings$
+			path_regexp ^/v1/brains/[^/]+/settings$
 		}
 	}
 	respond @closed 404
@@ -110,8 +86,33 @@
 		}
 
 		# Otherwise the page would answer, as it does for every unknown path.
-		respond /api/* 404
-		import api /api-rust/* {$API_RUST_HOST:api-rust} {$API_RUST_PORT:8000}
+		@former path /api/* /api-rust/*
+		respond @former 404
+
+		# With the path as it is.  A version that does not exist goes there
+		# too: the server says so.
+		@api path_regexp (?i)^/(v[0-9]+|versions)(/|$)
+		handle @api {
+			reverse_proxy {
+				# Every replica behind the DNS name (docker compose --scale api-rust=N).
+				dynamic a {$API_RUST_HOST:api-rust} {$API_RUST_PORT:8000} {
+					refresh 5s
+				}
+				lb_policy least_conn
+				lb_retries 2
+				# Passive health: a replica that fails is skipped for 30 s.
+				fail_duration 30s
+				unhealthy_status 502 503 504
+				# Exactly one address, the client's: the server need not know which
+				# proxies stand in front of this one.
+				header_up X-Forwarded-For {client_ip}
+				# Brains think for seconds; never cut a move off at the proxy.
+				transport http {
+					dial_timeout 3s
+					response_header_timeout 60s
+				}
+			}
+		}
 
 		handle {
 			# Only the page's own files and requests.  The hash is that of the

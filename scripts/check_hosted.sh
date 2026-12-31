@@ -139,13 +139,12 @@ asks() {
 }
 limited=http://localhost:$(port edge-limited 8080)
 alone=http://localhost:$(port edge-alone 8080)
-api=/api-rust
 a=203.0.113.1 b=203.0.113.2
-same "$api, one client behind a proxy" "$(asks "$limited$api" $a $a $a $a)" "200 200 200 429 "
-same "$api, the same client with invented addresses" "$(asks "$limited$api" "198.51.100.1, $a" "198.51.100.2, $a")" "429 429 "
-same "$api, another client" "$(asks "$limited$api" $b)" "200 "
+same "one client behind a proxy" "$(asks "$limited" $a $a $a $a)" "200 200 200 429 "
+same "the same client with invented addresses" "$(asks "$limited" "198.51.100.1, $a" "198.51.100.2, $a")" "429 429 "
+same "another client" "$(asks "$limited" $b)" "200 "
 # Nobody told this edge about a proxy: all are the same client.
-same "$api without a known proxy" "$(asks "$alone$api" 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4)" "200 200 200 429 "
+same "without a known proxy" "$(asks "$alone" 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4)" "200 200 200 429 "
 echo "ok    each client has a limit of its own, and an invented address does not avoid it"
 
 # The variables for the idle defragmentation, for hosts that cannot change config.json.
