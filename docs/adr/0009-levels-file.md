@@ -1,4 +1,4 @@
-# ADR 0008: One file with the difficulty levels, for every client
+# ADR 0009: One file with the difficulty levels, for every client
 
 - Status: Accepted (by Dominik on 2026-12-31, with the plan of #94)
 - Issue: [#94](https://github.com/dominik-skorka/gomoku-deploy/issues/94), part of

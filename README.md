@@ -88,6 +88,7 @@ the published images (`linux/amd64`), without a login.
 | `compose.dev.yaml` | Publishes the port of the server for development |
 | `config/config.json` | The server that the page asks |
 | `config/levels-v1.json` | The difficulty levels, for every client; its format: `levels-v1.schema.json` |
+| `config/test-report.json` | What was tested by hand, known problems and what was not tested, for the [test report](docs/adr/0008-test-report.md) of a release |
 | `deploy/edge/` | Proxy: routes, TLS, load balancing, security headers; and its image for hosts that run images only |
 | `deploy/hosts/`, `scripts/deploy.sh` | [Deployment](docs/DEPLOYMENT.md) of a published version to a host |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |
@@ -99,7 +100,9 @@ the published images (`linux/amd64`), without a login.
 
 Every version has a tag and a
 [release](https://github.com/dominik-skorka/gomoku-deploy/releases) with its
-manifest.  A clone of the tag starts exactly the images of that version:
+manifest.  From 0.8.0 on a full version also has `test-report.md`: what was
+tested, known problems and what nobody tested; `test-results.zip` has every
+single test.  A clone of the tag starts exactly the images of that version:
 
 ```bash
 git clone --branch v0.2.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.2.0
@@ -198,7 +201,7 @@ docker compose up -d --remove-orphans
 Edit `config/levels-v1.json` for a level or `config/config.json` for a server, and
 refresh the browser: nothing has to be rebuilt.  The format of the levels is in
 [`levels-v1.schema.json`](config/levels-v1.schema.json)
-([ADR 0008](docs/adr/0008-levels-file.md)), that of `config.json` in
+([ADR 0009](docs/adr/0009-levels-file.md)), that of `config.json` in
 [ADR-7 and ADR-8 of gomoku-web](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#decisions).
 "Export" in the page's level settings writes the levels of that browser as
 a `levels-v1.json`.  How a changed level is measured: [docs/LEVELS.md](docs/LEVELS.md).
