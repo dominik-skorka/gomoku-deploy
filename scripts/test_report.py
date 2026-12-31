@@ -5,7 +5,7 @@
 
 Writes `test-report.md` and `test-results.zip` (JUnit XML) to the output
 directory.  Exit status: 0 accepted, 1 rejected, 2 the report cannot be made.
-Rules of the result: docs/adr/0007-test-report.md.
+Rules of the result: docs/adr/0008-test-report.md.
 
 Reads from this repository config/release.json, config/changelog.json,
 config/test-report.json (what a person states), CHANGELOG.md and the accepted

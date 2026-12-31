@@ -87,7 +87,7 @@ the published images (`linux/amd64`), without a login.
 | `compose.https.yaml` | [The site on the internet](#on-the-internet) from one machine, with a certificate |
 | `compose.dev.yaml` | Publishes the port of the server for development |
 | `config/config.json` | The servers and levels the page offers |
-| `config/test-report.json` | What was tested by hand, known problems and what was not tested, for the [test report](docs/adr/0007-test-report.md) of a release |
+| `config/test-report.json` | What was tested by hand, known problems and what was not tested, for the [test report](docs/adr/0008-test-report.md) of a release |
 | `deploy/edge/` | Proxy: routes, TLS, load balancing, security headers; and its image for hosts that run images only |
 | `deploy/hosts/`, `scripts/deploy.sh` | [Deployment](docs/DEPLOYMENT.md) of a published version to a host |
 | `scripts/`, `tools/e2e/` | The checks that CI runs |

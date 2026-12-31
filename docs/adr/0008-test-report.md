@@ -1,4 +1,4 @@
-# ADR 0007: Test report of a release
+# ADR 0008: Test report of a release
 
 - Status: Accepted (by Dominik on 2026-12-31, with the plan of #108)
 - Issue: [#108](https://github.com/dominik-skorka/gomoku-deploy/issues/108)

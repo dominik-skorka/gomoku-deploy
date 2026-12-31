@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests test_report.py on a small release of its own: each rule of the result
-(docs/adr/0007-test-report.md), and that the numbers are those of the files.
+(docs/adr/0008-test-report.md), and that the numbers are those of the files.
 
     scripts/test_test_report.py
 """

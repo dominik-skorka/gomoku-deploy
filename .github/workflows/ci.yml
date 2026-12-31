@@ -299,7 +299,7 @@ jobs:
           mode: publish
           image: ghcr.io/dominik-skorka/gomoku-edge
 
-  # The test report of a full release (docs/adr/0007-test-report.md): a preview
+  # The test report of a full release (docs/adr/0008-test-report.md): a preview
   # in its pull request, the files for the release on `main`.  Ends at once for
   # everything else.
   report:

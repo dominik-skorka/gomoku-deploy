@@ -12,7 +12,7 @@
 | `config/changelog.json` | Changes of each version for players, in English and Polish, shown by the page; its format belongs to `gomoku-web` |
 | `compose.yaml`, `compose.build.yaml`, `compose.dev.yaml`, `compose.https.yaml` | Services, images by digest, limits; build from source; port for development; one machine on the internet with its own certificate |
 | `config/config.json` | Servers and levels of the website |
-| `config/test-report.json` | Manual tests, known problems and gaps of a full release, for its test report (ADR 0007) |
+| `config/test-report.json` | Manual tests, known problems and gaps of a full release, for its test report (ADR 0008) |
 | `deploy/edge/` | Caddyfile: routes, TLS, load balancing, security headers; Dockerfile: the same as an image for hosts that run images only |
 | `deploy/hosts/`, `scripts/deploy.sh` | Deployment of a published version; one script per host (`docs/DEPLOYMENT.md`) |
 | `scripts/`, `tools/e2e/` | Checks used by CI and by hand; the browser check |
