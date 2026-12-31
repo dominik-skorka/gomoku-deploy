@@ -288,6 +288,7 @@ docker compose run --rm --no-deps edge caddy validate --config /etc/caddy/Caddyf
 scripts/check_release.sh
 scripts/test_release.sh
 scripts/test_nightly.sh
+scripts/test_levels.sh
 shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
 actions/component-release/test.sh
 actions/component-image/test.sh
