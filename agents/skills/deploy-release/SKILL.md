@@ -12,7 +12,7 @@ Rules: AGENTS.md sections 1 and 2 (a deployment needs Dominik's explicit consent
 ## Preconditions (otherwise stop and report)
 
 - Dominik agreed to this version on this host. Accepting a release PR is not consent to deploy it. The rehearsal host `runner` needs no consent: it changes nothing outside the CI machine.
-- `vX.Y.Z` is a published release with `release.json` and `config.json` attached, and `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` exists with the digest that the release text names.
+- `vX.Y.Z` is a published release with `release.json`, `config.json` and `levels-v1.json` attached, and `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` exists with the digest that the release text names.
 - No other deployment to the host is running.
 
 ## Steps

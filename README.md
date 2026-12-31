@@ -86,7 +86,8 @@ the published images (`linux/amd64`), without a login.
 | `compose.build.yaml` | Builds the components from source instead |
 | `compose.https.yaml` | [The site on the internet](#on-the-internet) from one machine, with a certificate |
 | `compose.dev.yaml` | Publishes the port of the server for development |
-| `config/config.json` | The servers and levels the page offers |
+| `config/config.json` | The server that the page asks |
+| `config/levels-v1.json` | The difficulty levels, for every client; its format: `levels-v1.schema.json` |
 | `config/test-report.json` | What was tested by hand, known problems and what was not tested, for the [test report](docs/adr/0008-test-report.md) of a release |
 | `deploy/edge/` | Proxy: routes, TLS, load balancing, security headers; and its image for hosts that run images only |
 | `deploy/hosts/`, `scripts/deploy.sh` | [Deployment](docs/DEPLOYMENT.md) of a published version to a host |
@@ -131,7 +132,7 @@ docker compose -f gomoku-0.5.0-nightly.20261230T2213.yaml up -d
 
 It takes the place of a site that runs from a clone, and takes the same
 variables, such as `HTTP_PORT`, but reads a `.env` only from the directory of the
-file.  The levels in `config/config.json` cannot be
+file.  The levels in `config/levels-v1.json` cannot be
 changed there.  For that, use a clone of this repository:
 
 ```bash
@@ -181,7 +182,7 @@ docker compose up -d --remove-orphans
    | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, the server answers a move |
    | `check_contract.sh` | The API of the running server is what the page was built for; additions are allowed |
    | `check_hosted.sh` | The images alone, behind a proxy that ends TLS, as on a host: HTTPS, open routes, the limit of each client, then the games of `check_play.sh`.  Removes its containers |
-   | `check_play.sh` | In a browser: "About" names the page and the servers that it offers, as in the manifest, a whole game on each shipped level on each server that the page offers, changed level settings, levels saved for a server that is no longer offered, and the wait after too many requests |
+   | `check_play.sh` | In a browser: "About" names the page and the servers that it offers, as in the manifest, a whole game on each shipped level, changed level settings, levels saved for a server that is no longer offered, and the wait after too many requests |
 
    They need `curl`, `jq`, `openssl` and Git.  `check_site.sh`,
    `check_contract.sh` and `check_play.sh` leave the site running.
@@ -197,11 +198,13 @@ docker compose up -d --remove-orphans
 
 ## Change a level or a server
 
-Edit `config/config.json` and refresh the browser: nothing has to be rebuilt.
-The format is described in
+Edit `config/levels-v1.json` for a level or `config/config.json` for a server, and
+refresh the browser: nothing has to be rebuilt.  The format of the levels is in
+[`levels-v1.schema.json`](config/levels-v1.schema.json)
+([ADR 0009](docs/adr/0009-levels-file.md)), that of `config.json` in
 [ADR-7 and ADR-8 of gomoku-web](https://github.com/dominik-skorka/gomoku-web/blob/main/docs/WEB_ARCHITECTURE.md#decisions).
 "Export" in the page's level settings writes the levels of that browser as
-such a file.  How a changed level is measured: [docs/LEVELS.md](docs/LEVELS.md).
+a `levels-v1.json`.  How a changed level is measured: [docs/LEVELS.md](docs/LEVELS.md).
 
 The start screen can turn into a disk being defragmented when it is left idle.
 That is off by default.  To turn it on, after 30 s or after another time,

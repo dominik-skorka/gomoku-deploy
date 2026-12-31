@@ -46,11 +46,12 @@ published config.json "v$version cannot be deployed: its release has no config.j
 [ "$(jq --raw-output .version "$work/release/release.json")" = "$version" ] || fail "the release v$version has the manifest of another version"
 
 # What the scripts here start and check is that of this checkout.
-made_of() { jq --compact-output '.components | keys' "$1/release.json" && jq --compact-output '[.apis[].base]' "$1/config.json"; }
+made_of() { jq --compact-output '.components | keys' "$1/release.json" && jq --compact-output '[.apis[].base], has("levels")' "$1/config.json"; }
 if [ "$(made_of "$work/release")" != "$(made_of config)" ]; then
-  echo "FAILED: v$version has other services or addresses than this checkout.  Use its own scripts: scripts/go_back.sh $1 $version" >&2
+  echo "FAILED: v$version has other services, addresses or files than this checkout.  Use its own scripts: scripts/go_back.sh $1 $version" >&2
   exit 3
 fi
+published levels-v1.json "v$version cannot be deployed: its release has no levels-v1.json"
 
 declare -A image component=([api-rust]=gomoku-rs [web]=gomoku-web)
 for service in api-rust web; do

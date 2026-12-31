@@ -2,12 +2,5 @@
   "apis": [
     { "id": "rust", "label": "Rust", "base": "/" }
   ],
-  "defaultLevel": "hard",
-  "idleDefragSeconds": 0,
-  "levels": [
-    { "id": "easy", "api": "rust", "brain": "negamax", "overrides": { "depth": 2 }, "typicalSeconds": 0.5 },
-    { "id": "medium", "api": "rust", "brain": "alphabeta", "overrides": { "depth": 1, "vcf_depth": 0, "qs_vcf_depth": 0, "threat_extensions": 0, "early_game_max_candidates": 5, "max_candidates": 5 }, "typicalSeconds": 0.5 },
-    { "id": "hard", "api": "rust", "brain": "alphabeta", "overrides": {}, "typicalSeconds": 1 },
-    { "id": "master", "api": "rust", "brain": "threat", "overrides": {}, "typicalSeconds": 6 }
-  ]
+  "idleDefragSeconds": 0
 }

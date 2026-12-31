@@ -60,6 +60,19 @@ jobs:
         run: scripts/test_test_report.py
       - name: The script that measures the levels
         run: scripts/test_levels.sh
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: tools/e2e/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: tools/e2e/pnpm-lock.yaml
+      - name: The levels are as their schema says
+        run: |
+          (cd tools/e2e && pnpm install --frozen-lockfile)
+          node tools/e2e/check_levels.mjs
+          node --test tools/e2e/check_levels.test.mjs
       - run: shellcheck scripts/*.sh actions/*/*.sh deploy/hosts/*.sh
       - name: The action that publishes releases
         run: actions/component-release/test.sh
@@ -89,11 +102,11 @@ jobs:
         run: |
           before=$(docker compose ps --quiet edge)
           # A value: check_site.sh compares the content, so white space would prove nothing.
-          edited=$(jq '.defaultLevel = "edited"' config/config.json)
-          echo "$edited" >config/config.json
+          edited=$(jq '.levels[0].label = "edited"' config/levels-v1.json)
+          echo "$edited" >config/levels-v1.json
           scripts/check_site.sh 2>&1 | tee checks/changed-config.log
           [ "$(docker compose ps --quiet edge)" = "$before" ]
-          git checkout config/config.json
+          git checkout config/levels-v1.json
       - name: The server serves what the page was built for
         run: scripts/check_contract.sh 2>&1 | tee checks/contract.log
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -109,7 +122,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
-      - name: Play in the browser on the servers that the page offers
+      - name: Play in the browser
         run: scripts/check_play.sh 2>&1 | tee checks/play.log
       # For the job `report`.
       - name: Save what the checks said
@@ -398,5 +411,6 @@ jobs:
           files: |
             config/release.json
             config/config.json
+            config/levels-v1.json
             ${{ needs.report.outputs.version && 'test-report.md' }}
             ${{ needs.report.outputs.version && 'test-results.zip' }}

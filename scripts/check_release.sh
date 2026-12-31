@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks config/release.json, the manifest of the website, and
-# config/changelog.json, the changes of each version that the page shows:
+# config/changelog.json, the changes of each version that the page shows, and
+# the difficulty levels in config/levels-v1.json:
 #
 # - compose.yaml and compose.build.yaml name the same images and commits;
 # - each commit is on the default branch of its component, and its version is
@@ -10,7 +11,9 @@
 # - every image has a digest, and Caddy the same one everywhere;
 # - what a published version runs is not changed under the same number;
 # - the changes are there in English and Polish, newest version first, and a
-#   release has its own (that of a nightly or snapshot version is in English only).
+#   release has its own (that of a nightly or snapshot version is in English only);
+# - each level has an id of its own, the default level is one of them, and
+#   config/config.json has no levels.
 #
 #   scripts/check_release.sh
 #
@@ -134,5 +137,18 @@ else
   [ "$newest" = "$version $date" ] || fail "$CHANGES needs the changes of $version, $date, as its first entry, not '$newest'"
 fi
 echo "ok    $CHANGES has the changes of each version"
+
+levels=config/levels-v1.json
+problem=$(jq --slurp --raw-output '
+  if length != 1 then "it is not one JSON document"
+  else .[0] | [.levels[].id] as $ids
+    | if ($ids | unique | length) != ($ids | length) then "an id is used twice"
+      elif .defaultLevel | IN($ids[]) | not then "the default level \(.defaultLevel) is not one of the levels"
+      else "" end
+  end' "$levels") || fail "$levels cannot be read"
+[ -z "$problem" ] || fail "$levels: $problem"
+jq --exit-status 'has("levels") or has("defaultLevel") | not' config/config.json >/dev/null ||
+  fail "config/config.json has levels: they belong in $levels"
+echo "ok    $levels has the levels"
 
 echo "ok    the website is $version"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Measures how far apart the difficulty levels of the website are: matches
-# between engines with the settings of config/config.json.  The report, in
+# between engines with the settings of config/levels-v1.json.  The report, in
 # Markdown, goes to the output, the progress to the error output.  The method,
 # its limits and the results: docs/LEVELS.md.
 #
@@ -42,9 +42,9 @@ references='[
   {"id": "reference-2", "brain": "alphabeta", "overrides": {"depth": 1, "vcf_depth": 0, "qs_vcf_depth": 0,
     "threat_extensions": 0, "early_game_max_candidates": 5, "max_candidates": 5}}
 ]'
-jq --exit-status '(.levels | length) > 1 and all(.levels[]; .api == "rust")' config/config.json >/dev/null ||
-  fail "config/config.json needs two levels or more, all on the Rust server"
-jq --exit-status 'all(.levels[].overrides // {} | .[]; type != "object")' config/config.json >/dev/null ||
+jq --exit-status '(.levels | length) > 1' config/levels-v1.json >/dev/null ||
+  fail "config/levels-v1.json needs two levels or more"
+jq --exit-status 'all(.levels[].overrides // {} | .[]; type != "object")' config/levels-v1.json >/dev/null ||
   fail "a level changes a nested table: the server replaces it whole, \`gomoku match\` only the named keys"
 
 # Lines "A B spec-of-A spec-of-B", A the higher one.  As on the server, a move
@@ -57,7 +57,7 @@ pairs=$(jq --raw-output --argjson references "$references" '
   def engine: .brain + spec + (if .brain == "threat" then ",probe_threads=1" else "" end);
   def pair($a; $b): [$a.id, $b.id, ($a | engine), ($b | engine)] | join(" ");
   def steps: . as $all | range(1; length) | pair($all[.]; $all[. - 1]);
-  (.levels | steps), (.levels[:1] + $references + .levels[1:2] | steps)' config/config.json)
+  (.levels | steps), (.levels[:1] + $references + .levels[1:2] | steps)' config/levels-v1.json)
 [ -z "$only" ] || pairs=$(awk -v only="$only" '$1 "/" $2 == only' <<<"$pairs")
 [ -n "$pairs" ] || fail "there is no pair $only"
 

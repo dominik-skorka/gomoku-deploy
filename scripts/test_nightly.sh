@@ -41,11 +41,11 @@ case "$*" in
   "api --paginate repos/owner/site/releases?per_page=100") jq '.[:1], .[1:]' "$STATE/releases" ;;
   "api --method DELETE repos/owner/site/releases/"*) change --argjson id "${4##*/}" 'map(select(.id != $id))' ;;
   "release create "*)
-    [[ "$*" = "release create $3 config/release.json config/config.json "*"/gomoku-${3#v}.yaml --repo owner/site --target "*" --title $3 --notes-file "*" --prerelease --draft" ]] ||
+    [[ "$*" = "release create $3 config/release.json config/config.json config/levels-v1.json "*"/gomoku-${3#v}.yaml --repo owner/site --target "*" --title $3 --notes-file "*" --prerelease --draft" ]] ||
       { echo "fake gh: $*" >&2; exit 64; }
     [ ! -e "$STATE/refused" ] || { echo "HTTP 403" >&2; exit 1; }
-    cp "$4" "$5" "$6" "$STATE/files/"
-    echo "${10}" >"$STATE/target"
+    cp "$4" "$5" "$6" "$7" "$STATE/files/"
+    echo "${11}" >"$STATE/target"
     change --arg tag "$3" '. + [{id: ((map(.id) | max // 98) + 1), tag_name: $tag, draft: true, prerelease: true, author: {login: "github-actions[bot]"}}]' ;;
   "release edit "*)
     [ ! -e "$STATE/no-edit" ] || { echo "HTTP 502" >&2; exit 1; }

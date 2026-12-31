@@ -8,7 +8,7 @@
 #
 # With a URL it starts nothing and checks what that address shows, against
 # config/release.json; CURL_CA_BUNDLE names the certificate authority of a test.
-# RELEASE_FILES names a directory with the release.json and config.json of
+# RELEASE_FILES names a directory with the release.json, config.json and levels-v1.json of
 # another version to compare with.
 #
 # After a build from source (COMPOSE_FILE, see compose.build.yaml) it expects
@@ -115,7 +115,16 @@ fi
 get /config/release.json | cmp --silent - "$files/release.json" || fail "the page does not get $files/release.json"
 echo "ok    the page gets $files/release.json"
 # DEFRAG_ENABLED and DEFRAG_IDLE_SECONDS of the edge may change this one field.
-levels() { jq --sort-keys 'del(.idleDefragSeconds)' "$@"; }
-actual=$(get /config/config.json | levels) || fail "the page gets no config.json"
-[ "$actual" = "$(levels "$files/config.json")" ] || fail "the page does not get $files/config.json"
+without() { jq --sort-keys 'del(.idleDefragSeconds)' "$@"; }
+actual=$(get /config/config.json | without) || fail "the page gets no config.json"
+[ "$actual" = "$(without "$files/config.json")" ] || fail "the page does not get $files/config.json"
 echo "ok    the page gets $files/config.json"
+get /config/levels-v1.json | cmp --silent - "$files/levels-v1.json" || fail "the site does not serve $files/levels-v1.json"
+echo "ok    the site serves $files/levels-v1.json"
+
+while IFS=$'\t' read -r id brain body; do
+  answer=$(curl --silent --show-error --max-time 30 --header 'Content-Type: application/json' \
+    --data "$body" --write-out '\n%{http_code}' "$site/v1/brains/$brain/settings") || fail "the server does not answer about the level $id"
+  [ "${answer##*$'\n'}" = 200 ] || fail "the server does not take the level $id: ${answer%$'\n'*}"
+done < <(jq --raw-output '.levels[] | [.id, .brain, ({brain_overrides: .overrides} | tojson)] | join("\t")' "$files/levels-v1.json")
+echo "ok    the server takes every level"
