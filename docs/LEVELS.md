@@ -122,7 +122,7 @@ these numbers can't be compared with the other tables:
 | `threat`, as before | 104 : 94 | +17 (-21 to +56) | 996 |
 | `threat`, searches up to depth 10, 3 s in defence and 6 s otherwise | 110 : 87 | +40 (-2 to +84) | 2013 |
 | `threat`, searches up to depth 10 for up to 10 s | 118 : 81 | +65 (+25 to +106) | 2416 |
-| `threat`, the same, with another way to choose a defence | 102 : 97 | +9 (-32 to +50) | 2245 |
+| `threat`, up to depth 10 for up to 10 s outside defence, `defence_policy` "constrained", no check for the opponent's wins by threes | 102 : 97 | +9 (-32 to +50) | 2245 |
 | `alphabeta`, depth 10, 3 s | 105 : 91 | +24 (-16 to +65) | 1051 |
 | `alphabeta`, depth 10, 10 s | 134 : 64 | +127 (+82 to +177) | 2596 |
 
