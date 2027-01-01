@@ -29,6 +29,12 @@
       "effect": "Master is not measurably stronger than Hard",
       "plan": "0.9.0",
       "p1": false
+    },
+    {
+      "issue": "https://github.com/dominik-skorka/gomoku-deploy/issues/130",
+      "effect": "None for players of a site updated with the commands of the changelog. Without --force-recreate a clone that is updated in place keeps the old proxy, and no game against the computer works",
+      "plan": "After 0.8.0; until then the documented commands have --force-recreate",
+      "p1": false
     }
   ],
   "irrelevant": [],
