@@ -15,14 +15,14 @@ A vulnerability is reported [privately](SECURITY.md).
 | Repository | What it holds | Service of the website |
 |---|---|---|
 | **gomoku-deploy** (here) | The whole: which versions run together, the proxy (Caddy), the servers and levels of the website, releases, documentation about more than one component | `edge`, and `autoheal`, which restarts unhealthy containers |
-| [gomoku](https://github.com/dominik-skorka/gomoku) | The engines in Python, the command line and the REST API: the reference for the other two | none since version 0.8.0 |
+| [gomoku](https://github.com/dominik-skorka/gomoku) | The engines in Python, the reference for the rules and the play of gomoku-rs, with a command line and a REST API of its own | none since version 0.8.0 |
 | [gomoku-rs](https://github.com/dominik-skorka/gomoku-rs) | The port of the engines to Rust, with its own command line and REST API | `api-rust` |
 | [gomoku-web](https://github.com/dominik-skorka/gomoku-web) | The page: board, rules, texts, level settings | `web` |
 | [agents-config](https://github.com/dominik-skorka/agents-config) | Rules and skills for coding agents, shared with other projects | none |
 
 ```mermaid
 flowchart LR
-  PY["gomoku<br/>Python engines and API,<br/>the reference"]
+  PY["gomoku<br/>Python engines,<br/>the reference for rules and play"]
   subgraph components["Components of the website"]
     RS["gomoku-rs<br/>Rust engines and API"]
     WEB["gomoku-web<br/>the page"]
@@ -32,7 +32,7 @@ flowchart LR
   AGENTS["agents-config<br/>rules for coding agents"]
 
   PY -- "reference moves" --> RS
-  PY -- "API contract" --> WEB
+  RS -- "API contract" --> WEB
   RS -- "image" --> DEPLOY
   WEB -- "image" --> DEPLOY
   DEPLOY -- "runs" --> SITE

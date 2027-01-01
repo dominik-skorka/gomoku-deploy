@@ -65,7 +65,7 @@ decisions about the deployment go to [adr/](adr/).
 
 **Decision.** Caddy serves the site and proxies `/v1/*` and `/versions` to the Rust
 server on the same origin, with the path as it is.  Which routes the internet
-gets, and how the API may change once there are apps for phones:
+gets, and until when `v1` may change:
 [ADR 0007](adr/0007-public-api.md).
 
 **Why.** No CORS configuration, one certificate, one place for security
