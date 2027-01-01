@@ -1,71 +1,147 @@
 {
   "versions": [
-    { "version": "0.7.0", "date": "2026-12-31", "changes": {
-      "en": ["Medium is easier: it looks one move ahead instead of two. A Medium that you changed in this browser stays as you set it.",
-             "\"Save game\" asks for the folder and the name of the file, and \"Load game\" opens in the folder that was used last. This works in Chrome and Edge, over HTTPS or on localhost; elsewhere the game is downloaded as before.",
-             "Buttons and options under the mouse are highlighted, also in windows such as \"New game\".",
-             "With the theme \"System\" on a dark device the stopped clock, the error texts and the red buttons under the mouse have the right colours."],
-      "pl": ["Poziom Średni jest łatwiejszy: patrzy jeden ruch naprzód zamiast dwóch. Średni zmieniony przez Ciebie w tej przeglądarce pozostaje bez zmian.",
-             "„Zapisz partię” pyta o folder i nazwę pliku, a „Wczytaj partię” otwiera ostatnio używany folder. Działa to w Chrome i Edge, przez HTTPS lub na localhost; w innych przypadkach partia jest pobierana jak dotąd.",
-             "Przyciski i opcje pod wskaźnikiem myszy są podświetlane, także w oknach takich jak „Nowa gra”.",
-             "Przy motywie „Systemowy” na urządzeniu z ciemnym motywem zatrzymany zegar, teksty błędów i czerwone przyciski pod wskaźnikiem myszy mają właściwe kolory."] } },
-    { "version": "0.6.0", "date": "2026-12-31", "changes": {
-      "en": ["At the end of a game a window says who won and how, and who played whom.",
-             "\"Rematch\" starts the same game with the colours swapped.",
-             "A menu with a globe at the top changes the language: English or Polish, or as in the browser.",
-             "The page no longer offers the Python engines. A level of your own that plays on the Python server is hidden, not deleted.",
-             "The start screen no longer turns into a disk being defragmented when it is left idle.",
-             "On the home screen of an iPhone the page has the Gomoku icon. If you added it before, remove it and add it again."],
-      "pl": ["Po zakończeniu partii okno pokazuje, kto i jak wygrał oraz kto z kim grał.",
-             "„Rewanż” zaczyna taką samą partię z zamienionymi kolorami.",
-             "Menu z globusem na górze zmienia język: angielski, polski albo taki jak w przeglądarce.",
-             "Strona nie oferuje już silników w Pythonie. Własny poziom, który gra na serwerze Python, jest ukryty, a nie usunięty.",
-             "Ekran startowy pozostawiony bez ruchu nie zmienia się już w defragmentację dysku.",
-             "Na ekranie głównym iPhone'a strona ma ikonę Gomoku. Jeśli strona już tam jest, usuń ją i dodaj ponownie."] } },
-    { "version": "0.5.0", "date": "2026-12-30", "changes": {
-      "en": ["\"About\" has a second tab, \"Changelog\", with the changes of each version.",
-             "Before the first game a click or tap on the board opens \"New game\".",
-             "In \"Difficulty levels\" the parameters of the engine are folded into \"Advanced\".",
-             "\"Report a problem\" opens a window of its own.",
-             "The footer shows the version of the website again, with a link to its release.",
-             "The bar of a computer player shows \"Computer\" and the level, or only the level where there is no room for both.",
-             "In Safari \"New game\" and \"Resign the game?\" open without a second frame around an option.",
-             "Enter no longer resigns the game right after \"Resign the game?\" opens."],
-      "pl": ["Okno „O stronie” ma drugą zakładkę, „Changelog”, ze zmianami w każdej wersji.",
-             "Przed pierwszą partią kliknięcie lub dotknięcie planszy otwiera okno „Nowa gra”.",
-             "W „Poziomach trudności” parametry algorytmu są zwinięte w sekcji „Zaawansowane”.",
-             "„Zgłoś problem” otwiera osobne okno.",
-             "Stopka znowu pokazuje wersję strony, z linkiem do wydania.",
-             "Pasek gracza komputerowego pokazuje „Komputer” i poziom, a gdy brakuje miejsca, sam poziom.",
-             "W Safari okna „Nowa gra” i „Poddać partię?” otwierają się bez drugiej ramki wokół opcji.",
-             "Enter nie poddaje już partii zaraz po otwarciu okna „Poddać partię?”."] } },
-    { "version": "0.4.0", "date": "2026-12-28", "changes": {
-      "en": ["Easy, Medium, Hard and Master play on the Rust server, which answers faster at the same depth.",
-             "Hard looks 6 moves ahead instead of 4, and Master searches more too. On a slow host these two can take several seconds for a move.",
-             "The Python engines are still there: choose them in the level settings."],
-      "pl": ["Poziomy Łatwy, Średni, Trudny i Mistrz grają na serwerze Rust, który przy tej samej głębokości odpowiada szybciej.",
-             "Trudny patrzy 6 ruchów naprzód zamiast 4, a Mistrz też przeszukuje więcej. Na wolnym serwerze ruch tych dwóch poziomów może trwać kilka sekund.",
-             "Silniki w Pythonie są nadal dostępne: wybierzesz je w ustawieniach poziomów."] } },
-    { "version": "0.3.0", "date": "2026-12-26", "changes": {
-      "en": ["\"Report a problem\" in the footer leads to a form on GitHub with the versions and your browser already filled in.",
-             "The footer and \"About\" name the author, with a link to the LinkedIn profile."],
-      "pl": ["„Zgłoś problem” w stopce prowadzi do formularza na GitHubie z wpisanymi już wersjami i przeglądarką.",
-             "Stopka i okno „O stronie” podają autora z linkiem do profilu na LinkedIn."] } },
-    { "version": "0.2.0", "date": "2026-12-25", "changes": {
-      "en": ["The first move of the Python engines after a start is as quick as later ones.",
-             "Every engine ends its move near its time limit, which is at most 10 seconds unless the site sets another.",
-             "When many players ask at once, the page waits and asks again by itself.",
-             "A dialog that is closed and opened again quickly stays open."],
-      "pl": ["Pierwszy ruch silników w Pythonie po uruchomieniu serwera jest tak szybki jak kolejne.",
-             "Każdy silnik kończy ruch blisko swojego limitu czasu: najwyżej 10 sekund, chyba że strona ustawi inny.",
-             "Gdy naraz pyta wielu graczy, strona czeka i sama ponawia pytanie.",
-             "Okno szybko zamknięte i otwarte ponownie pozostaje otwarte."] } },
-    { "version": "0.1.0", "date": "2026-12-24", "changes": {
-      "en": ["The first release: Gomoku in the browser, on a phone, tablet or computer, in English and Polish.",
-             "Four levels, and levels of your own, with engines in Python and Rust.",
-             "Games can be saved, loaded, replayed and played on."],
-      "pl": ["Pierwsze wydanie: gomoku w przeglądarce, na telefonie, tablecie i komputerze, po polsku i angielsku.",
-             "Cztery poziomy oraz własne, z silnikami w Pythonie i Ruście.",
-             "Partie można zapisywać, wczytywać, odtwarzać i dogrywać."] } }
+    {
+      "version": "0.8.0-nightly.20270101T2202",
+      "date": "2027-01-01",
+      "changes": {
+        "en": [
+          "Stop abandoned searches and limit searches per client",
+          "Give v1 a contract that generated clients can use",
+          "Show flags in the language menu",
+          "Read the shipped levels from the file for all clients",
+          "Use the shared v1 contract and route on the page"
+        ]
+      }
+    },
+    {
+      "version": "0.7.0",
+      "date": "2026-12-31",
+      "changes": {
+        "en": [
+          "Medium is easier: it looks one move ahead instead of two. A Medium that you changed in this browser stays as you set it.",
+          "\"Save game\" asks for the folder and the name of the file, and \"Load game\" opens in the folder that was used last. This works in Chrome and Edge, over HTTPS or on localhost; elsewhere the game is downloaded as before.",
+          "Buttons and options under the mouse are highlighted, also in windows such as \"New game\".",
+          "With the theme \"System\" on a dark device the stopped clock, the error texts and the red buttons under the mouse have the right colours."
+        ],
+        "pl": [
+          "Poziom Średni jest łatwiejszy: patrzy jeden ruch naprzód zamiast dwóch. Średni zmieniony przez Ciebie w tej przeglądarce pozostaje bez zmian.",
+          "„Zapisz partię” pyta o folder i nazwę pliku, a „Wczytaj partię” otwiera ostatnio używany folder. Działa to w Chrome i Edge, przez HTTPS lub na localhost; w innych przypadkach partia jest pobierana jak dotąd.",
+          "Przyciski i opcje pod wskaźnikiem myszy są podświetlane, także w oknach takich jak „Nowa gra”.",
+          "Przy motywie „Systemowy” na urządzeniu z ciemnym motywem zatrzymany zegar, teksty błędów i czerwone przyciski pod wskaźnikiem myszy mają właściwe kolory."
+        ]
+      }
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-12-31",
+      "changes": {
+        "en": [
+          "At the end of a game a window says who won and how, and who played whom.",
+          "\"Rematch\" starts the same game with the colours swapped.",
+          "A menu with a globe at the top changes the language: English or Polish, or as in the browser.",
+          "The page no longer offers the Python engines. A level of your own that plays on the Python server is hidden, not deleted.",
+          "The start screen no longer turns into a disk being defragmented when it is left idle.",
+          "On the home screen of an iPhone the page has the Gomoku icon. If you added it before, remove it and add it again."
+        ],
+        "pl": [
+          "Po zakończeniu partii okno pokazuje, kto i jak wygrał oraz kto z kim grał.",
+          "„Rewanż” zaczyna taką samą partię z zamienionymi kolorami.",
+          "Menu z globusem na górze zmienia język: angielski, polski albo taki jak w przeglądarce.",
+          "Strona nie oferuje już silników w Pythonie. Własny poziom, który gra na serwerze Python, jest ukryty, a nie usunięty.",
+          "Ekran startowy pozostawiony bez ruchu nie zmienia się już w defragmentację dysku.",
+          "Na ekranie głównym iPhone'a strona ma ikonę Gomoku. Jeśli strona już tam jest, usuń ją i dodaj ponownie."
+        ]
+      }
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-30",
+      "changes": {
+        "en": [
+          "\"About\" has a second tab, \"Changelog\", with the changes of each version.",
+          "Before the first game a click or tap on the board opens \"New game\".",
+          "In \"Difficulty levels\" the parameters of the engine are folded into \"Advanced\".",
+          "\"Report a problem\" opens a window of its own.",
+          "The footer shows the version of the website again, with a link to its release.",
+          "The bar of a computer player shows \"Computer\" and the level, or only the level where there is no room for both.",
+          "In Safari \"New game\" and \"Resign the game?\" open without a second frame around an option.",
+          "Enter no longer resigns the game right after \"Resign the game?\" opens."
+        ],
+        "pl": [
+          "Okno „O stronie” ma drugą zakładkę, „Changelog”, ze zmianami w każdej wersji.",
+          "Przed pierwszą partią kliknięcie lub dotknięcie planszy otwiera okno „Nowa gra”.",
+          "W „Poziomach trudności” parametry algorytmu są zwinięte w sekcji „Zaawansowane”.",
+          "„Zgłoś problem” otwiera osobne okno.",
+          "Stopka znowu pokazuje wersję strony, z linkiem do wydania.",
+          "Pasek gracza komputerowego pokazuje „Komputer” i poziom, a gdy brakuje miejsca, sam poziom.",
+          "W Safari okna „Nowa gra” i „Poddać partię?” otwierają się bez drugiej ramki wokół opcji.",
+          "Enter nie poddaje już partii zaraz po otwarciu okna „Poddać partię?”."
+        ]
+      }
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-28",
+      "changes": {
+        "en": [
+          "Easy, Medium, Hard and Master play on the Rust server, which answers faster at the same depth.",
+          "Hard looks 6 moves ahead instead of 4, and Master searches more too. On a slow host these two can take several seconds for a move.",
+          "The Python engines are still there: choose them in the level settings."
+        ],
+        "pl": [
+          "Poziomy Łatwy, Średni, Trudny i Mistrz grają na serwerze Rust, który przy tej samej głębokości odpowiada szybciej.",
+          "Trudny patrzy 6 ruchów naprzód zamiast 4, a Mistrz też przeszukuje więcej. Na wolnym serwerze ruch tych dwóch poziomów może trwać kilka sekund.",
+          "Silniki w Pythonie są nadal dostępne: wybierzesz je w ustawieniach poziomów."
+        ]
+      }
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-26",
+      "changes": {
+        "en": [
+          "\"Report a problem\" in the footer leads to a form on GitHub with the versions and your browser already filled in.",
+          "The footer and \"About\" name the author, with a link to the LinkedIn profile."
+        ],
+        "pl": [
+          "„Zgłoś problem” w stopce prowadzi do formularza na GitHubie z wpisanymi już wersjami i przeglądarką.",
+          "Stopka i okno „O stronie” podają autora z linkiem do profilu na LinkedIn."
+        ]
+      }
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-25",
+      "changes": {
+        "en": [
+          "The first move of the Python engines after a start is as quick as later ones.",
+          "Every engine ends its move near its time limit, which is at most 10 seconds unless the site sets another.",
+          "When many players ask at once, the page waits and asks again by itself.",
+          "A dialog that is closed and opened again quickly stays open."
+        ],
+        "pl": [
+          "Pierwszy ruch silników w Pythonie po uruchomieniu serwera jest tak szybki jak kolejne.",
+          "Każdy silnik kończy ruch blisko swojego limitu czasu: najwyżej 10 sekund, chyba że strona ustawi inny.",
+          "Gdy naraz pyta wielu graczy, strona czeka i sama ponawia pytanie.",
+          "Okno szybko zamknięte i otwarte ponownie pozostaje otwarte."
+        ]
+      }
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-24",
+      "changes": {
+        "en": [
+          "The first release: Gomoku in the browser, on a phone, tablet or computer, in English and Polish.",
+          "Four levels, and levels of your own, with engines in Python and Rust.",
+          "Games can be saved, loaded, replayed and played on."
+        ],
+        "pl": [
+          "Pierwsze wydanie: gomoku w przeglądarce, na telefonie, tablecie i komputerze, po polsku i angielsku.",
+          "Cztery poziomy oraz własne, z silnikami w Pythonie i Ruście.",
+          "Partie można zapisywać, wczytywać, odtwarzać i dogrywać."
+        ]
+      }
+    }
   ]
 }
