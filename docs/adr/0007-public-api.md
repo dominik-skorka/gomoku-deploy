@@ -3,6 +3,9 @@
 - Status: Accepted (by Dominik on 2026-12-31, with the plan of #93)
 - Issue: [#93](https://github.com/dominik-skorka/gomoku-deploy/issues/93), part of
   [#92](https://github.com/dominik-skorka/gomoku-deploy/issues/92)
+- Changed on 2027-01-01: `v1` is fixed from the first official release too, not
+  only from the first app
+  ([#122](https://github.com/dominik-skorka/gomoku-deploy/issues/122))
 
 ## Context
 
@@ -39,8 +42,9 @@ uses them, and a route is easier to open later than to close.
 
 Rules for the versions:
 
-- `v1` may change until the first app is published.  From then on it only gets
-  additions; anything else needs `v2` beside it.
+- `v1` may change until the first official release of the website or the first
+  published app, whichever comes first.  From then on it only gets additions;
+  anything else needs `v2` beside it.
 - Servers are updated before clients.
 - A deprecated version is served for at least 12 more months.
 - A client treats an error `code` that it does not know by the status, and
@@ -52,8 +56,8 @@ Rules for the versions:
 - A client that asks for a closed route gets a 404 without a `code`, also for
   `/v2`.  On a laptop the server answers that one, with `unsupported_version`.
 - A new public route needs a change of the Caddyfile and of this list.
-- Before the first app is published, notices of deprecation and a check against
-  breaking changes have to exist.
+- Before that release or app, whichever comes first, notices of deprecation and
+  a check against breaking changes have to exist.
 - There is no key: whatever is in an app can be read from it.  The limit per
   address protects the server.
 

@@ -5,6 +5,11 @@
 - Since version 0.8.0 the website no longer runs the server of `gomoku`, so its
   components are `gomoku-rs` and `gomoku-web`
   ([gomoku-deploy#97](https://github.com/dominik-skorka/gomoku-deploy/issues/97))
+- Note of 2027-01-01: the reference of the REST API is now the OpenAPI document
+  of `gomoku-rs`, not the Python server
+  ([gomoku-rs#163](https://github.com/dominik-skorka/gomoku-rs/issues/163)).
+  Whether a change has to stay compatible within `v1` is decided by
+  [ADR 0007](0007-public-api.md), not by the consequence below
 
 ## Context
 

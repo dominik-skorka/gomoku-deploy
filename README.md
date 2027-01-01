@@ -32,7 +32,7 @@ flowchart LR
   AGENTS["agents-config<br/>rules for coding agents"]
 
   PY -- "reference moves" --> RS
-  PY -- "API contract" --> WEB
+  RS -- "API contract" --> WEB
   RS -- "image" --> DEPLOY
   WEB -- "image" --> DEPLOY
   DEPLOY -- "runs" --> SITE
