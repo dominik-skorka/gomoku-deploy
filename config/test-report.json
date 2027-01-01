@@ -1,13 +1,39 @@
 {
   "version": "0.8.0",
-  "manual": [],
-  "known_problems": [],
+  "manual": [
+    {
+      "change": "\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
+      "result": "not tested",
+      "reason": "Dominik has the test version v0.8.0-nightly.20261231T2202; his result is not here yet"
+    },
+    {
+      "change": "The page uses a new version of the game server's API. Games on the four levels, saved games and changed levels work as before.",
+      "result": "not tested",
+      "reason": "Dominik has the test version v0.8.0-nightly.20261231T2202; his result is not here yet"
+    }
+  ],
+  "known_problems": [
+    {
+      "issue": "https://github.com/dominik-skorka/gomoku-deploy/issues/55",
+      "effect": "None for players. If Caddy itself ends TLS (compose.https.yaml), a crafted server name can cost the website several seconds of computing time; accepted until 2027-01-31",
+      "plan": "Take an official Caddy with the repair when there is one",
+      "p1": false
+    },
+    {
+      "issue": "https://github.com/dominik-skorka/gomoku-rs/issues/171",
+      "effect": "Master is not measurably stronger than Hard",
+      "plan": "After 0.8.0",
+      "p1": false
+    }
+  ],
   "irrelevant": [],
   "not_tested": [
-    "Safari and WebKit, and Firefox",
+    "Safari and WebKit, and Firefox, by the automatic tests",
+    "The browser's own dialogs for the folder of a saved game: the automatic test replaces them",
     "A real phone",
     "A screen reader",
     "linux/arm64",
-    "Load by many players at once"
+    "Load by many players at once",
+    "An app for Android or iOS that uses the API"
   ]
 }
