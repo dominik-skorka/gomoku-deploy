@@ -10,19 +10,24 @@
       "change": "The page uses a new version of the game server's API. Games on the four levels, saved games and levels changed in the browser work as before.",
       "result": "not tested",
       "reason": "Dominik has the test version v0.8.0-nightly.20261231T2202; his result is not here yet"
+    },
+    {
+      "change": "Update of a clone of 0.7.0 in place, with the commands of the changelog",
+      "result": "not tested",
+      "reason": "Only the change of the proxy was tried, with stand-ins for the other images; the published images cannot be downloaded where this release was prepared"
     }
   ],
   "known_problems": [
     {
       "issue": "https://github.com/dominik-skorka/gomoku-deploy/issues/55",
-      "effect": "None for players. If Caddy itself ends TLS (compose.https.yaml), a crafted server name can cost the website several seconds of computing time; accepted until 2027-01-31",
+      "effect": "None for players. If Caddy itself ends TLS (compose.https.yaml), a crafted server name can cost the website several seconds of computing time. Its library regexp2 has a fault too (GHSA-v7h7-2qgc-qrhh), in a function that the website does not use. Both are accepted until 2027-01-31",
       "plan": "Take an official Caddy with the repair when there is one",
       "p1": false
     },
     {
       "issue": "https://github.com/dominik-skorka/gomoku-rs/issues/171",
       "effect": "Master is not measurably stronger than Hard",
-      "plan": "After 0.8.0",
+      "plan": "0.9.0",
       "p1": false
     }
   ],
