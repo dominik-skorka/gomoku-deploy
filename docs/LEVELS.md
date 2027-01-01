@@ -21,8 +21,8 @@ scripts/measure_levels.sh --pair hard/medium --games 40
 
 `--seed 2` plays other openings.  The engines play with the settings of the
 levels, those of `gomoku.toml` in the server's image, and the server's limit of
-10 s for a move.  One setting differs: `threat` (Master) searches on one thread,
-the server's on four, because the games already use all cores.  A level that
+10 s for a move.  One setting differs: a level with the engine `threat` searches
+on one thread, the server's on four, because the games already use all cores.  A level that
 changes a nested table (`fallback`, `threats`) is refused: the server replaces
 such a table whole, `gomoku match` only the keys that are named.  How
 `gomoku match` plays and counts:
@@ -61,9 +61,10 @@ now has the settings of `reference-2` itself, so that match ends 50% by design.
 - Some openings favour one colour so much that both engines win with it.  Each
   opening is played with both colours, so this is fair, but it pulls scores
   towards 50%.
-- Hard and Master stop thinking after a time, so they play a little weaker on a
-  slower computer.  Master may also be a little stronger on the website, with its
-  four threads.  Compare runs from similar machines, with the same `--jobs`.
+- Hard and Master stop thinking after a time, so they play weaker on a slower
+  computer.  For Master this matters much: with 3 s instead of 10 s for a move
+  its lead over Hard [nearly disappeared](#stronger-master-2027-01-01).  Compare
+  runs from similar machines, with the same `--jobs`.
 
 ## Games of people
 
@@ -89,6 +90,41 @@ game.  The player of this target is Dominik.  Easy stays as it is.
 they tell "about half" from "almost never", but not 45% from 55%.
 
 ## Results
+
+### Stronger Master, 2027-01-01
+
+Master is now `alphabeta` with depth 10, Hard the same engine with depth 6
+([gomoku-rs#171](https://github.com/dominik-skorka/gomoku-rs/issues/171)).  Before
+that it was `threat`.  Easy, Medium and Hard are unchanged.  gomoku-rs at
+`df02edf`, 200 games per pair and seed, x86_64 with 4 cores:
+
+| Pair (A/B) | Seed | A won | B won | Drawn | Score of A (95% interval) | Elo A - B (95% interval) | ms per move, A / B |
+|---|---|---|---|---|---|---|---|
+| old master/hard, four threads | 1 | 102 | 97 | 1 | 51.2% (46.4% to 56.1%) | +9 (-25 to +43) | 756 / 421 |
+| old master/hard, four threads | 2 | 100 | 99 | 1 | 50.2% (45.5% to 55%) | +2 (-31 to +35) | 793 / 434 |
+| master/hard | 1 | 127 | 71 | 2 | 64% (58.5% to 69.5%) | +100 (+60 to +143) | 2184 / 584 |
+| master/hard | 2 | 120 | 76 | 4 | 61% (56% to 66%) | +78 (+42 to +115) | 2286 / 707 |
+
+- Both seeds together: Master won 247 and lost 147 of 400 games, +89 Elo (+62 to
+  +116).  The target was an interval that lies above +50.
+- The old Master was not stronger than Hard with the four threads of the server
+  either: 202 to 196, +5 Elo (-18 to +28).  These two matches ran 3 games at
+  once, the others 4.
+- Half of the new Master's moves take a few milliseconds, 20% take 5 s or more.
+  The slowest took 10.01 s.  It uses one core, the old one up to four.
+
+Other settings were compared with Hard in 200 games each, 4 at once, one thread
+per engine.  The openings were chosen so that neither colour was far ahead, so
+these numbers can't be compared with the other tables:
+
+| Master as | Won : lost | Elo (95% interval) | ms per move |
+|---|---|---|---|
+| `threat`, as before | 104 : 94 | +17 (-21 to +56) | 996 |
+| `threat`, searches up to depth 10, 3 s in defence and 6 s otherwise | 110 : 87 | +40 (-2 to +84) | 2013 |
+| `threat`, searches up to depth 10 for up to 10 s | 118 : 81 | +65 (+25 to +106) | 2416 |
+| `threat`, the same, with another way to choose a defence | 102 : 97 | +9 (-32 to +50) | 2245 |
+| `alphabeta`, depth 10, 3 s | 105 : 91 | +24 (-16 to +65) | 1051 |
+| `alphabeta`, depth 10, 10 s | 134 : 64 | +127 (+82 to +177) | 2596 |
 
 ### Easier Medium, 2026-12-31
 
