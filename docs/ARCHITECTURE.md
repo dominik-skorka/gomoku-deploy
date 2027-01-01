@@ -244,6 +244,10 @@ themselves: the last job of their CI calls the action
 - A full release of the website also has a test report, `test-report.md` and
   `test-results.zip`, made by the job `report`.  It stops a release that it rejects:
   [ADR 0008](adr/0008-test-report.md).
+- A full release begins with the components; only then Dominik tests a snapshot of
+  the whole by hand.  A component release is cut from the newest commit of its
+  default branch, so the other order would stop all merges there until the test
+  is done.  A fault found in the test costs a further version of the component.
 - Only here may an ordinary pull request change the version, and only to the
   next `X.Y.Z-dev`, which is never published, or by a revert back from it.
 

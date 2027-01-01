@@ -21,15 +21,15 @@
 | `actions/known-vulnerabilities/` | GitHub action that looks for known vulnerabilities in images and lock files (osv-scanner, `authors.py`, `gaps.py`), its exceptions and its tests (need Docker and network) |
 | `README.md`, `docs/` | Entrance to the whole project: map of all repositories and of their documentation; architecture, operating, decisions |
 
-Issues that are older than this repository are in `gomoku`. In new text write `gomoku#243`, not `#243`.
+Older issues are in `gomoku`. In new text write `gomoku#243`, not `#243`.
 
 ### Releases
 
-Skills: `compose-release`, `publish-release`, `deploy-release`. The parent issue is dominik-skorka/gomoku-deploy#3.
+Skills: `compose-release`, `publish-release`, `deploy-release`.
 
-- Version: that of the whole product, `version` in `config/release.json`. This repository has no other version. Between releases it is the next expected version with `-dev`, which is never published: the first PR after a release that changes a pin, `config/config.json`, Compose or the edge sets it.
+- Version: that of the whole product, `version` in `config/release.json`. Between releases it is the next expected version with `-dev` and `date` null, which is never published: the first PR after a release that changes a pin, Compose, `config/` or `deploy/` sets it.
 - CI accepts a changed version only in a PR `chore(release): vX.Y.Z`, in the revert of one that was not published, to the next `-dev`, and in the revert of that. After a rename of the PR rerun the job `config`. The job `release` publishes; if it fails, rerun it on the same commit. Merge nothing else until the release is published: before that, CI does not notice a change under the same number. If the release has a development component, rerun `config` just before the merge; a tag that the commit got since then changes its version in the manifest.
-- First release: 0.1.0.
+- Order of a full release: components first, then Dominik's test of the whole; meanwhile merges in the components go on. Here, from the first component release until the whole is published, merge only documentation, skills and fixes for this release.
 - The highest matching row decides. Before 1.0.0 an incompatible change raises MINOR; Dominik decides on 1.0.0.
 
 | Raises | Changes |
@@ -39,7 +39,7 @@ Skills: `compose-release`, `publish-release`, `deploy-release`. The parent issue
 
 A full release `X.Y.Z` pins released components only. A pre-release (`-beta.N`, `-rc.N`) may also pin a pre-release or any commit of a component's default branch that passed its required checks.
 
-A nightly version `X.Y.Z-nightly.YYYYMMDDTHHMM` is made by `nightly.yml` without a release PR. Dominik gave a standing consent to publish it, only as a pre-release and only after all checks passed; it does not cover a deployment. A snapshot version `X.Y.Z-snapshot.YYYYMMDDTHHMM` is the same on demand: run `snapshot.yml` only when Dominik asks for one; that is the consent to publish it. Both workflows delete the release and the tag of nightly and snapshot versions older than 7 days, except the newest of each kind while no later full release exists; no other tag or release is ever deleted, and no image. He can withdraw the consent at any time: disable the workflow. No other version is published without the acceptance of its PR.
+A nightly version `X.Y.Z-nightly.YYYYMMDDTHHMM` is made by `nightly.yml` without a release PR. Dominik gave a standing consent to publish it, only as a pre-release and only after all checks passed; it does not cover a deployment. A snapshot version `X.Y.Z-snapshot.YYYYMMDDTHHMM` is the same on demand: run `snapshot.yml` only when Dominik asks for one or agrees to it; that is the consent to publish it. Both workflows delete the release and the tag of nightly and snapshot versions older than 7 days, except the newest of each kind while no later full release exists; no other tag or release is ever deleted, and no image. To withdraw the consent he disables the workflow. No other version is published without the acceptance of its PR.
 
 After publishing, check in addition that `release.json`, `config.json` and `levels-v1.json` attached to the release equal those in `config/` at the tag, that a full one has `test-report.md` and `test-results.zip`, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
 
@@ -50,8 +50,7 @@ After publishing, check in addition that `release.json`, `config.json` and `leve
 - Never delete an image from GHCR: a release may need it.
 - Documentation about more than one component belongs in `docs/` here, about one component in its repository. When a repository, or a document that the README lists, is added, moved or removed, update the map in the README.
 - No component code here. A fault of the page or of a server is fixed in its repository; then its commit is changed here.
-- Change a component only with `scripts/pin.sh COMPONENT COMMIT`, never by hand. Never pin a commit that exists only on a branch of an open PR.
-- After a release, the first PR that changes Compose, `config/` or `deploy/` also sets the next `X.Y.Z-dev` with `date` null in `config/release.json`.
+- Change a component only with `scripts/pin.sh COMPONENT COMMIT`, never by hand; it refuses a commit outside the default branch.
 - A PR that changes a pinned commit lists what the component changed since the old one (link to the comparison on GitHub).
 - If a new page breaks `tools/e2e/play_web.mjs` only because its texts or roles changed, change the script in the same PR. Never loosen a check of the rules, the board or the API to get green.
 - The format of `config.json` belongs to `gomoku-web` (ADR-7 and ADR-8 there). A new field needs a pinned page that knows it. `levels-v1.json` gets only optional fields (ADR 0009).
