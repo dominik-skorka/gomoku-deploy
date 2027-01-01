@@ -2,9 +2,9 @@
   "versions": [
     { "version": "0.8.0", "date": "2027-01-01", "changes": {
       "en": ["\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
-             "The page uses a new version of the game server's API. Games on the four levels, saved games and changed levels work as before."],
+             "The page uses a new version of the game server's API. Games on the four levels, saved games and levels changed in the browser work as before."],
       "pl": ["„Eksportuj” w oknie „Poziomy trudności” zapisuje plik levels-v1.json zamiast config.json.",
-             "Strona korzysta z nowej wersji API serwera gry. Partie na czterech poziomach, zapisane partie i zmienione poziomy działają jak dotąd."] } },
+             "Strona korzysta z nowej wersji API serwera gry. Partie na czterech poziomach, zapisane partie i poziomy zmienione w przeglądarce działają jak dotąd."] } },
     { "version": "0.7.0", "date": "2026-12-31", "changes": {
       "en": ["Medium is easier: it looks one move ahead instead of two. A Medium changed in this browser stays as it is.",
              "\"Save game\" asks for the folder and the name of the file, and \"Load game\" opens in the folder that was used last. This works in Chrome and Edge, over HTTPS or on localhost; elsewhere the game is downloaded as before.",
@@ -26,7 +26,7 @@
              "Menu z globusem na górze zmienia język: angielski, polski albo taki jak w przeglądarce.",
              "Strona nie oferuje już silników w Pythonie. Własny poziom, który gra na serwerze Python, jest ukryty, a nie usunięty.",
              "Ekran startowy pozostawiony bez ruchu nie zmienia się już w defragmentację dysku.",
-             "Na ekranie głównym iPhone'a strona ma ikonę Gomoku. Dodaną wcześniej trzeba usunąć i dodać ponownie."] } },
+             "Na ekranie głównym iPhone'a strona ma ikonę Gomoku. Ikonę dodaną wcześniej trzeba usunąć i dodać ponownie."] } },
     { "version": "0.5.0", "date": "2026-12-30", "changes": {
       "en": ["\"About\" has a second tab, \"Changelog\", with the changes of each version.",
              "Before the first game a click or tap on the board opens \"New game\".",

@@ -399,8 +399,8 @@ is always red would soon be ignored; those are listed.  Packages in a lock file 
 | Bring a version to a host, or go back | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Restart one component | `docker compose restart api-rust` |
 | Update one component | `scripts/pin.sh gomoku-web HEAD`, then `docker compose up -d` |
-| Go back to the version before | `git revert` that change, then `docker compose up -d --remove-orphans` |
-| Go back to a release | `git checkout v0.1.0`, then `docker compose up -d --remove-orphans`, which also stops services that this version does not have |
+| Go back to the version before | `git revert` that change, then `docker compose up -d --remove-orphans --force-recreate` |
+| Go back to a release | `git checkout v0.1.0`, then `docker compose up -d --remove-orphans --force-recreate`, which also stops services that this version does not have |
 | Start the newest nightly version, or make a snapshot | [README](../README.md#try-the-newest-changes) |
 | Update Caddy or autoheal | Change its tag and digest in `compose.yaml`, that of Caddy also in `compose.https.yaml` and `deploy/edge/Dockerfile` (`docker buildx imagetools inspect caddy:2.11-alpine`), then `docker compose up -d` |
 | Run three replicas of the server | `docker compose up -d --scale api-rust=3` |

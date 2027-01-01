@@ -12,19 +12,20 @@ Test report: [accepted with known problems](https://github.com/dominik-skorka/go
 
 - A changed `config/config.json` does not work any more: its server was at `/api-rust`, which now answers 404. The new file has the server at `/`.
 - Changed levels belong in the new file `config/levels-v1.json`, without `api`. Levels in `config.json` have no effect.
-- A clone needs `docker compose up -d --remove-orphans`, which also stops the Python server of the old version.
+- A clone that is updated in place needs `docker compose up -d --remove-orphans --force-recreate`. It stops the Python server of the old version and starts the proxy again with its new routes; without that no game against the computer works.
+- A page that is open during the update has to be reloaded. A running game is kept only if it was saved before.
 
 For players:
 
 - "Export" in "Difficulty levels" saves the file `levels-v1.json` instead of `config.json`.
-- The page uses a new version of the game server's API. Games on the four levels, saved games and changed levels work as before.
+- The page uses a new version of the game server's API. Games on the four levels, saved games and levels changed in the browser work as before.
 
 For those who run the site:
 
-- The Python server is gone, with its image, its plug-ins and the variables `GOMOKU_LOGFIRE_SEND`, `LOGFIRE_TOKEN`, `GOMOKU_CONTEXT`, `GOMOKU_REVISION`, `GOMOKU_PLUGINS` and `GOMOKU_PLUGINS_DIR`. Its engines are still in [gomoku](https://github.com/dominik-skorka/gomoku).
+- The Python server is gone, with its image, its plug-ins and the variables `GOMOKU_LOGFIRE_SEND`, `LOGFIRE_TOKEN`, `GOMOKU_CONTEXT`, `GOMOKU_REVISION`, `GOMOKU_PLUGINS` and `GOMOKU_PLUGINS_DIR`. A host that runs images only no longer needs `API_HOST` and `API_PORT` for the edge. Its engines are still in [gomoku](https://github.com/dominik-skorka/gomoku).
 - The API is at `/v1` and `/versions`; `/api` and `/api-rust` answer 404. Errors have a new form ([gomoku-rs 0.3.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.3.0)). The public form also opens `GET /versions` and the OpenAPI document `GET /v1/openapi.json` ([ADR 0007](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0007-public-api.md)). Until the first official release the API may still change.
 - The difficulty levels are in a file of their own, for the page and for later apps ([ADR 0009](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0009-levels-file.md)).
-- `scripts/deploy.sh` refuses to go back to 0.7.0 or older; `scripts/go_back.sh HOST VERSION` does it ([docs/DEPLOYMENT.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/DEPLOYMENT.md#go-back)). The script of a host has a new command, `stop SERVICE`.
+- `scripts/deploy.sh` refuses to go back to the versions 0.2.0 to 0.7.0; `scripts/go_back.sh HOST VERSION` does it ([docs/DEPLOYMENT.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/DEPLOYMENT.md#go-back)). The script of a host has a new command, `stop SERVICE`.
 - A full release has a test report, `test-report.md`, and the result of every test, `test-results.zip` ([ADR 0008](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0008-test-report.md)).
 - Still open, as in 0.7.0: if Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). A site behind a proxy that ends TLS is not affected.
 - The library `regexp2` in the same Caddy has a published fault as well ([GHSA-v7h7-2qgc-qrhh](https://github.com/advisories/GHSA-v7h7-2qgc-qrhh)). The site does not use the function that needs it.

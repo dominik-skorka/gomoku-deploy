@@ -7,7 +7,7 @@
       "reason": "Dominik has the test version v0.8.0-nightly.20261231T2202; his result is not here yet"
     },
     {
-      "change": "The page uses a new version of the game server's API. Games on the four levels, saved games and changed levels work as before.",
+      "change": "The page uses a new version of the game server's API. Games on the four levels, saved games and levels changed in the browser work as before.",
       "result": "not tested",
       "reason": "Dominik has the test version v0.8.0-nightly.20261231T2202; his result is not here yet"
     }
