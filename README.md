@@ -69,14 +69,29 @@ component; about more than one, or about the website as a whole, here in
 
 ## Run it
 
-Needs Docker with Compose, and no checkout of the other repositories:
+Needs only Docker with Compose.  From 0.9.0 on every
+[release](https://github.com/dominik-skorka/gomoku-deploy/releases) has one file
+that starts it, `gomoku-VERSION.yaml`:
+
+```bash
+version=0.9.0
+curl -fLO https://github.com/dominik-skorka/gomoku-deploy/releases/download/v$version/gomoku-$version.yaml
+docker compose -f gomoku-$version.yaml up -d --remove-orphans
+```
+
+Then open <http://localhost:8080>.  Nothing is built: the first start downloads
+the published images (`linux/amd64`), without a login.  The file takes the
+[variables](#configuration) from the shell or from a `.env` beside it.  It also
+updates a site that runs already, from an older file or from a clone with
+`compose.yaml` alone, but without the `.env` and the changes in `config/` of that
+clone.
+
+The levels and the server of the page cannot be changed there.  For that, and
+for a version before 0.9.0, use a clone of this repository:
 
 ```bash
 docker compose up -d
 ```
-
-Then open <http://localhost:8080>.  Nothing is built: the first start downloads
-the published images (`linux/amd64`), without a login.
 
 | Path | What |
 |---|---|
@@ -102,7 +117,8 @@ Every version has a tag and a
 [release](https://github.com/dominik-skorka/gomoku-deploy/releases) with its
 manifest.  From 0.8.0 on a full version also has `test-report.md`: what was
 tested, known problems and what nobody tested; `test-results.zip` has every
-single test.  A clone of the tag starts exactly the images of that version:
+single test.  From 0.9.0 on [its file](#run-it) starts it; for any version, so
+does a clone of the tag, with exactly the images of that version:
 
 ```bash
 git clone --branch v0.2.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.2.0
@@ -121,19 +137,16 @@ A snapshot version is the same on demand, at any hour: start the workflow
 with "Run workflow".  Its name has `snapshot` in place of `nightly`; everything
 below is true of both.
 
-Each has one file that starts it, `gomoku-VERSION.yaml`, on the page of its
-[release](https://github.com/dominik-skorka/gomoku-deploy/releases).  It needs
-only Docker with Compose; the page has the commands with its own name, such as:
+Each has [one file](#run-it) that starts it, like every release.  The page of its
+[release](https://github.com/dominik-skorka/gomoku-deploy/releases) has the
+commands with its own name, such as:
 
 ```bash
 curl -fLO https://github.com/dominik-skorka/gomoku-deploy/releases/download/v0.5.0-nightly.20261230T2213/gomoku-0.5.0-nightly.20261230T2213.yaml
 docker compose -f gomoku-0.5.0-nightly.20261230T2213.yaml up -d
 ```
 
-It takes the place of a site that runs from a clone, and takes the same
-variables, such as `HTTP_PORT`, but reads a `.env` only from the directory of the
-file.  The levels in `config/levels-v1.json` cannot be
-changed there.  For that, use a clone of this repository:
+To change its levels, use a clone of this repository:
 
 ```bash
 git fetch --prune --prune-tags origin
