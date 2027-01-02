@@ -41,7 +41,7 @@ A full release `X.Y.Z` pins released components only. A pre-release (`-beta.N`, 
 
 A nightly version `X.Y.Z-nightly.YYYYMMDDTHHMM` is made by `nightly.yml` without a release PR. Dominik gave a standing consent to publish it, only as a pre-release and only after all checks passed; it does not cover a deployment. A snapshot version `X.Y.Z-snapshot.YYYYMMDDTHHMM` is the same on demand: run `snapshot.yml` only when Dominik asks for one or agrees to it; that is the consent to publish it. Both workflows delete the release and the tag of nightly and snapshot versions older than 7 days, except the newest of each kind while no later full release exists; no other tag or release is ever deleted, and no image. To withdraw the consent he disables the workflow. No other version is published without the acceptance of its PR.
 
-After publishing, check in addition that `release.json`, `config.json` and `levels-v1.json` attached to the release equal those in `config/` at the tag, that a full one has `test-report.md` and `test-results.zip`, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
+After publishing, check in addition that `release.json`, `config.json` and `levels-v1.json` attached to the release equal those in `config/` at the tag, that a full one has the test report (MD, PDF) and its results, that `ghcr.io/dominik-skorka/gomoku-edge:X.Y.Z` has the digest of `sha-<commit>` and of the release text, and that a fresh clone of the tag starts with `docker compose up -d` and passes `scripts/check_site.sh`.
 
 ## P2. Engineering conventions
 

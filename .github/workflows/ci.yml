@@ -124,6 +124,11 @@ jobs:
           pnpm exec playwright install --with-deps chromium
       - name: Play in the browser
         run: scripts/check_play.sh 2>&1 | tee checks/play.log
+      # Here because this job has the browser; it is not a test of the website.
+      - name: The script for the PDF of the test report
+        run: |
+          sudo apt-get install --yes --quiet poppler-utils
+          node --test tools/e2e/report_pdf.test.mjs
       # For the job `report`.
       - name: Save what the checks said
         if: "!cancelled()"
@@ -366,14 +371,32 @@ jobs:
         if: steps.title.outputs.version
         env:
           COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPORT: test-report-${{ steps.title.outputs.version }}.md
         run: |
           options=()
           [ "$GITHUB_EVENT_NAME" != pull_request ] || options=(--issues --preview)
           status=0
           scripts/test_report.py --results results --output report --commit "$COMMIT" \
             --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${options[@]}" || status=$?
-          [ ! -f report/test-report.md ] || cat report/test-report.md >>"$GITHUB_STEP_SUMMARY"
+          [ ! -f "report/$REPORT" ] || cat "report/$REPORT" >>"$GITHUB_STEP_SUMMARY"
           exit "$status"
+      - if: steps.title.outputs.version
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: tools/e2e/package.json
+      - if: steps.title.outputs.version
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: tools/e2e/pnpm-lock.yaml
+      - name: Make the PDF of the report
+        if: steps.title.outputs.version
+        env:
+          REPORT: test-report-${{ steps.title.outputs.version }}.md
+        run: |
+          (cd tools/e2e && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium)
+          node tools/e2e/report_pdf.mjs "report/$REPORT"
       - name: Save the report
         if: "!cancelled() && steps.title.outputs.version"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -412,5 +435,6 @@ jobs:
             config/release.json
             config/config.json
             config/levels-v1.json
-            ${{ needs.report.outputs.version && 'test-report.md' }}
-            ${{ needs.report.outputs.version && 'test-results.zip' }}
+            ${{ needs.report.outputs.version && format('test-report-{0}.md', needs.report.outputs.version) }}
+            ${{ needs.report.outputs.version && format('test-report-{0}.pdf', needs.report.outputs.version) }}
+            ${{ needs.report.outputs.version && format('test-results-{0}.zip', needs.report.outputs.version) }}

@@ -100,9 +100,10 @@ the published images (`linux/amd64`), without a login.
 
 Every version has a tag and a
 [release](https://github.com/dominik-skorka/gomoku-deploy/releases) with its
-manifest.  From 0.8.0 on a full version also has `test-report.md`: what was
-tested, known problems and what nobody tested; `test-results.zip` has every
-single test.  A clone of the tag starts exactly the images of that version:
+manifest.  From 0.8.0 on a full version also has a test report: what was
+tested, known problems and what nobody tested.  It is `test-report-X.Y.Z.md`, and
+the same as `test-report-X.Y.Z.pdf`; `test-results-X.Y.Z.zip` has every single
+test.  (0.8.0 itself has no PDF and no version in these names.)  A clone of the tag starts exactly the images of that version:
 
 ```bash
 git clone --branch v0.2.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.2.0

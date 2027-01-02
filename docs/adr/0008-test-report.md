@@ -19,12 +19,14 @@ were listed from memory: gomoku-web#71 was missing from those of 0.6.0.
 
 ## Decision
 
-Option A, for full versions only.  A release has `test-report.md` and
-`test-results.zip`.  The sections follow the test completion report of
+Option A, for full versions only.  A release has `test-report-X.Y.Z.md`, the
+same as `test-report-X.Y.Z.pdf`, and `test-results-X.Y.Z.zip`.  (In 0.8.0 the names
+had no version, and there was no PDF: changed by Dominik on 2027-01-02,
+[#139](https://github.com/dominik-skorka/gomoku-deploy/issues/139).)  The sections follow the test completion report of
 ISO/IEC/IEEE 29119-3.
 
-`scripts/test_report.py` makes both files from what CI found and from
-`config/test-report.json`, where the release pull request states what CI cannot
+`scripts/test_report.py` makes the report and the results from what CI
+found and from `config/test-report.json`, where the release pull request states what CI cannot
 know: tests by hand, known problems, what nobody tested.
 
 | Result | When |
@@ -54,6 +56,10 @@ know: tests by hand, known problems, what nobody tested.
 - The checks of the website write `ok` and `FAILED` lines, which become JUnit
   XML.  A check that stops without such a line fails its job, and without that
   job there is neither a report nor a release.
+- `tools/e2e/report_pdf.mjs` makes the PDF from the finished Markdown file, with
+  `marked` and the Chromium of the browser checks, so both say the same.  Pandoc
+  would need LaTeX, and a PDF library a second description of the layout.
+  Without the PDF `report` fails.
 
 ## Consequences
 
@@ -65,9 +71,10 @@ know: tests by hand, known problems, what nobody tested.
 - The report names the commit of the edge, not its digest, which is known only
   after publishing; the text of the release has it.
 - Running all jobs of a published release again makes other files (they contain
-  durations), and `release` then fails.  Run only the failed job again.
+  durations, and the PDF the time of its making), and
+  `release` then fails.  Run only the failed job again.
 
 ## Validation
 
 `scripts/test_test_report.py` tries every rule of the result, and the check of
-the pull request.
+the pull request; `tools/e2e/report_pdf.test.mjs` compares the PDF with its source.
