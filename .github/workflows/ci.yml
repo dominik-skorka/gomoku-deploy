@@ -191,7 +191,7 @@ jobs:
           name: hosted
           path: tools/e2e/screenshots
           if-no-files-found: ignore
-      - name: One file starts the site, as with a nightly version
+      - name: One file starts the site, as with every release
         env:
           HTTP_PORT: "8090"
         run: |
@@ -402,15 +402,26 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: test-report
+      # For every commit, so that a fault shows before a release needs the file.
+      - name: The file that starts this version
+        id: standalone
+        env:
+          IMAGE: ghcr.io/dominik-skorka/gomoku-edge
+        run: |
+          digest=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$IMAGE:sha-$GITHUB_SHA")
+          version=$(scripts/version.sh)
+          scripts/standalone.sh "$IMAGE@$digest" >"gomoku-$version.yaml"
+          echo "file=gomoku-$version.yaml" >>"$GITHUB_OUTPUT"
       - uses: ./actions/component-release
         with:
           mode: publish
           image: ghcr.io/dominik-skorka/gomoku-edge
-          # All that scripts/deploy.sh needs to know of a version, and the test
-          # report, which only a full version has.
+          # All that scripts/deploy.sh needs to know of a version, the file that
+          # starts it, and the test report, which only a full version has.
           files: |
             config/release.json
             config/config.json
             config/levels-v1.json
+            ${{ steps.standalone.outputs.file }}
             ${{ needs.report.outputs.version && 'test-report.md' }}
             ${{ needs.report.outputs.version && 'test-results.zip' }}
