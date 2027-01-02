@@ -30,8 +30,8 @@ docker compose --file "$work/compose.json" config --no-interpolate --output "$wo
 cat <<END
 # Gomoku $version: the whole site on one machine, in one file.
 #
-#   docker compose -f gomoku-$version.yaml up -d   # http://localhost:8080
-#   docker compose -f gomoku-$version.yaml down    # stop + remove
+#   docker compose -f gomoku-$version.yaml up -d --remove-orphans   # http://localhost:8080
+#   docker compose -f gomoku-$version.yaml down                     # stop + remove
 #
 # It takes the place of a site that runs from a clone of
 # https://github.com/dominik-skorka/gomoku-deploy, whose README lists the

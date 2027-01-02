@@ -54,7 +54,12 @@ If the test finds a fault, Dominik chooses:
 6. On a branch `chore/release-X.Y.Z` update:
    - each changed component with `scripts/pin.sh COMPONENT COMMIT`, which writes `config/release.json`, `compose.yaml` and `compose.build.yaml`. If it finds no image of the commit, stop. Run it again for a component whose commit was released after it was pinned;
    - `config/release.json`: `version` and `date`;
-   - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release;
+   - `CHANGELOG.md`: what a player notices first, then the component versions with links to their releases. Name each development component and link its comparison since the last release. The commands to start it come last: first with the file of the release, which needs no clone, then with a clone of the tag, for those who change levels or the configuration:
+
+     ```bash
+     curl -fLO https://github.com/dominik-skorka/gomoku-deploy/releases/download/vX.Y.Z/gomoku-X.Y.Z.yaml
+     docker compose -f gomoku-X.Y.Z.yaml up -d --remove-orphans
+     ```
    - `config/changelog.json`: a first entry with the same version and date, and in `changes` what a player notices, as short plain texts in English and Polish, the same changes in both. Take them from the player part of `CHANGELOG.md`, never more than it says. Remove the entry of an earlier pre-release of this version. Two rules for these texts, checked for each pair before Dominik sees them:
      - Impersonal: no text addresses the reader, with "you", "your", an imperative or, in Polish, the second person. Good: "A Medium changed in this browser stays as it was", „Średni zmieniony w tej przeglądarce pozostaje bez zmian”. Bad: "A Medium that you changed stays as you set it", „Średni zmieniony przez Ciebie pozostaje bez zmian”.
      - The Polish and the English text say the same: no fact, condition or limit is only in one of them. Good: "This works in Chrome and Edge", „Działa to w Chrome i Edge”. Bad: "This works in Chrome and Edge", „Działa to w Chrome”;

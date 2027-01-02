@@ -249,8 +249,14 @@ themselves: the last job of their CI calls the action
   images they are all that a deployment needs.  GitHub keeps such a release as
   a draft until the files are there: an immutable release takes no files afterwards.  A run that was stopped
   leaves the draft, and the next one replaces it.
+- Every release of the website also has `gomoku-VERSION.yaml`, which starts it
+  without this repository.  `scripts/standalone.sh` makes it from `compose.yaml`,
+  with the image of the edge in place of the mounted files.  The job `release`
+  makes it for every commit of `main`, so that a fault shows before a release,
+  but attaches it only to a release.
 - A full release of the website also has a test report, `test-report-X.Y.Z.md`
-  and the same as PDF, and `test-results-X.Y.Z.zip`, made by the job `report`.  It stops a release that it rejects:
+  and the same as PDF, and `test-results-X.Y.Z.zip`, made by the
+  job `report`.  It stops a release that it rejects:
   [ADR 0008](adr/0008-test-report.md).
 - One version is open at a time, and everything merged belongs to it.  A release is
   cut from the newest commit of a default branch, so a version that waits for
@@ -285,9 +291,8 @@ steps (`scripts/nightly.sh`):
    fails.
 3. All checks of `ci.yml`, the same as for `main`.
 4. `publish`: the image of the edge, the tag, and the release with its files:
-   the manifest, `config.json`, `levels-v1.json` and `gomoku-VERSION.yaml`, which starts the version
-   without this repository.  `scripts/standalone.sh` makes the last one from
-   `compose.yaml`, with the image of the edge in place of the mounted files.
+   the manifest, `config.json`, `levels-v1.json` and `gomoku-VERSION.yaml`, as in
+   every [release](#releases).
    The text lists the commits since the last full release.
 5. `clean`: the temporary branch, and the releases and tags of nightly and
    snapshot versions older than 7 days.  The newest one of each kind stays until a full
