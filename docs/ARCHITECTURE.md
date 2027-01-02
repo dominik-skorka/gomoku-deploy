@@ -133,6 +133,14 @@ It was still started, deployed and checked, and it kept the API from changing.
 - The server has to serve the API that the pinned page expects
   ([checks](#checks-of-the-whole-site)).
 
+## The two games
+
+Versions after 0.7.0 offer gomoku and tic-tac-toe, chosen above the board.  The
+levels of gomoku are in `config/levels-v1.json`.  Those of tic-tac-toe are not: they are
+the values of the setting `strength` of the server's engine `tictactoe`, and the
+page names them itself.  So a change of `config/` does not change them, and a
+website needs a page and a server that both have the game.
+
 ## The hosted form
 
 A host that runs containers may have no mounted files, no Docker socket and
@@ -244,10 +252,11 @@ themselves: the last job of their CI calls the action
 - A full release of the website also has a test report, `test-report.md` and
   `test-results.zip`, made by the job `report`.  It stops a release that it rejects:
   [ADR 0008](adr/0008-test-report.md).
-- A full release begins with the components; only then Dominik tests a snapshot of
-  the whole by hand.  A component release is cut from the newest commit of its
-  default branch, so the other order would stop all merges there until the test
-  is done.  A fault found in the test costs a further version of the component.
+- One version is open at a time, and everything merged belongs to it.  A release is
+  cut from the newest commit of a default branch, so a version that waits for
+  its test by hand would stop all merges.  Therefore a full release begins only
+  when Dominik has time: he tests the newest nightly or snapshot version, and
+  then the components and the whole are released from the same code.
 - Only here may an ordinary pull request change the version, and only to the
   next `X.Y.Z-dev`, which is never published, or by a revert back from it.
 
@@ -337,12 +346,13 @@ when they run together is checked here, in CI on every pull request:
   routes that the page uses.  A removed or newly required field fails; an added
   one passes, because the server is updated before the page.
 - **Play** (`scripts/check_play.sh`, `tools/e2e/play_web.mjs`): Playwright plays
-  the page on each level of `levels-v1.json` and compares "About" with the
+  the page on each level of `levels-v1.json`, then tic-tac-toe on its three
+  levels, and compares "About" with the
   manifest. It also opens the page with
   levels saved for a server that is not listed. It keeps its own board and
   compares it with the one in every move request; the "human" plays the moves
   of `negamax` at depth 1. Engines have time limits, so it checks the rules and
-  what is shown, not who wins. The games run with raised rate limits, the last
+  what is shown, not who wins, except that Hard must not lose at tic-tac-toe. The games run with raised rate limits, the last
   check with the normal ones. An error in the console fails the check, so
   a violation of the Content Security Policy does too.
 - **Levels** (`tools/e2e/check_levels.mjs`, `scripts/check_release.sh`,
