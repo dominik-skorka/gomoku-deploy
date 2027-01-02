@@ -68,6 +68,19 @@ curl --silent --show-error --fail --max-time 30 --header 'Content-Type: applicat
   fail "/v1 does not answer a move"
 echo "ok    /v1 answers a move"
 
+# Versions up to 0.7.0 have no tic-tac-toe.  If the page or the server has it, both must.
+offers=$(get /locales/en.json | jq '.levels | has("tictactoe-hard")')
+lists=$(get /v1/brains | jq 'any(.brains[]; .name == "tictactoe")')
+[ "$offers" = "$lists" ] || fail "tic-tac-toe against the computer: on the page '$offers', on the server '$lists'"
+if [ "$lists" = true ]; then
+  # X has two in the first row, so the only move that does not lose is the third point there.
+  body='{"board": {"size": 3, "grid": [[1, 1, 0], [0, 2, 0], [0, 0, 0]]}, "side_to_move": 2, "win_length": 3, "brain": "tictactoe"}'
+  curl --silent --show-error --fail --max-time 30 --header 'Content-Type: application/json' \
+    --data "$body" "$site/v1/move" | jq --exit-status '.move | .row == 0 and .col == 2' >/dev/null ||
+    fail "/v1 does not play tic-tac-toe"
+  echo "ok    /v1 plays tic-tac-toe"
+fi
+
 # The path that the server names is the one that a client can use.
 get /versions | jq --exit-status 'any(.versions[]; .path == "/v1")' >/dev/null || fail "/versions does not name /v1"
 get /v1/openapi.json | jq --exit-status '.paths | has("/v1/move")' >/dev/null || fail "/v1/openapi.json does not name /v1/move"
