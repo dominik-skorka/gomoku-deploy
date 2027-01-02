@@ -350,7 +350,8 @@ async function checkAbout(page, servers) {
     const api = address(base);
     const [{ name }] = (await getJson(`${api}/v1/brains`)).brains;
     const { engine } = await getJson(`${api}/v1/brains/${name}/settings`);
-    rows.push([`${label} server`, engine.name]);
+    // The page names a server only among several; older pages write "Rust server", which has this text too.
+    rows.push([servers.length > 1 ? `${label} server` : "Server", engine.name]);
   }
   const offered = (name) => !(name in SERVERS) || servers.some(({ base }) => base === SERVERS[name]);
   assert.deepEqual(rows.map(([, name]) => name).sort(), Object.keys(manifest.components).filter(offered).sort());
