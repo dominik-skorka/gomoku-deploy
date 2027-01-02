@@ -21,7 +21,7 @@ services:
   # The API and the engines: the server that the page asks (config/config.json).
   api-rust:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:b954c481e3cf5cfb291a886b80d5a505d6ff1bb51e63dc40b1b89daf61c345fe
+    image: ghcr.io/dominik-skorka/gomoku-api-rust@sha256:824ef48efdec2dc7e4e43e78af3bf0990da9bd3c95beac2060aaeec2be726e52
     environment:
       # Rate limits, per IP and per replica; an empty string here disables a tier.
       GOMOKU_API__RATE_LIMIT_DEFAULT: ${GOMOKU_RATE_LIMIT_DEFAULT:-240/minute}

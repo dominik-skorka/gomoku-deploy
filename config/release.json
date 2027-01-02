@@ -1,12 +1,12 @@
 {
   "version": "0.8.0",
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "components": {
     "gomoku-rs": {
-      "version": "0.3.0",
+      "version": "0.4.0",
       "commits_after": 0,
-      "revision": "029a64d23b1a9d676e5edd568ca1da1999268b52",
-      "image": "ghcr.io/dominik-skorka/gomoku-api-rust@sha256:b954c481e3cf5cfb291a886b80d5a505d6ff1bb51e63dc40b1b89daf61c345fe"
+      "revision": "a2432e4d8897abcfae1df2f5355dc35e7ed56b09",
+      "image": "ghcr.io/dominik-skorka/gomoku-api-rust@sha256:824ef48efdec2dc7e4e43e78af3bf0990da9bd3c95beac2060aaeec2be726e52"
     },
     "gomoku-web": {
       "version": "0.6.0",

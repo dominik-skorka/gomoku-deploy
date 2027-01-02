@@ -2,9 +2,9 @@
 
 What changes on the website, newest version first: first what a player notices, then the versions of the components. A version has a section `## X.Y.Z - YYYY-MM-DD`, written by the pull request that releases it; its text becomes the text of the [GitHub Release](https://github.com/dominik-skorka/gomoku-deploy/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
-## 0.8.0 - 2027-01-01
+## 0.8.0 - 2027-01-02
 
-The website runs without the Python server, and its API has one public address, `/v1`. The four levels play as before.
+Tic Tac Toe joins gomoku, "Master" is stronger, and the board has a second look. The website runs without the Python server, and its API has one public address, `/v1`.
 
 Test report: [accepted with known problems](https://github.com/dominik-skorka/gomoku-deploy/releases/download/v0.8.0/test-report.md).
 
@@ -17,12 +17,22 @@ Test report: [accepted with known problems](https://github.com/dominik-skorka/go
 
 For players:
 
+- Tic Tac Toe on a 3x3 board, chosen with a switch above the board: for two people or against the computer, at the levels "Easy", "Medium" and "Hard". "Hard" never loses. Each of the two games is kept while the page is open. Hint, undo, resign, saving and loading work as in gomoku.
+- "Master" is stronger than "Hard": it plays with the same engine and looks 10 moves ahead instead of 6. In 400 measured games it won 247 and lost 147 ([docs/LEVELS.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/LEVELS.md)). About every fifth of its moves takes 5 to 10 seconds. A "Master" changed in the browser keeps its settings. "Easy", "Medium" and "Hard" play as before.
+- A second look of the board, a grid with X and O. The button for the theme now opens the menu "Appearance", with the theme and the look of the board. The wooden board stays the default; Tic Tac Toe always has the grid.
+- "New game" says in words how a level plays, such as "plans attacks", instead of its typical time for a move.
+- The window with the result no longer says "Five in a row" after a win.
+- On a phone the board no longer changes its size while the browser hides or shows its bars on scrolling.
+- The language menu shows flags.
+- "About" says only "Server", without the name of the only server.
 - "Export" in "Difficulty levels" saves the file `levels-v1.json` instead of `config.json`.
-- The page uses a new version of the game server's API. Games on the four levels, saved games and levels changed in the browser work as before.
+- The page uses a new version of the game server's API. Saved games and levels changed in the browser work as before.
 
 For those who run the site:
 
 - The Python server is gone, with its image, its plug-ins and the variables `GOMOKU_LOGFIRE_SEND`, `LOGFIRE_TOKEN`, `GOMOKU_CONTEXT`, `GOMOKU_REVISION`, `GOMOKU_PLUGINS` and `GOMOKU_PLUGINS_DIR`. A host that runs images only no longer needs `API_HOST` and `API_PORT` for the edge. Its engines are still in [gomoku](https://github.com/dominik-skorka/gomoku).
+- "Master" uses one processor core, before up to four, but for up to 10 seconds a move. On a slower host its lead over "Hard" is smaller.
+- A search of the server stops when the browser closes the connection, for example when a new game starts. One client gets at most half of the places for searches at once; `max_searches_per_client` in the settings of the server changes that ([gomoku-rs 0.4.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.4.0)).
 - The API is at `/v1` and `/versions`; `/api` and `/api-rust` answer 404. Errors have a new form ([gomoku-rs 0.3.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.3.0)). The public form also opens `GET /versions` and the OpenAPI document `GET /v1/openapi.json` ([ADR 0007](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0007-public-api.md)). Until the first official release the API may still change.
 - The difficulty levels are in a file of their own, for the page and for later apps ([ADR 0009](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0009-levels-file.md)).
 - `scripts/deploy.sh` refuses to go back to the versions 0.2.0 to 0.7.0; `scripts/go_back.sh HOST VERSION` does it ([docs/DEPLOYMENT.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/DEPLOYMENT.md#go-back)). The script of a host has a new command, `stop SERVICE`.
@@ -32,8 +42,8 @@ For those who run the site:
 
 | Component | Version |
 |---|---|
-| Page | [gomoku-web 0.6.0](https://github.com/dominik-skorka/gomoku-web/releases/tag/v0.6.0) |
-| Server | [gomoku-rs 0.3.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.3.0) |
+| Page | [gomoku-web 0.7.0](https://github.com/dominik-skorka/gomoku-web/releases/tag/v0.7.0) |
+| Server | [gomoku-rs 0.4.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.4.0) |
 
 To start it (needs Docker with Compose, on `linux/amd64`):
 

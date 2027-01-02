@@ -2,14 +2,55 @@
   "version": "0.8.0",
   "manual": [
     {
-      "change": "\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
-      "result": "not tested",
-      "reason": "Dominik has the test version v0.8.0-nightly.20261231T2202; his result is not here yet"
+      "change": "Tic Tac Toe on a 3x3 board, chosen with a switch above the board: for two people or against the computer, at three levels. \"Hard\" never loses.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
     },
     {
-      "change": "The page uses a new version of the game server's API. Games on the four levels, saved games and levels changed in the browser work as before.",
+      "change": "\"Master\" is stronger than \"Hard\": it looks 10 moves ahead instead of 6. About every fifth of its moves takes 5 to 10 seconds. A \"Master\" changed in the browser keeps its settings.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "A second look of the board, a grid with X and O, in the new menu \"Appearance\", which also has the theme.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "\"New game\" says in words how a level plays, such as \"plans attacks\", instead of its typical time for a move.",
       "result": "not tested",
-      "reason": "Dominik has the test version v0.8.0-nightly.20261231T2202; his result is not here yet"
+      "reason": "Dominik has the second test version; his result is not here yet"
+    },
+    {
+      "change": "The window with the result no longer says \"Five in a row\" after a win.",
+      "result": "not tested",
+      "reason": "Dominik has the second test version; his result is not here yet"
+    },
+    {
+      "change": "On a phone the board no longer changes its size while the browser hides or shows its bars on scrolling.",
+      "result": "not tested",
+      "reason": "Dominik has the second test version; his result is not here yet"
+    },
+    {
+      "change": "The language menu shows flags.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "The page uses a new version of the game server's API. Saved games and levels changed in the browser work as before.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
     },
     {
       "change": "Update of a clone of 0.7.0 in place, with the commands of the changelog",
@@ -25,12 +66,6 @@
       "p1": false
     },
     {
-      "issue": "https://github.com/dominik-skorka/gomoku-rs/issues/171",
-      "effect": "Master is not measurably stronger than Hard",
-      "plan": "0.9.0",
-      "p1": false
-    },
-    {
       "issue": "https://github.com/dominik-skorka/gomoku-deploy/issues/130",
       "effect": "None for players of a site updated with the commands of the changelog. Without --force-recreate a clone that is updated in place keeps the old proxy, and no game against the computer works",
       "plan": "After 0.8.0; until then the documented commands have --force-recreate",
@@ -41,7 +76,7 @@
   "not_tested": [
     "Safari and WebKit, and Firefox, by the automatic tests",
     "The browser's own dialogs for the folder of a saved game: the automatic test replaces them",
-    "A real phone",
+    "An Android phone",
     "A screen reader",
     "linux/arm64",
     "Load by many players at once",

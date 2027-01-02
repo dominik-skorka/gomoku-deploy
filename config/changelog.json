@@ -1,10 +1,24 @@
 {
   "versions": [
-    { "version": "0.8.0", "date": "2027-01-01", "changes": {
-      "en": ["\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
-             "The page uses a new version of the game server's API. Games on the four levels, saved games and levels changed in the browser work as before."],
-      "pl": ["„Eksportuj” w oknie „Poziomy trudności” zapisuje plik levels-v1.json zamiast config.json.",
-             "Strona korzysta z nowej wersji API serwera gry. Partie na czterech poziomach, zapisane partie i poziomy zmienione w przeglądarce działają jak dotąd."] } },
+    { "version": "0.8.0", "date": "2027-01-02", "changes": {
+      "en": ["Tic Tac Toe on a 3x3 board, chosen with a switch above the board: for two people or against the computer, at three levels. \"Hard\" never loses.",
+             "\"Master\" is stronger than \"Hard\": it looks 10 moves ahead instead of 6. About every fifth of its moves takes 5 to 10 seconds. A \"Master\" changed in the browser keeps its settings.",
+             "A second look of the board, a grid with X and O, in the new menu \"Appearance\", which also has the theme.",
+             "\"New game\" says in words how a level plays, such as \"plans attacks\", instead of its typical time for a move.",
+             "The window with the result no longer says \"Five in a row\" after a win.",
+             "On a phone the board no longer changes its size while the browser hides or shows its bars on scrolling.",
+             "The language menu shows flags.",
+             "\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
+             "The page uses a new version of the game server's API. Saved games and levels changed in the browser work as before."],
+      "pl": ["Kółko i krzyżyk na planszy 3x3, wybierane przełącznikiem nad planszą: dla dwóch osób albo z komputerem, na trzech poziomach. „Trudny” nigdy nie przegrywa.",
+             "„Mistrz” jest silniejszy od „Trudnego”: liczy 10 ruchów naprzód zamiast 6. Mniej więcej co piąty jego ruch trwa od 5 do 10 sekund. „Mistrz” zmieniony w przeglądarce zachowuje swoje ustawienia.",
+             "Drugi wygląd planszy, kratka z X i O, w nowym menu „Wygląd”, które zawiera też motyw.",
+             "Okno „Nowa gra” opisuje słowami, jak gra dany poziom, na przykład „planuje ataki”, zamiast podawać typowy czas ruchu.",
+             "Okno wyniku nie pokazuje już napisu „Pięć w rzędzie” po wygranej.",
+             "Na telefonie plansza nie zmienia już rozmiaru, gdy przeglądarka przy przewijaniu chowa lub pokazuje swoje paski.",
+             "Menu języka pokazuje flagi.",
+             "„Eksportuj” w oknie „Poziomy trudności” zapisuje plik levels-v1.json zamiast config.json.",
+             "Strona korzysta z nowej wersji API serwera gry. Zapisane partie i poziomy zmienione w przeglądarce działają jak dotąd."] } },
     { "version": "0.7.0", "date": "2026-12-31", "changes": {
       "en": ["Medium is easier: it looks one move ahead instead of two. A Medium changed in this browser stays as it is.",
              "\"Save game\" asks for the folder and the name of the file, and \"Load game\" opens in the folder that was used last. This works in Chrome and Edge, over HTTPS or on localhost; elsewhere the game is downloaded as before.",

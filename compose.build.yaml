@@ -17,12 +17,12 @@ services:
   api-rust:
     image: gomoku-api-rust:local
     build:
-      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#029a64d23b1a9d676e5edd568ca1da1999268b52}
+      context: ${GOMOKU_RS_CONTEXT:-https://github.com/dominik-skorka/gomoku-rs.git#a2432e4d8897abcfae1df2f5355dc35e7ed56b09}
       args:
         # What the server and the page say they were built from: the commit
         # above, or the local checkout's path unless this variable names its
         # commit.
-        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-029a64d23b1a9d676e5edd568ca1da1999268b52}}
+        REVISION: ${GOMOKU_RS_REVISION:-${GOMOKU_RS_CONTEXT:-a2432e4d8897abcfae1df2f5355dc35e7ed56b09}}
 
   web:
     image: gomoku-web:local
