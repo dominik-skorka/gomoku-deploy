@@ -248,7 +248,7 @@ Skills: `compose-release`, `publish-release`, `deploy-release`.
 
 - Version: that of the whole product, `version` in `config/release.json`. Between releases it is the next expected version with `-dev` and `date` null, which is never published: the first PR after a release that changes a pin, Compose, `config/` or `deploy/` sets it.
 - CI accepts a changed version only in a PR `chore(release): vX.Y.Z`, in the revert of one that was not published, to the next `-dev`, and in the revert of that. After a rename of the PR rerun the job `config`. The job `release` publishes; if it fails, rerun it on the same commit. Merge nothing else until the release is published: before that, CI does not notice a change under the same number. If the release has a development component, rerun `config` just before the merge; a tag that the commit got since then changes its version in the manifest.
-- Order of a full release: components first, then Dominik's test of the whole; meanwhile merges in the components go on. Here, from the first component release until the whole is published, merge only documentation, skills and fixes for this release.
+- One version is open at a time: accepted work is merged at once, in every repository, and belongs to it. It is composed when Dominik has time to test. Merges of what runs stop only while he tests and until it is published, at most until the end of that day (`compose-release`).
 - The highest matching row decides. Before 1.0.0 an incompatible change raises MINOR; Dominik decides on 1.0.0.
 
 | Raises | Changes |
