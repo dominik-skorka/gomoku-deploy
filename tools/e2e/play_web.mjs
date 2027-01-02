@@ -548,6 +548,7 @@ async function main() {
       const name = `game on ${level.label}, human ${colour === BLACK ? "black" : "white"}`;
       await check(name, (page, moves) => playGame(page, moves, level, colour));
     }
+    if (!shipped.ticTacToe) console.log("skip  tic-tac-toe: neither the page nor the server has it");
     // Versions up to 0.7.0 do not have it.  If only the page or only the server does, the games fail.
     for (const name of shipped.ticTacToe ? ["Easy", "Medium", "Hard"] : []) {
       await check(`tic-tac-toe on ${name}`, (page, moves) => playTicTacToe(page, moves, name));

@@ -179,10 +179,10 @@ docker compose up -d --remove-orphans
    | Script | Checks |
    |---|---|
    | `check_release.sh` | The three files say the same, each commit is on the default branch of its component, its version is right, and its image was built from it; a full version has released components only |
-   | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, the server answers a move in gomoku and in tic-tac-toe |
+   | `check_site.sh` | Starts the site: every service is healthy and runs the image of the manifest, each component names its commit, the server answers a move, also in tic-tac-toe if the version has it |
    | `check_contract.sh` | The API of the running server is what the page was built for; additions are allowed |
    | `check_hosted.sh` | The images alone, behind a proxy that ends TLS, as on a host: HTTPS, open routes, the limit of each client, then the games of `check_play.sh`.  Removes its containers |
-   | `check_play.sh` | In a browser: "About" names the page and the servers that it offers, as in the manifest, a whole game on each shipped level and on each level of tic-tac-toe, changed level settings, levels saved for a server that is no longer offered, and the wait after too many requests |
+   | `check_play.sh` | In a browser: "About" names the page and the servers that it offers, as in the manifest, a whole game on each shipped level and on each level of tic-tac-toe if the version has it, changed level settings, levels saved for a server that is no longer offered, and the wait after too many requests |
 
    They need `curl`, `jq`, `openssl` and Git.  `check_site.sh`,
    `check_contract.sh` and `check_play.sh` leave the site running.

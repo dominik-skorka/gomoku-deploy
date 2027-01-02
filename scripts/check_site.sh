@@ -79,6 +79,8 @@ if [ "$lists" = true ]; then
     --data "$body" "$site/v1/move" | jq --exit-status '.move | .row == 0 and .col == 2' >/dev/null ||
     fail "/v1 does not play tic-tac-toe"
   echo "ok    /v1 plays tic-tac-toe"
+else
+  echo "ok    neither the page nor the server has tic-tac-toe against the computer: not checked"
 fi
 
 # The path that the server names is the one that a client can use.

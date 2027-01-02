@@ -135,8 +135,8 @@ It was still started, deployed and checked, and it kept the API from changing.
 
 ## The two games
 
-The page offers gomoku and tic-tac-toe, chosen above the board.  The levels of
-gomoku are in `config/levels-v1.json`.  Those of tic-tac-toe are not: they are
+Versions after 0.7.0 offer gomoku and tic-tac-toe, chosen above the board.  The
+levels of gomoku are in `config/levels-v1.json`.  Those of tic-tac-toe are not: they are
 the values of the setting `strength` of the server's engine `tictactoe`, and the
 page names them itself.  So a change of `config/` does not change them, and a
 website needs a page and a server that both have the game.
@@ -351,7 +351,7 @@ when they run together is checked here, in CI on every pull request:
   levels saved for a server that is not listed. It keeps its own board and
   compares it with the one in every move request; the "human" plays the moves
   of `negamax` at depth 1. Engines have time limits, so it checks the rules and
-  what is shown, not who wins. The games run with raised rate limits, the last
+  what is shown, not who wins, except that Hard must not lose at tic-tac-toe. The games run with raised rate limits, the last
   check with the normal ones. An error in the console fails the check, so
   a violation of the Content Security Policy does too.
 - **Levels** (`tools/e2e/check_levels.mjs`, `scripts/check_release.sh`,
