@@ -376,7 +376,12 @@ def make(arguments: argparse.Namespace) -> Report:
             for test in manual
         ),
     )
-    text += ["## Automated tests", "", f"Every single test is in `test-results-{version}.zip`, attached to the release.", ""]
+    text += [
+        "## Automated tests",
+        "",
+        f"Every single test is in `test-results-{version}.zip`, attached to the release.",
+        "",
+    ]
     text += table(
         ["Suite", "Passed", "Failed", "Skipped", "From"],
         ([s.label, s.passed, s.failed, s.skipped, s.link] for s in suites),

@@ -129,10 +129,13 @@ class Release(unittest.TestCase):
 
     def test_same_files_after_a_rerun(self) -> None:
         self.make(0)
-        before = [(self.root / "report" / name).read_bytes() for name in ("test-report-0.8.0.md", "test-results-0.8.0.zip")]
+        before = [
+            (self.root / "report" / name).read_bytes() for name in ("test-report-0.8.0.md", "test-results-0.8.0.zip")
+        ]
         self.make(0)
         self.assertEqual(
-            before, [(self.root / "report" / name).read_bytes() for name in ("test-report-0.8.0.md", "test-results-0.8.0.zip")]
+            before,
+            [(self.root / "report" / name).read_bytes() for name in ("test-report-0.8.0.md", "test-results-0.8.0.zip")],
         )
 
     def test_time_of_a_check(self) -> None:
