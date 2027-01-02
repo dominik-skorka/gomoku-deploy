@@ -37,8 +37,8 @@ const FOOTER = `
 
 // A tag in the report is text about a page.  As a real tag, `<title>` would hide
 // all that follows it.
+marked.use({ tokenizer: { html: () => undefined, tag: () => undefined } });
 const escaped = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-marked.use({ renderer: { html: ({ text }) => escaped(text) } });
 
 const source = process.argv[2];
 if (!source?.endsWith(".md")) {

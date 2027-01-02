@@ -52,6 +52,7 @@ ${MANUAL.map(row).join("\n")}
 ## Not tested
 
 - <dialog> in Safari
+- The <code> tag, and <title too
 - \`linux/arm64\`
 `;
 
@@ -81,7 +82,7 @@ test("the text, the numbers and the links are those of the Markdown file", (t) =
   assert.equal(status, 0, stderr);
   const squeezed = (text) => text.replace(/\s/g, "");
   const found = squeezed(execFileSync("pdftotext", ["-layout", pdf, "-"], { encoding: "utf-8" }));
-  assert.equal(LINES.length, 58);
+  assert.equal(LINES.length, 59);
   for (const line of LINES) assert.ok(found.includes(squeezed(line)), `${line} is missing`);
   const links = execFileSync("pdfinfo", ["-url", pdf], { encoding: "utf-8" });
   for (const link of LINKS) assert.ok(links.includes(link), `${link} is missing`);
