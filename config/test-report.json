@@ -1,13 +1,88 @@
 {
   "version": "0.8.0",
-  "manual": [],
-  "known_problems": [],
+  "manual": [
+    {
+      "change": "Tic Tac Toe on a 3x3 board, chosen with a switch above the board: for two people or against the computer, at three levels. \"Hard\" never loses.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "\"Master\" is stronger than \"Hard\": it looks up to 10 moves ahead, \"Hard\" up to 6. About every fifth of its moves takes 5 to 10 seconds. A \"Master\" changed in the browser keeps its settings.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "A second look of the board, a grid with X and O, in the new menu \"Appearance\", which also has the theme.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "\"New game\" says in words how a level plays, such as \"plans attacks\", instead of its typical time for a move.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1656)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "The window with the result no longer says \"Five in a row\" after a win.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1656)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "In Safari on an iPhone the board no longer changes its size on scrolling.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1656)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "The language menu shows flags.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "The page uses a new version of the game server's API. Saved games and levels changed in the browser work as before.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
+      "date": "2027-01-02"
+    },
+    {
+      "change": "Update of a clone of 0.7.0 in place, with the commands of the changelog",
+      "result": "not tested",
+      "reason": "Only the change of the proxy was tried, with stand-ins for the other images; the published images cannot be downloaded where this release was prepared"
+    }
+  ],
+  "known_problems": [
+    {
+      "issue": "https://github.com/dominik-skorka/gomoku-deploy/issues/55",
+      "effect": "None for players. If Caddy itself ends TLS (compose.https.yaml), a crafted server name can cost the website several seconds of computing time. Its library regexp2 has a fault too (GHSA-v7h7-2qgc-qrhh), in a function that the website does not use. Both are accepted until 2027-01-31",
+      "plan": "Take an official Caddy with the repair when there is one",
+      "p1": false
+    },
+    {
+      "issue": "https://github.com/dominik-skorka/gomoku-deploy/issues/130",
+      "effect": "None for players of a site updated with the commands of the changelog. Without --force-recreate a clone that is updated in place keeps the old proxy, and no game against the computer works",
+      "plan": "After 0.8.0; until then the documented commands have --force-recreate",
+      "p1": false
+    }
+  ],
   "irrelevant": [],
   "not_tested": [
-    "Safari and WebKit, and Firefox",
-    "A real phone",
+    "Safari and WebKit, and Firefox, by the automatic tests",
+    "The browser's own dialogs for the folder of a saved game: the automatic test replaces them",
+    "An Android phone",
     "A screen reader",
     "linux/arm64",
-    "Load by many players at once"
+    "Load by many players at once",
+    "An app for Android or iOS that uses the API"
   ]
 }
