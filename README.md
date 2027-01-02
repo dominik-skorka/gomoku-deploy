@@ -82,7 +82,9 @@ docker compose -f gomoku-$version.yaml up -d --remove-orphans
 Then open <http://localhost:8080>.  Nothing is built: the first start downloads
 the published images (`linux/amd64`), without a login.  The file takes the
 [variables](#configuration) from the shell or from a `.env` beside it.  It also
-updates a site that runs already, from an older file or from a clone.
+updates a site that runs already, from an older file or from a clone with
+`compose.yaml` alone, but without the `.env` and the changes in `config/` of that
+clone.
 
 The levels and the server of the page cannot be changed there.  For that, and
 for a version before 0.9.0, use a clone of this repository:
