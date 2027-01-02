@@ -3,7 +3,7 @@
 //   node tools/e2e/play_web.mjs games|rate-limit [URL]
 //
 // `games` compares "About" with the manifest, plays a game on each shipped
-// level, changes level settings and opens the
+// level and on each level of tic-tac-toe, changes level settings and opens the
 // page with levels saved for a server that it no longer offers; it needs a site
 // without rate limits.  `rate-limit` uses up the limit of the server
 // and needs one with limits.  scripts/check_play.sh
@@ -169,8 +169,8 @@ async function clickPoint(page, { row, col }) {
   await page.mouse.click(box.x + at(col) * box.width, box.y + at(row) * box.height);
 }
 
-/** Whether the stone at (row, col) is in a line of five or more. */
-function wins(grid, { row, col }) {
+/** Whether the stone at (row, col) is in a line of `length` or more. */
+function wins(grid, { row, col }, length = 5) {
   const stone = grid[row][col];
   return [
     [0, 1],
@@ -183,7 +183,7 @@ function wins(grid, { row, col }) {
       while (grid[row + sign * (n + 1) * dr]?.[col + sign * (n + 1) * dc] === stone) n++;
       return n;
     };
-    return run(1) + 1 + run(-1) >= 5;
+    return run(1) + 1 + run(-1) >= length;
   });
 }
 
@@ -241,6 +241,58 @@ async function playGame(page, moves, level, colour) {
   await visibleButton(page, "Save game").click();
   const saved = JSON.parse(await readFile(await (await downloading).path(), "utf8"));
   assert.equal(saved.moves.length, played, "the saved game has other moves");
+  return `${result} after ${played} moves`;
+}
+
+/** A game of tic-tac-toe: X takes the first empty cell, the computer plays O on the level `name`. */
+async function playTicTacToe(page, moves, name) {
+  await page.getByText("Tic Tac Toe", { exact: true }).click();
+  await visibleButton(page, "New game").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("group", { name: /^X/ }).getByText("Human", { exact: true }).click();
+  const o = dialog.getByRole("group", { name: /^O/ });
+  await o.getByText("Computer", { exact: true }).click();
+  const id = `tictactoe-${name.toLowerCase()}`;
+  await o.locator("select").selectOption(id);
+  await dialog.getByRole("button", { name: "Start" }).click();
+  await expect(dialog).toBeHidden();
+
+  const grid = Array.from({ length: 3 }, () => Array(3).fill(0));
+  let played = 0;
+  let result;
+  while (!result) {
+    const side = played % 2 === 0 ? BLACK : WHITE;
+    let move;
+    if (side === BLACK) {
+      const cell = grid.flat().indexOf(0);
+      move = { row: Math.floor(cell / 3), col: cell % 3 };
+      const box = await page.getByRole("application").boundingBox();
+      assert(box, "the board is not visible");
+      // The cells fill the board but for its margin.
+      const at = (index) => (1.12 + index) / 4.24;
+      await page.mouse.click(box.x + at(move.col) * box.width, box.y + at(move.row) * box.height);
+    }
+    played++;
+    await expect(moveItems(page).nth(played - 1)).toBeVisible({ timeout: MOVE_TIMEOUT });
+    if (side === WHITE) {
+      await expect.poll(() => moves.length).toBe(played / 2);
+      const { request, reply } = moves.at(-1);
+      assert.equal(request.brain, "tictactoe");
+      assert.deepEqual(request.brain_overrides, { strength: name.toLowerCase() });
+      assert.equal(request.win_length, 3);
+      assert.deepEqual(request.board.grid, grid, "the page and the script have different boards");
+      move = reply.move;
+    }
+    assert.equal(grid[move.row][move.col], 0, "a move to an occupied cell");
+    grid[move.row][move.col] = side;
+    if (wins(grid, move, 3)) result = side === BLACK ? "You won!" : "The computer won";
+    else if (played === 9) result = "Draw — the board is full";
+  }
+  await expect(page.getByTestId("game-status")).toHaveText(result);
+  if (name === "Hard") assert.notEqual(result, "You won!", "Hard never loses");
+  await closeGameOver(page);
+  await expect(page.getByTestId("stone")).toHaveCount(played);
+  await screenshot(page, `game-${id}`);
   return `${result} after ${played} moves`;
 }
 
@@ -400,10 +452,11 @@ async function checkRemovedServer(page, moves, { servers, levels, defaultLevel }
   await expect(dialog.getByRole("tab")).toHaveText(levels.map(({ label }) => new RegExp(label)));
   const algorithm = dialog.getByLabel("Algorithm");
   await expect(algorithm).toHaveValue(servers.length > 1 ? `${master.server.id}/${master.brain}` : master.brain);
-  // Only the engines of the offered servers.
+  // Only the engines of the offered servers, and only those that play gomoku.
   const engines = [];
   for (const { base } of servers) {
-    engines.push(...(await getJson(`${address(base)}/v1/brains`)).brains.map(({ name }) => name));
+    const names = (await getJson(`${address(base)}/v1/brains`)).brains.map(({ name }) => name);
+    engines.push(...names.filter((name) => name !== "tictactoe"));
   }
   // Until a server answers, the page lists only the engine of the level.
   const options = () =>
@@ -451,8 +504,10 @@ async function offered() {
   const texts = await getJson(new URL("locales/en.json", site));
   const { defaultLevel, levels } = await getJson(new URL("config/levels-v1.json", site));
   const [server] = servers;
+  const { brains } = await getJson(`${address(server.base)}/v1/brains`);
   return {
     servers,
+    ticTacToe: "tictactoe-hard" in texts.levels || brains.some(({ name }) => name === "tictactoe"),
     defaultLevel,
     levels: levels.map((level) => ({
       ...level,
@@ -492,6 +547,11 @@ async function main() {
       const colour = index % 2 === 0 ? BLACK : WHITE;
       const name = `game on ${level.label}, human ${colour === BLACK ? "black" : "white"}`;
       await check(name, (page, moves) => playGame(page, moves, level, colour));
+    }
+    if (!shipped.ticTacToe) console.log("skip  tic-tac-toe: neither the page nor the server has it");
+    // Versions up to 0.7.0 do not have it.  If only the page or only the server does, the games fail.
+    for (const name of shipped.ticTacToe ? ["Easy", "Medium", "Hard"] : []) {
+      await check(`tic-tac-toe on ${name}`, (page, moves) => playTicTacToe(page, moves, name));
     }
     for (const [brain, setting, value] of [
       ["negamax", ["depth"], 1],

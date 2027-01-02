@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plays the page against the real servers in a browser (tools/e2e): "About"
 # against the manifest, a game on each shipped level on each server that the
-# page offers, changed level settings, levels saved for a server that is no
+# page offers, tic-tac-toe on its three levels, changed level settings, levels saved for a server that is no
 # longer offered, and the wait when the limit of a server is used up.  Starts
 # the site as Compose is set up (compose.build.yaml for a build) and leaves it
 # running with its normal settings.  After a failure the log of the services is

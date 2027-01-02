@@ -133,6 +133,14 @@ It was still started, deployed and checked, and it kept the API from changing.
 - The server has to serve the API that the pinned page expects
   ([checks](#checks-of-the-whole-site)).
 
+## The two games
+
+Versions after 0.7.0 offer gomoku and tic-tac-toe, chosen above the board.  The
+levels of gomoku are in `config/levels-v1.json`.  Those of tic-tac-toe are not: they are
+the values of the setting `strength` of the server's engine `tictactoe`, and the
+page names them itself.  So a change of `config/` does not change them, and a
+website needs a page and a server that both have the game.
+
 ## The hosted form
 
 A host that runs containers may have no mounted files, no Docker socket and
@@ -337,12 +345,13 @@ when they run together is checked here, in CI on every pull request:
   routes that the page uses.  A removed or newly required field fails; an added
   one passes, because the server is updated before the page.
 - **Play** (`scripts/check_play.sh`, `tools/e2e/play_web.mjs`): Playwright plays
-  the page on each level of `levels-v1.json` and compares "About" with the
+  the page on each level of `levels-v1.json`, then tic-tac-toe on its three
+  levels, and compares "About" with the
   manifest. It also opens the page with
   levels saved for a server that is not listed. It keeps its own board and
   compares it with the one in every move request; the "human" plays the moves
   of `negamax` at depth 1. Engines have time limits, so it checks the rules and
-  what is shown, not who wins. The games run with raised rate limits, the last
+  what is shown, not who wins, except that Hard must not lose at tic-tac-toe. The games run with raised rate limits, the last
   check with the normal ones. An error in the console fails the check, so
   a violation of the Content Security Policy does too.
 - **Levels** (`tools/e2e/check_levels.mjs`, `scripts/check_release.sh`,
