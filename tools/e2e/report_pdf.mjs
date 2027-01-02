@@ -35,6 +35,11 @@ const FOOTER = `
   <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
 </div>`;
 
+// A tag in the report is text about a page.  As a real tag, `<title>` would hide
+// all that follows it.
+const escaped = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+marked.use({ renderer: { html: ({ text }) => escaped(text) } });
+
 const source = process.argv[2];
 if (!source?.endsWith(".md")) {
   console.error("usage: report_pdf.mjs REPORT.md");
@@ -55,7 +60,7 @@ try {
   const page = await context.newPage();
   await page.emulateMedia({ media: "print" });
   await page.setContent(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><title>${title}</title><style>${STYLE}</style>${marked.parse(text)}</html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><title>${escaped(title)}</title><style>${STYLE}</style>${marked.parse(text)}</html>`,
   );
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   if (width > WIDTH) throw new Error(`the report is ${width} pixels wide, a page only ${WIDTH}`);

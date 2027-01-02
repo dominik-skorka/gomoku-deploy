@@ -18,6 +18,8 @@ const MANUAL = Array.from({ length: 40 }, (_, i) => [`Change ${i} of "Master" \\
 const row = (cells) => `| ${cells.join(" | ")} |`;
 const REPORT = `# Test report: Gomoku 9.8.7
 
+> Preview. The files are made again.
+
 **Result: accepted with known problems.**
 
 |  |  |
@@ -45,7 +47,25 @@ ${MANUAL.map(row).join("\n")}
 | Problem | Effect |
 |---|---|
 | [gomoku-deploy#55](${LINKS[1]}) | None & nothing |
+| The <title> of the tab | A <textarea>, <!-- a note --> and <b>bold</b> |
+
+## Not tested
+
+- <dialog> in Safari
+- \`linux/arm64\`
 `;
+
+// Each line of the report as a reader sees it.
+const LINES = REPORT.split("\n")
+  .filter((line) => !/^[|\s-]*$/.test(line))
+  .map((line) =>
+    line
+      .replace(/^(#+|-|>) /, "")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/\*\*|`/g, "")
+      .replace(/(?<!\\)\|/g, " ")
+      .replace(/\\\|/g, "|"),
+  );
 
 function make(t, text) {
   const directory = mkdtempSync(join(tmpdir(), "report-"));
@@ -61,16 +81,8 @@ test("the text, the numbers and the links are those of the Markdown file", (t) =
   assert.equal(status, 0, stderr);
   const squeezed = (text) => text.replace(/\s/g, "");
   const found = squeezed(execFileSync("pdftotext", ["-layout", pdf, "-"], { encoding: "utf-8" }));
-  const expected = [
-    "Test report: Gomoku 9.8.7",
-    "Result: accepted with known problems.",
-    "Components gomoku-rs 0.4.0",
-    ...MANUAL.map((cells) => cells.join(" ").replace("\\|", "|")),
-    "Rust server 649 0 1",
-    "GHSA-3752-7rr2-1019.",
-    "gomoku-deploy#55 None & nothing",
-  ];
-  for (const text of expected) assert.ok(found.includes(squeezed(text)), `${text} is missing`);
+  assert.equal(LINES.length, 58);
+  for (const line of LINES) assert.ok(found.includes(squeezed(line)), `${line} is missing`);
   const links = execFileSync("pdfinfo", ["-url", pdf], { encoding: "utf-8" });
   for (const link of LINKS) assert.ok(links.includes(link), `${link} is missing`);
   const about = execFileSync("pdfinfo", [pdf], { encoding: "utf-8" });
