@@ -56,7 +56,8 @@ class Release(unittest.TestCase):
         )
         self.changelog(test_report.ACCEPTED)
         self.component("gomoku-rs", {"rust.xml": junit(5, skipped=1)})
-        self.component("gomoku-web", {"unit.xml": junit(3), "browser.xml": junit(4, skipped=2)})
+        browsers = {"browser.xml": junit(4, skipped=2), "desktop-webkit.xml": junit(7), "iphone.xml": junit(6)}
+        self.component("gomoku-web", {"unit.xml": junit(3), **browsers})
         for name in test_report.WEBSITE:
             self.write(
                 f"results/website/{name}.log",
@@ -111,6 +112,9 @@ class Release(unittest.TestCase):
         self.assertIn("| News \\| more. | passed | Dominik, 2027-01-10 |", report)
         self.assertIn("Accepted exceptions until 9999-01-31: GO-1.", report)
         self.assertIn("> Preview.", report)
+        self.assertIn("Chromium and WebKit |", report)
+        self.assertIn("WebKit as on a computer | 7 | 0 | 0 |", report)
+        self.assertIn("WebKit as on an iPhone | 6 | 0 | 0 |", report)
 
     def test_numbers_are_those_of_the_files(self) -> None:
         report = self.make(0)
@@ -124,8 +128,8 @@ class Release(unittest.TestCase):
                 )
                 counted.append((len(cases) - failed - skipped, failed, skipped))
         self.assertEqual(rows, counted)
-        self.assertEqual(rows[:3], [(5, 0, 1), (3, 0, 0), (4, 0, 2)])
-        self.assertEqual(rows[3:], [(2, 0, 0)] * len(test_report.WEBSITE))
+        self.assertEqual(rows[:5], [(5, 0, 1), (3, 0, 0), (4, 0, 2), (7, 0, 0), (6, 0, 0)])
+        self.assertEqual(rows[5:], [(2, 0, 0)] * len(test_report.WEBSITE))
 
     def test_same_files_after_a_rerun(self) -> None:
         self.make(0)
@@ -186,6 +190,8 @@ class Release(unittest.TestCase):
         self.rejected(
             "The results of gomoku-rs 0.3.0 are missing: rust.xml",
             "The results of gomoku-web 0.6.0 are missing: browser.xml",
+            "The results of gomoku-web 0.6.0 are missing: desktop-webkit.xml",
+            "The results of gomoku-web 0.6.0 are missing: iphone.xml",
             "Deployments forwards and back: the results are missing",
             "Built from source: the results are missing",
         )

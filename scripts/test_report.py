@@ -39,7 +39,12 @@ EXCEPTIONS = Path("actions/known-vulnerabilities/osv-scanner.toml")
 # The files that each component has in its test-results.zip.
 COMPONENTS = {
     "gomoku-rs": {"rust.xml": "Rust server and engines"},
-    "gomoku-web": {"unit.xml": "Page: unit tests", "browser.xml": "Page: in the browser, with a stubbed server"},
+    "gomoku-web": {
+        "unit.xml": "Page: unit tests",
+        "browser.xml": "Page: in the browser, with a stubbed server, Chromium",
+        "desktop-webkit.xml": "Page: in the browser, with a stubbed server, WebKit as on a computer",
+        "iphone.xml": "Page: in the browser, with a stubbed server, WebKit as on an iPhone",
+    },
 }
 # The logs of the jobs in ci.yml.
 WEBSITE = {
@@ -365,7 +370,7 @@ def make(arguments: argparse.Namespace) -> Report:
                     for name, pinned in components.items()
                 ),
             ],
-            ["Environment", "GitHub runners `ubuntu-latest`, `linux/amd64`; Chromium"],
+            ["Environment", "GitHub runners `ubuntu-latest`, `linux/amd64`; Chromium and WebKit"],
         ],
     )
     text += ["## Changes and their tests by hand", ""]
