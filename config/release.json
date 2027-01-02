@@ -1,5 +1,5 @@
 {
-  "version": "0.8.0",
+  "version": "0.8.1-nightly.20270102T2241",
   "date": "2027-01-02",
   "components": {
     "gomoku-rs": {
@@ -10,9 +10,9 @@
     },
     "gomoku-web": {
       "version": "0.7.0",
-      "commits_after": 0,
-      "revision": "ab6449748da2362f5358be77b2c84f1f9297edc9",
-      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:0842ee5f3a1dd1d546c0e2bc114d0316a1539a3df7d120bbb60643cf64bd9488"
+      "commits_after": 2,
+      "revision": "42bc1f521e54a14dcf15d70fe450f4377c10651c",
+      "image": "ghcr.io/dominik-skorka/gomoku-web@sha256:9d02dd6ea506d56d2f561dd5f1f841e9d10c3bdb7db98f1d0487d08271f74297"
     }
   }
 }
