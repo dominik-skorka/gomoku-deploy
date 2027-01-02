@@ -38,7 +38,7 @@ services:
 
   web:
     <<: *restart
-    image: ghcr.io/dominik-skorka/gomoku-web@sha256:eaab60ad1f730dd8e62ee858e9bc68c15793141f3558053e0e324f18abce8a80
+    image: ghcr.io/dominik-skorka/gomoku-web@sha256:0842ee5f3a1dd1d546c0e2bc114d0316a1539a3df7d120bbb60643cf64bd9488
     # The texts are in the image; mount a directory over /srv/locales to
     # change them.
     labels:

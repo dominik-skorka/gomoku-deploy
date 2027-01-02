@@ -2,20 +2,20 @@
   "versions": [
     { "version": "0.8.0", "date": "2027-01-02", "changes": {
       "en": ["Tic Tac Toe on a 3x3 board, chosen with a switch above the board: for two people or against the computer, at three levels. \"Hard\" never loses.",
-             "\"Master\" is stronger than \"Hard\": it looks 10 moves ahead instead of 6. About every fifth of its moves takes 5 to 10 seconds. A \"Master\" changed in the browser keeps its settings.",
+             "\"Master\" is stronger than \"Hard\": it looks up to 10 moves ahead, \"Hard\" up to 6. About every fifth of its moves takes 5 to 10 seconds. A \"Master\" changed in the browser keeps its settings.",
              "A second look of the board, a grid with X and O, in the new menu \"Appearance\", which also has the theme.",
              "\"New game\" says in words how a level plays, such as \"plans attacks\", instead of its typical time for a move.",
              "The window with the result no longer says \"Five in a row\" after a win.",
-             "On a phone the board no longer changes its size while the browser hides or shows its bars on scrolling.",
+             "In Safari on an iPhone the board no longer changes its size on scrolling.",
              "The language menu shows flags.",
              "\"Export\" in \"Difficulty levels\" saves the file levels-v1.json instead of config.json.",
              "The page uses a new version of the game server's API. Saved games and levels changed in the browser work as before."],
       "pl": ["Kółko i krzyżyk na planszy 3x3, wybierane przełącznikiem nad planszą: dla dwóch osób albo z komputerem, na trzech poziomach. „Trudny” nigdy nie przegrywa.",
-             "„Mistrz” jest silniejszy od „Trudnego”: liczy 10 ruchów naprzód zamiast 6. Mniej więcej co piąty jego ruch trwa od 5 do 10 sekund. „Mistrz” zmieniony w przeglądarce zachowuje swoje ustawienia.",
+             "„Mistrz” jest silniejszy od „Trudnego”: liczy do 10 ruchów naprzód, a „Trudny” do 6. Mniej więcej co piąty jego ruch trwa od 5 do 10 sekund. „Mistrz” zmieniony w przeglądarce zachowuje swoje ustawienia.",
              "Drugi wygląd planszy, kratka z X i O, w nowym menu „Wygląd”, które zawiera też motyw.",
              "Okno „Nowa gra” opisuje słowami, jak gra dany poziom, na przykład „planuje ataki”, zamiast podawać typowy czas ruchu.",
              "Okno wyniku nie pokazuje już napisu „Pięć w rzędzie” po wygranej.",
-             "Na telefonie plansza nie zmienia już rozmiaru, gdy przeglądarka przy przewijaniu chowa lub pokazuje swoje paski.",
+             "W Safari na iPhonie plansza nie zmienia już rozmiaru przy przewijaniu.",
              "Menu języka pokazuje flagi.",
              "„Eksportuj” w oknie „Poziomy trudności” zapisuje plik levels-v1.json zamiast config.json.",
              "Strona korzysta z nowej wersji API serwera gry. Zapisane partie i poziomy zmienione w przeglądarce działają jak dotąd."] } },
@@ -38,7 +38,7 @@
       "pl": ["Po zakończeniu partii okno pokazuje, kto i jak wygrał oraz kto z kim grał.",
              "„Rewanż” zaczyna taką samą partię z zamienionymi kolorami.",
              "Menu z globusem na górze zmienia język: angielski, polski albo taki jak w przeglądarce.",
-             "Strona nie oferuje już silników w Pythonie. Własny poziom, który gra na serwerze Python, jest ukryty, a nie usunięty.",
+             "Strona nie oferuje już silników w Pythonie. Dodany poziom, który gra na serwerze Python, jest ukryty, a nie usunięty.",
              "Ekran startowy pozostawiony bez ruchu nie zmienia się już w defragmentację dysku.",
              "Na ekranie głównym iPhone'a strona ma ikonę Gomoku. Ikonę dodaną wcześniej trzeba usunąć i dodać ponownie."] } },
     { "version": "0.5.0", "date": "2026-12-30", "changes": {
@@ -84,7 +84,7 @@
              "Four levels, and levels added by the player, with engines in Python and Rust.",
              "Games can be saved, loaded, replayed and played on."],
       "pl": ["Pierwsze wydanie: gomoku w przeglądarce, na telefonie, tablecie i komputerze, po polsku i angielsku.",
-             "Cztery poziomy oraz własne, z silnikami w Pythonie i Ruście.",
+             "Cztery poziomy oraz dodane przez gracza, z silnikami w Pythonie i Ruście.",
              "Partie można zapisywać, wczytywać, odtwarzać i dogrywać."] } }
   ]
 }

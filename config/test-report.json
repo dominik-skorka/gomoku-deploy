@@ -8,7 +8,7 @@
       "date": "2027-01-02"
     },
     {
-      "change": "\"Master\" is stronger than \"Hard\": it looks 10 moves ahead instead of 6. About every fifth of its moves takes 5 to 10 seconds. A \"Master\" changed in the browser keeps its settings.",
+      "change": "\"Master\" is stronger than \"Hard\": it looks up to 10 moves ahead, \"Hard\" up to 6. About every fifth of its moves takes 5 to 10 seconds. A \"Master\" changed in the browser keeps its settings.",
       "result": "passed",
       "who": "Dominik (v0.8.0-snapshot.20270102T1552)",
       "date": "2027-01-02"
@@ -21,18 +21,21 @@
     },
     {
       "change": "\"New game\" says in words how a level plays, such as \"plans attacks\", instead of its typical time for a move.",
-      "result": "not tested",
-      "reason": "Dominik has the second test version; his result is not here yet"
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1656)",
+      "date": "2027-01-02"
     },
     {
       "change": "The window with the result no longer says \"Five in a row\" after a win.",
-      "result": "not tested",
-      "reason": "Dominik has the second test version; his result is not here yet"
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1656)",
+      "date": "2027-01-02"
     },
     {
-      "change": "On a phone the board no longer changes its size while the browser hides or shows its bars on scrolling.",
-      "result": "not tested",
-      "reason": "Dominik has the second test version; his result is not here yet"
+      "change": "In Safari on an iPhone the board no longer changes its size on scrolling.",
+      "result": "passed",
+      "who": "Dominik (v0.8.0-snapshot.20270102T1656)",
+      "date": "2027-01-02"
     },
     {
       "change": "The language menu shows flags.",

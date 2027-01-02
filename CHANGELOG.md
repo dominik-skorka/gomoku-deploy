@@ -12,17 +12,17 @@ Test report: [accepted with known problems](https://github.com/dominik-skorka/go
 
 - A changed `config/config.json` does not work any more: its server was at `/api-rust`, which now answers 404. The new file has the server at `/`.
 - Changed levels belong in the new file `config/levels-v1.json`, without `api`. Levels in `config.json` have no effect.
-- A clone that is updated in place needs `docker compose up -d --remove-orphans --force-recreate`. It stops the Python server of the old version and starts the proxy again with its new routes; without that no game against the computer works.
+- A clone is updated in place with `git fetch --tags`, `git checkout v0.8.0` and `docker compose up -d --remove-orphans --force-recreate`. The last command stops the Python server of the old version and starts the proxy again with its new routes; without that no game against the computer works.
 - A page that is open during the update has to be reloaded. A running game is kept only if it was saved before.
 
 For players:
 
 - Tic Tac Toe on a 3x3 board, chosen with a switch above the board: for two people or against the computer, at the levels "Easy", "Medium" and "Hard". "Hard" never loses. Each of the two games is kept while the page is open. Hint, undo, resign, saving and loading work as in gomoku.
-- "Master" is stronger than "Hard": it plays with the same engine and looks 10 moves ahead instead of 6. In 400 measured games it won 247 and lost 147 ([docs/LEVELS.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/LEVELS.md)). About every fifth of its moves takes 5 to 10 seconds. A "Master" changed in the browser keeps its settings. "Easy", "Medium" and "Hard" play as before.
+- "Master" is stronger than "Hard": it plays with the same engine and looks up to 10 moves ahead, "Hard" up to 6. In 400 measured games it won 247 and lost 147 ([docs/LEVELS.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/LEVELS.md)). About every fifth of its moves takes 5 to 10 seconds. A "Master" changed in the browser keeps its settings. "Easy", "Medium" and "Hard" play as before.
 - A second look of the board, a grid with X and O. The button for the theme now opens the menu "Appearance", with the theme and the look of the board. The wooden board stays the default; Tic Tac Toe always has the grid.
-- "New game" says in words how a level plays, such as "plans attacks", instead of its typical time for a move.
+- "New game" says in words how a level plays, such as "plans attacks", instead of its typical time for a move. A level changed in the browser is marked "edited here", and an added level shows its engine.
 - The window with the result no longer says "Five in a row" after a win.
-- On a phone the board no longer changes its size while the browser hides or shows its bars on scrolling.
+- In Safari on an iPhone the board no longer changes its size on scrolling.
 - The language menu shows flags.
 - "About" says only "Server", without the name of the only server.
 - "Export" in "Difficulty levels" saves the file `levels-v1.json` instead of `config.json`.
@@ -32,9 +32,9 @@ For those who run the site:
 
 - The Python server is gone, with its image, its plug-ins and the variables `GOMOKU_LOGFIRE_SEND`, `LOGFIRE_TOKEN`, `GOMOKU_CONTEXT`, `GOMOKU_REVISION`, `GOMOKU_PLUGINS` and `GOMOKU_PLUGINS_DIR`. A host that runs images only no longer needs `API_HOST` and `API_PORT` for the edge. Its engines are still in [gomoku](https://github.com/dominik-skorka/gomoku).
 - "Master" uses one processor core, before up to four, but for up to 10 seconds a move. On a slower host its lead over "Hard" is smaller.
-- A search of the server stops when the browser closes the connection, for example when a new game starts. One client gets at most half of the places for searches at once; `max_searches_per_client` in the settings of the server changes that ([gomoku-rs 0.4.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.4.0)).
-- The API is at `/v1` and `/versions`; `/api` and `/api-rust` answer 404. Errors have a new form ([gomoku-rs 0.3.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.3.0)). The public form also opens `GET /versions` and the OpenAPI document `GET /v1/openapi.json` ([ADR 0007](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0007-public-api.md)). Until the first official release the API may still change.
-- The difficulty levels are in a file of their own, for the page and for later apps ([ADR 0009](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0009-levels-file.md)).
+- A search of the server stops when the browser closes the connection, for example when a new game starts. One client address, which several players may share, gets at most half of the places for searches at once, but at least one; `max_searches_per_client` in the settings of the server changes that ([gomoku-rs 0.4.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.4.0)).
+- The API is at `/v1` and `/versions`; `/api` and `/api-rust` answer 404, so the interactive documentation at `/api/docs` is gone too. Errors have a new form ([gomoku-rs 0.3.0](https://github.com/dominik-skorka/gomoku-rs/releases/tag/v0.3.0)). The public form also opens `GET /versions` and the OpenAPI document `GET /v1/openapi.json` ([ADR 0007](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0007-public-api.md)). `POST /v1/move` takes `win_length`, boards start at 3x3, and `GET /v1/brains` also lists the engine `tictactoe`. Until the first official release the API may still change.
+- The difficulty levels of gomoku are in a file of their own, for the page and for later apps ([ADR 0009](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0009-levels-file.md)). The page no longer shows their `typicalSeconds`. The levels of Tic Tac Toe are not in the file and cannot be changed.
 - `scripts/deploy.sh` refuses to go back to the versions 0.2.0 to 0.7.0; `scripts/go_back.sh HOST VERSION` does it ([docs/DEPLOYMENT.md](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/DEPLOYMENT.md#go-back)). The script of a host has a new command, `stop SERVICE`.
 - A full release has a test report, `test-report.md`, and the result of every test, `test-results.zip` ([ADR 0008](https://github.com/dominik-skorka/gomoku-deploy/blob/v0.8.0/docs/adr/0008-test-report.md)).
 - Still open, as in 0.7.0: if Caddy itself ends TLS (`compose.https.yaml`), a crafted server name in a TLS handshake can cost it several seconds of computing time ([GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)). A site behind a proxy that ends TLS is not affected.
