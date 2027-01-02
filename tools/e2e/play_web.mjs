@@ -324,6 +324,15 @@ async function checkSettings(page, moves, level, changed, value, servers) {
   return `${shown.size} settings shown; ${changed.join(".")} = ${value} sent`;
 }
 
+/** An own level, which the browser has saved, with an engine that no shipped level uses. */
+function ownLevel(brain, server) {
+  const own = { id: `own-${brain}`, label: `Own ${brain}`, brain, overrides: {} };
+  return {
+    level: { ...own, server, api: address(server.base) },
+    storage: { "gomoku.ownLevels": [{ ...own, api: server.id }] },
+  };
+}
+
 /** What "About" says of a component built from `built`, a commit or the path of a checkout. */
 function aboutState(name, built, wanted) {
   const revision = name === "gomoku-web" ? built.slice(0, 12) : built; // all that the page keeps
@@ -489,10 +498,12 @@ async function main() {
       ["alphabeta", ["max_candidates"], 7],
       ["threat", ["threats", "own", "fours"], false],
     ]) {
-      const level = levels.findLast((level) => level.brain === brain);
-      assert(level, `no level plays ${brain}`);
-      await check(`settings of ${level.label} (${brain})`, (page, moves) =>
-        checkSettings(page, moves, level, setting, value, servers),
+      const shippedLevel = levels.findLast((level) => level.brain === brain);
+      const { level, storage } = shippedLevel ? { level: shippedLevel } : ownLevel(brain, servers[0]);
+      await check(
+        `settings of ${level.label} (${brain})`,
+        (page, moves) => checkSettings(page, moves, level, setting, value, servers),
+        { storage },
       );
     }
     await check("levels saved for a removed server", (page, moves) => checkRemovedServer(page, moves, shipped), {
