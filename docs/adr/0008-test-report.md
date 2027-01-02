@@ -64,7 +64,9 @@ know: tests by hand, known problems, what nobody tested.
 ## Consequences
 
 - A full version needs components whose releases have `test-results.zip`:
-  gomoku-rs after 0.2.1 and gomoku-web after 0.5.0.
+  gomoku-rs after 0.2.1 and gomoku-web after 0.7.0, the first with the results
+  in WebKit, the engine of Safari
+  ([#141](https://github.com/dominik-skorka/gomoku-deploy/issues/141)).
 - A release takes about four minutes longer, for the scans.
 - `config/` is part of the image of the edge, so a site also serves
   `/config/test-report.json`.  It holds nothing that the repository does not show.
