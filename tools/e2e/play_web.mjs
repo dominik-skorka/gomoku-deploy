@@ -229,10 +229,10 @@ async function playGame(page, moves, level, colour) {
     }
     assert.equal(grid[move.row][move.col], 0, "a move to an occupied point");
     grid[move.row][move.col] = side;
-    if (wins(grid, move)) result = side === colour ? "You won!" : "The computer won";
+    if (wins(grid, move)) result = side === colour ? "You won!" : "Computer won";
     else if (played === SIZE * SIZE) result = "Draw — the board is full";
   }
-  await expect(page.getByTestId("game-status")).toHaveText(result);
+  await expectResult(page, result);
   await closeGameOver(page);
   await expect(page.getByTestId("stone")).toHaveCount(played);
   if (!result.startsWith("Draw")) assert((await page.getByTestId("winning-stone").count()) >= 5);
@@ -243,6 +243,12 @@ async function playGame(page, moves, level, colour) {
   assert.equal(saved.moves.length, played, "the saved game has other moves");
   return `${result} after ${played} moves`;
 }
+
+/** What the page says at the end; pages up to 0.8.0 say "The computer won". */
+const expectResult = (page, result) =>
+  expect(page.getByTestId("game-status")).toHaveText(
+    result === "Computer won" ? /^(The computer|Computer) won$/ : result,
+  );
 
 /** A game of tic-tac-toe: X takes the first empty cell, the computer plays O on the level `name`. */
 async function playTicTacToe(page, moves, name) {
@@ -285,10 +291,10 @@ async function playTicTacToe(page, moves, name) {
     }
     assert.equal(grid[move.row][move.col], 0, "a move to an occupied cell");
     grid[move.row][move.col] = side;
-    if (wins(grid, move, 3)) result = side === BLACK ? "You won!" : "The computer won";
+    if (wins(grid, move, 3)) result = side === BLACK ? "You won!" : "Computer won";
     else if (played === 9) result = "Draw — the board is full";
   }
-  await expect(page.getByTestId("game-status")).toHaveText(result);
+  await expectResult(page, result);
   if (name === "Hard") assert.notEqual(result, "You won!", "Hard never loses");
   await closeGameOver(page);
   await expect(page.getByTestId("stone")).toHaveCount(played);
