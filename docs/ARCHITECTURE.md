@@ -254,8 +254,9 @@ themselves: the last job of their CI calls the action
   with the image of the edge in place of the mounted files.  The job `release`
   makes it for every commit of `main`, so that a fault shows before a release,
   but attaches it only to a release.
-- A full release of the website also has a test report, `test-report.md` and
-  `test-results.zip`, made by the job `report`.  It stops a release that it rejects:
+- A full release of the website also has a test report, `test-report-X.Y.Z.md`
+  and the same as PDF, and `test-results-X.Y.Z.zip`, made by the
+  job `report`.  It stops a release that it rejects:
   [ADR 0008](adr/0008-test-report.md).
 - One version is open at a time, and everything merged belongs to it.  A release is
   cut from the newest commit of a default branch, so a version that waits for

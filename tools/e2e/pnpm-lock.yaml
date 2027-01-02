@@ -191,6 +191,9 @@ importers:
       ajv:
         specifier: 8.21.0
         version: 8.21.0
+      marked:
+        specifier: 18.4.5
+        version: 18.4.5
 
 packages:
 
@@ -210,6 +213,11 @@ packages:
 
   json-schema-traverse@1.1.0:
     resolution: {integrity: sha512-//F+WGC8uFp9ueYWUKQhHohF6O7Gud7No1BI/o8OsZ/i/m3AshiQbfgyz3tsTrdpATdM9o8/ngzoK2OmGRGeWw==}
+
+  marked@18.4.5:
+    resolution: {integrity: sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA==}
+    engines: {node: '>= 20'}
+    hasBin: true
 
   playwright-core@1.65.1:
     resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
@@ -243,6 +251,8 @@ snapshots:
   fast-uri@3.1.9: {}
 
   json-schema-traverse@1.1.0: {}
+
+  marked@18.4.5: {}
 
   playwright-core@1.65.1: {}
 

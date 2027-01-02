@@ -115,10 +115,12 @@ docker compose up -d
 
 Every version has a tag and a
 [release](https://github.com/dominik-skorka/gomoku-deploy/releases) with its
-manifest.  From 0.8.0 on a full version also has `test-report.md`: what was
-tested, known problems and what nobody tested; `test-results.zip` has every
-single test.  From 0.9.0 on [its file](#run-it) starts it; for any version, so
-does a clone of the tag, with exactly the images of that version:
+manifest.  From 0.8.0 on a full version also has a test report: what was
+tested, known problems and what nobody tested.  It is `test-report-X.Y.Z.md`, and
+the same as `test-report-X.Y.Z.pdf`; `test-results-X.Y.Z.zip` has every single
+test (in 0.8.0 without the version, and without a PDF).  From 0.9.0 on
+[its file](#run-it) starts it; for any version, so does a clone of the tag, with
+exactly the images of that version:
 
 ```bash
 git clone --branch v0.2.0 https://github.com/dominik-skorka/gomoku-deploy.git gomoku-0.2.0

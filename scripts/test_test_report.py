@@ -23,7 +23,8 @@ import test_report  # noqa: E402
 SCRIPT = Path(test_report.__file__).resolve()
 ISSUE = "https://github.com/dominik-skorka/gomoku-web/issues/71"
 SCAN = "ok: an image: 30 packages, 2 known vulnerabilities, 0 to repair\n"
-LINK = "Test report: [{}](https://github.com/dominik-skorka/gomoku-deploy/releases/download/v0.8.0/test-report.md)."
+FILES = "https://github.com/dominik-skorka/gomoku-deploy/releases/download/v0.8.0/test-report-0.8.0"
+LINK = f"Test report: [{{}}]({FILES}.md), [PDF]({FILES}.pdf)."
 
 
 def junit(passed: int, failed: int = 0, skipped: int = 0) -> str:
@@ -93,7 +94,7 @@ class Release(unittest.TestCase):
         self.assertEqual(done.returncode, status, output)
         for text in says:
             self.assertIn(text, output)
-        report = self.root / "report/test-report.md"
+        report = self.root / "report/test-report-0.8.0.md"
         return report.read_text(encoding="utf-8") if report.exists() else ""
 
     def rejected(self, *says: str) -> None:
@@ -115,7 +116,7 @@ class Release(unittest.TestCase):
         report = self.make(0)
         rows = [tuple(map(int, row)) for row in re.findall(r"^\|.*\| (\d+) \| (\d+) \| (\d+) \|", report, re.MULTILINE)]
         counted = []
-        with zipfile.ZipFile(self.root / "report/test-results.zip") as archive:
+        with zipfile.ZipFile(self.root / "report/test-results-0.8.0.zip") as archive:
             for name in archive.namelist():
                 cases = list(ET.fromstring(archive.read(name)).iter("testcase"))
                 failed, skipped = (
@@ -128,15 +129,18 @@ class Release(unittest.TestCase):
 
     def test_same_files_after_a_rerun(self) -> None:
         self.make(0)
-        before = [(self.root / "report" / name).read_bytes() for name in ("test-report.md", "test-results.zip")]
+        before = [
+            (self.root / "report" / name).read_bytes() for name in ("test-report-0.8.0.md", "test-results-0.8.0.zip")
+        ]
         self.make(0)
         self.assertEqual(
-            before, [(self.root / "report" / name).read_bytes() for name in ("test-report.md", "test-results.zip")]
+            before,
+            [(self.root / "report" / name).read_bytes() for name in ("test-report-0.8.0.md", "test-results-0.8.0.zip")],
         )
 
     def test_time_of_a_check(self) -> None:
         self.make(0)
-        with zipfile.ZipFile(self.root / "report/test-results.zip") as archive:
+        with zipfile.ZipFile(self.root / "report/test-results-0.8.0.zip") as archive:
             case = list(ET.fromstring(archive.read("website/play.xml")).iter("testcase"))[1]
         self.assertEqual((case.get("name"), case.get("time")), ("a game: won after 9 moves", "2.8"))
 

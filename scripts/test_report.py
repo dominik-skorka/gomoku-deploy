@@ -3,7 +3,7 @@
 
     test_report.py --results DIR --output DIR --commit SHA --run URL [--issues] [--preview]
 
-Writes `test-report.md` and `test-results.zip` (JUnit XML) to the output
+Writes `test-report-VERSION.md` and `test-results-VERSION.zip` (JUnit XML) to the output
 directory.  Exit status: 0 accepted, 1 rejected, 2 the report cannot be made.
 Rules of the result: docs/adr/0008-test-report.md.
 
@@ -336,7 +336,9 @@ def make(arguments: argparse.Namespace) -> Report:
         stated = {entry["issue"] for entry in [*known, *irrelevant]}
         report.rejections += forgotten(arguments.results / "issues", [*components, HERE], stated)
 
-    link = f"Test report: [{report.result}]({OWNER}/{HERE}/releases/download/v{version}/test-report.md)."
+    # tools/e2e/report_pdf.mjs makes the PDF.
+    files = f"{OWNER}/{HERE}/releases/download/v{version}/test-report-{version}"
+    link = f"Test report: [{report.result}]({files}.md), [PDF]({files}.pdf)."
     if (
         report.result != REJECTED
         and link not in section(Path("CHANGELOG.md").read_text(encoding="utf-8"), version).splitlines()
@@ -374,7 +376,12 @@ def make(arguments: argparse.Namespace) -> Report:
             for test in manual
         ),
     )
-    text += ["## Automated tests", "", "Every single test is in `test-results.zip`, attached to the release.", ""]
+    text += [
+        "## Automated tests",
+        "",
+        f"Every single test is in `test-results-{version}.zip`, attached to the release.",
+        "",
+    ]
     text += table(
         ["Suite", "Passed", "Failed", "Skipped", "From"],
         ([s.label, s.passed, s.failed, s.skipped, s.link] for s in suites),
@@ -396,9 +403,9 @@ def make(arguments: argparse.Namespace) -> Report:
     text += ["## Not tested", "", *(f"- {line}" for line in untested)]
 
     arguments.output.mkdir(parents=True, exist_ok=True)
-    (arguments.output / "test-report.md").write_text("\n".join(text) + "\n", encoding="utf-8")
+    (arguments.output / f"test-report-{version}.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     # The same bytes from the same results: a rerun must not make another file.
-    with zipfile.ZipFile(arguments.output / "test-results.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(arguments.output / f"test-results-{version}.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         for suite in suites:
             archive.writestr(zipfile.ZipInfo(suite.file), suite.xml, zipfile.ZIP_DEFLATED)
     return report
